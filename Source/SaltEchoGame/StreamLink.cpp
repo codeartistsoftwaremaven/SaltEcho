@@ -1,0 +1,87 @@
+#include "EchoGameMode.h"
+#include "SaltEchoHarbor.h"
+#include "Camera/CameraTypes.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/PlatformProcess.h"
+#include "Misc/Paths.h"
+#include <cstdio>
+
+namespace
+{
+FString StreamFile(const TCHAR* Leaf)
+{
+    return FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Stream")/Leaf);
+}
+}
+
+// Local mailbox only, enabled explicitly by -SaltEchoStream.
+// Mouse and action counters are cumulative so a frame drop cannot lose an edge.
+int32 ASurveyor::PollStream(float& DX,float& DY)
+{
+    if (!Site.IsValid()) return 0;
+    int Seq=0,Keys=0,X=0,Y=0,Bell=0,Reset=0;
+    static const FString Input=StreamFile(TEXT("input"));
+    if (auto* File=std::fopen(TCHAR_TO_UTF8(*Input),"r"))
+    {
+        if (std::fscanf(File,"%d%d%d%d%d%d",&Seq,&Keys,&X,&Y,&Bell,&Reset)!=6)
+            Seq=Keys=0;
+        std::fclose(File);
+    }
+    const double Now=FPlatformTime::Seconds();
+    DX=DY=0;
+    static bool Initial=true;
+    if (Initial)
+    {
+        SetActorLocationAndRotation(FVector(530,0,99),FRotator::ZeroRotator,false,nullptr,ETeleportType::TeleportPhysics);
+        Initial=false;
+    }
+    if (Seq && Seq!=LastPacket)
+    {
+        if (Reset!=LastReset)
+        {
+            Site->StreamReset();
+            GetCharacterMovement()->StopMovementImmediately();
+            SetActorLocationAndRotation(FVector(530,0,99),FRotator::ZeroRotator,false,nullptr,ETeleportType::TeleportPhysics);
+            Yaw=Stride=0;
+            Pitch=6;
+            Tracking=PreviousVoyage=false;
+        }
+        else
+        {
+            DX=float(X-LastX);
+            DY=float(Y-LastY);
+            if (Bell!=LastBell) Site->StreamRing=true;
+        }
+        LastPacket=Seq;
+        LastContact=Now;
+        LastX=X; LastY=Y; LastBell=Bell; LastReset=Reset;
+    }
+    Site->StreamPaused=!Seq || LastContact<0 || Now-LastContact>.48;
+    if (Site->StreamPaused)
+    {
+        FPlatformProcess::Sleep(.06f);
+        return 0;
+    }
+    return Keys;
+}
+
+void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
+{
+    if (!Site.IsValid()) return;
+    FMinimalViewInfo View;
+    CalcCamera(DeltaSeconds,View);
+    const auto C=View.Location/100.;
+    const auto P=GetActorLocation()/100.;
+    const auto& S=Site->State();
+    static const FString Temp=StreamFile(TEXT("frame.tmp"));
+    static const FString Dest=StreamFile(TEXT("frame"));
+    const FString Words=Site->Caption();
+    if (auto* File=std::fopen(TCHAR_TO_UTF8(*Temp),"wb"))
+    {
+        std::fprintf(File,"%.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.3f %.4f %.3f %.4f %.4f %d %d %d\n%s\n",
+            C.X,C.Y,C.Z,double(Yaw),double(Pitch),P.X,P.Y,P.Z,double(GetActorRotation().Yaw),
+            double(Stride),double(Weight),S.Voyage,S.Answer,int(S.HasRung),LastPacket,LastReset,
+            TCHAR_TO_UTF8(*Words));
+        if (!std::fclose(File)) std::rename(TCHAR_TO_UTF8(*Temp),TCHAR_TO_UTF8(*Dest));
+    }
+}

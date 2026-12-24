@@ -1,0 +1,35 @@
+Salt Echo / UE 5.4.4 / Linux x86_64 / Development Editor
+Engine CL 35576357
+
+Build (UnrealBuildTool)
+[1/4] Compile HarborSmoke.cpp
+[2/4] Link (lld) libUnrealEditor-SaltEcho.so
+[3/4] Link (lld) libUnrealEditor-SaltEchoGame.so
+[4/4] WriteMetadata SaltEchoGameEditor.target
+
+Material creation (UnrealEditor-Cmd / NullRHI)
+[2026.12.24-10.08.15:659][  0]LogPython: Salt Echo materials ready
+[2026.12.24-10.08.15:659][  0]LogPythonScriptCommandlet: Display: Python script executed successfully
+[2026.12.24-10.08.15:659][  0]LogInit: Display: Success - 0 error(s), 0 warning(s)
+
+Chapter test (UnrealEditor -game -SaltEchoSmoke -nullrhi -nosound)
+[2026.12.24-10.21.32:364][  0]LogLoad: LoadMap: /Engine/Maps/Entry?Name=Player
+[2026.12.24-10.21.39:429][  0]LogLoad: Game class is 'EchoGameMode'
+[2026.12.24-10.21.39:486][  0]LogWorld: Bringing World /Engine/Maps/Entry.Entry up for play (max tick rate 0) at 2026.12.24-10.21.39
+[2026.12.24-10.21.51:014][915]LogTemp: Display: SaltEcho smoke: grounded, resources loaded
+[2026.12.24-10.21.54:015][ 86]LogTemp: Display: SaltEcho smoke: outer bell triggered ferry and wake
+[2026.12.24-10.22.02:316][866]LogTemp: Display: SALT_ECHO_SMOKE_PASS Landing, voyage, two replies and chart
+SMOKE_EXIT=0
+
+The test injects two input events and teleports the player between bells.
+It does not validate manual navigation, rendered pixels, shader appearance or audio output.
+The first game launch exceeded 360 seconds. The second allowed 900 seconds.
+The server uses file-based derived data because the default Zen service was unreachable.
+No standalone game was packaged.
+
+SHA-256 of local project assets and editor modules
+d0bc0e2d779c3e07b6e79748ad4de1bce7260133e395ff9a46160b5de16768e7  Content/Harbor/M_Echo.uasset
+a2e98ea1715b01932e90b9765c522eeb137f1f91c7c41990741b1f40b1386b44  Content/Harbor/M_Lake.uasset
+51f1e60045f50efe089337064f448812cd4116396ed19716741db7b6a36268c8  Content/Harbor/M_Site.uasset
+b413bfb2596aff279ee148834b6f256e7a5ae9b14d44f00114c4ecbb1171b196  Plugins/SaltEcho/Binaries/Linux/libUnrealEditor-SaltEcho.so
+5b647cd8f82258d0fd5e36e65619047f64d021fbc857c8a5e7fdab5dcb3a690a  Binaries/Linux/libUnrealEditor-SaltEchoGame.so

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+P=Plugins/SaltEcho/Source/SaltEcho
+mode=${1:-host}
+flags=(-Wall -Wextra -pedantic -Werror -O2 -I"$P/Public" -I"$P/Private")
+case "$mode" in
+    host)
+        cxx=${CXX:-g++}
+        flags+=(-std=c++14)
+        if [[ "${SANITIZE:-0}" == 1 ]]; then
+            flags+=(-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+            mode=sanitize
+        fi
+        ;;
+    v22)
+        sdk=${UE_SDK_V22:-"$PWD/../toolchains/v22_clang-16.0.6-centos7/x86_64-unknown-linux-gnu"}
+        if [[ ! -x "$sdk/bin/clang++" || ! -x "$sdk/bin/ld.lld" ]]; then
+            echo 'Set UE_SDK_V22 to the extracted Linux x86_64 v22 SDK folder.' >&2
+            exit 2
+        fi
+        sdk="$(cd "$sdk" && pwd)"
+        cxx="$sdk/bin/clang++"
+        "$cxx" --version | grep -F 'clang version 16.0.6'
+        "$sdk/bin/ld.lld" --version
+        flags+=(-std=c++20 -Wshadow -fno-exceptions -fno-rtti -fuse-ld=lld
+            --target=x86_64-unknown-linux-gnu --sysroot="$sdk" --gcc-toolchain="$sdk" -B"$sdk/bin")
+        ;;
+    *) echo 'Usage: Tools/check.sh [host|v22]' >&2; exit 2;;
+esac
+out="Saved/Tests/$mode"
+mkdir -p "$out"
+"$cxx" "${flags[@]}" Tests/Check.cpp -o "$out/check"
+"$out/check"
+"$cxx" "${flags[@]}" Tests/Scene.cpp "$P/Private/HarborScene.cpp" "$P/Private/Ferry.cpp" -o "$out/scene"
+"$out/scene"
+python3 Tests/Package.py

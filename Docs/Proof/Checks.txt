@@ -1,0 +1,37 @@
+Salt Echo 0.2.1 | UE 5.4.4 Linux standalone verification
+== Default compiler ==
+g++ (Ubuntu 5.4.0-6ubuntu1~16.04.9) 5.4.0 20160609
+PASS: 137 boxes, walkable detour, 2001 boat samples, bell sequence.
+Site 88116, ferry 3408, lake 14068 triangles. 152 solids. Radius 2.632 m, min clearance 0.177 m.
+PASS: full walk, sightlines, 4001 hull checks, overhead 2.68s, chart, replies at six frame rates.
+PASS: HarborBell.wav mono PCM, 4.55 s
+PASS: DistantReply.wav mono PCM, 3.45 s
+PASS: project descriptor, module links, default map, Python syntax (UE API not executed)
+PASS: UE 5.4 association, editor and game targets, Linux Vulkan SM5 profile
+== ASan + UBSan ==
+PASS: 137 boxes, walkable detour, 2001 boat samples, bell sequence.
+Site 88116, ferry 3408, lake 14068 triangles. 152 solids. Radius 2.632 m, min clearance 0.177 m.
+PASS: full walk, sightlines, 4001 hull checks, overhead 2.68s, chart, replies at six frame rates.
+PASS: HarborBell.wav mono PCM, 4.55 s
+PASS: DistantReply.wav mono PCM, 3.45 s
+PASS: project descriptor, module links, default map, Python syntax (UE API not executed)
+PASS: UE 5.4 association, editor and game targets, Linux Vulkan SM5 profile
+== Epic v22 Linux SDK with C++20 ==
+clang version 16.0.6 (github.com/llvm/llvm-project 7cbf1a2591520c2491aa35339f227775f4d3adf6)
+LLD 16.0.6 (compatible with GNU linkers)
+PASS: 137 boxes, walkable detour, 2001 boat samples, bell sequence.
+Site 88116, ferry 3408, lake 14068 triangles. 152 solids. Radius 2.632 m, min clearance 0.177 m.
+PASS: full walk, sightlines, 4001 hull checks, overhead 2.68s, chart, replies at six frame rates.
+PASS: HarborBell.wav mono PCM, 4.55 s
+PASS: DistantReply.wav mono PCM, 3.45 s
+PASS: project descriptor, module links, default map, Python syntax (UE API not executed)
+PASS: UE 5.4 association, editor and game targets, Linux Vulkan SM5 profile
+== Preflight gate tests (simulated environment) ==
+test_headless_and_play (__main__.Gates) ... ok
+test_incompatible_engine (__main__.Gates) ... ok
+test_requirements (__main__.Gates) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.018s
+
+OK

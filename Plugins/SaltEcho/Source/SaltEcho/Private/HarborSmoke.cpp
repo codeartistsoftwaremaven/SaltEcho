@@ -1,0 +1,65 @@
+#include "SaltEchoHarbor.h"
+
+#if WITH_EDITOR
+#include "Components/InstancedStaticMeshComponent.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/PlatformMisc.h"
+#include "ProceduralMeshComponent.h"
+
+// Only used in the editor's -game -SaltEchoSmoke process. The headless test
+// walks the ordinary tick path, substituting two key presses at fixed locations.
+void ASaltEchoHarbor::FinishSmoke(bool Passed, const TCHAR* Detail)
+{
+    SmokePhase=0;
+    if (Passed) { UE_LOG(LogTemp,Display,TEXT("SALT_ECHO_SMOKE_PASS %s"),Detail); }
+    else { UE_LOG(LogTemp,Error,TEXT("SALT_ECHO_SMOKE_FAIL %s"),Detail); }
+    FPlatformMisc::RequestExit(false);
+}
+
+bool ASaltEchoHarbor::SmokeInput(APawn* Pawn)
+{
+    if (Age>45.)
+    {
+        FinishSmoke(false,TEXT("Timed out waiting for chapter"));
+        return false;
+    }
+    if (SmokePhase==1 && Age>=1.5)
+    {
+        ACharacter* Character=Cast<ACharacter>(Pawn);
+        if (!Character || !Character->GetCharacterMovement()->IsMovingOnGround() ||
+            FVector::Dist2D(Pawn->GetActorLocation(),GetActorLocation())>100.)
+        {
+            FinishSmoke(false,TEXT("Player did not land at the salt flat spawn"));
+            return false;
+        }
+        if (!HasPalette || BellPCM.IsEmpty() || ReplyPCM.IsEmpty() ||
+            !Ferry || !Lake || !Traces || Ferry->GetNumSections()==0 || Lake->GetNumSections()==0)
+        {
+            FinishSmoke(false,TEXT("Missing meshes, materials or bell recordings"));
+            return false;
+        }
+        UE_LOG(LogTemp,Display,TEXT("SaltEcho smoke: grounded, resources loaded"));
+        SmokePhase=2;
+        return Pawn->TeleportTo(FVector(2400,0,110),FRotator::ZeroRotator);
+    }
+    if (SmokePhase==2 && Story.Sailing() && Story.Voyage>=3.)
+    {
+        if (!Ferry->IsVisible() || !Lake->IsVisible() || Traces->GetInstanceCount()==0)
+        {
+            FinishSmoke(false,TEXT("Ferry, water or wake missing"));
+            return false;
+        }
+        UE_LOG(LogTemp,Display,TEXT("SaltEcho smoke: outer bell triggered ferry and wake"));
+        SmokePhase=3;
+        return Pawn->TeleportTo(FVector(9100,3100,110),FRotator::ZeroRotator);
+    }
+    if (SmokePhase==3 && Story.ChapterComplete())
+    {
+        const bool Complete=MapDrawn && !Ferry->IsVisible() && Traces->GetInstanceCount()>0 &&
+            SmokeFirst==1 && SmokeSecond==1;
+        FinishSmoke(Complete,Complete?TEXT("Landing, voyage, two replies and chart"):TEXT("Unexpected ending"));
+    }
+    return false;
+}
+#endif

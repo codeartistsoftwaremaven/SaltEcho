@@ -1,0 +1,71 @@
+#include "SaltEchoHarbor.h"
+#include "Components/AudioComponent.h"
+#include "Interfaces/IPluginManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/SoundWaveProcedural.h"
+
+void ASaltEchoHarbor::LoadBells()
+{
+    auto Plugin=IPluginManager::Get().FindPlugin(TEXT("SaltEcho"));
+    if (!Plugin) return;
+    auto Read=[&](const TCHAR* Name,TArray<uint8>& PCM)
+    {
+        TArray<uint8> Raw;
+        const auto Path=FPaths::Combine(Plugin->GetBaseDir(),TEXT("Resources"),Name);
+        // Fixed headers of the two supplied PCM recordings only.
+        const uint8 Format[]={1,0,1,0,68,172,0,0,136,88,1,0,2,0,16,0};
+        if (FFileHelper::LoadFileToArray(Raw,*Path) && Raw.Num()>44 && Raw.Num()%2==0 &&
+            !FMemory::Memcmp(Raw.GetData(),"RIFF",4) &&
+            !FMemory::Memcmp(Raw.GetData()+8,"WAVEfmt ",8) &&
+            !FMemory::Memcmp(Raw.GetData()+20,Format,16) &&
+            !FMemory::Memcmp(Raw.GetData()+36,"data",4))
+        {
+            PCM.Append(Raw.GetData()+44,Raw.Num()-44);
+        }
+        else UE_LOG(LogTemp,Error,TEXT("Salt Echo: invalid PCM %s"),*Path);
+    };
+    Read(TEXT("HarborBell.wav"),BellPCM);
+    Read(TEXT("DistantReply.wav"),ReplyPCM);
+}
+
+void ASaltEchoHarbor::Strike(int32 Index, double LeadIn)
+{
+    const TArray<uint8>& PCM=Index?ReplyPCM:BellPCM;
+    if (!PCM.Num()) return;
+    if (Voices[Index].IsValid()) Voices[Index]->Stop();
+    auto* Voice=NewObject<UAudioComponent>(this);
+    Voice->bAutoActivate=false;
+    Voice->bAutoDestroy=true;
+    Voice->bAllowSpatialization=true;
+    Voice->bOverrideAttenuation=true;
+    auto& Att=Voice->AttenuationOverrides;
+    Att.bSpatialize=true;
+    Att.bAttenuate=true;
+    Att.AttenuationShape=EAttenuationShape::Sphere;
+    Att.AttenuationShapeExtents=FVector(Index?1100.:500.,0,0);
+    Att.FalloffDistance=Index?7200.f:4200.f;
+    Voice->SetupAttachment(RootComponent);
+    const auto P=Story.Answer>=0?SaltHarbor::Inner:SaltHarbor::Outer;
+    const FVector Source=Index?FVector(118,24,6):FVector(P.X,P.Y,2.8);
+    Voice->SetRelativeLocation(Source*100.);
+    auto* Wave=NewObject<USoundWaveProcedural>(Voice);
+    Wave->SetSampleRate(44100);
+    Wave->NumChannels=1;
+    Wave->Duration=PCM.Num()/88200.f+float(LeadIn);
+    if (LeadIn>0.)
+    {
+        TArray<uint8> Silence;
+        Silence.AddZeroed(2*FMath::RoundToInt(44100.*LeadIn));
+        Wave->QueueAudio(Silence.GetData(),Silence.Num());
+    }
+    Wave->bLooping=false;
+    Wave->QueueAudio(PCM.GetData(),PCM.Num());
+    Voice->SetSound(Wave);
+    Voice->SetVolumeMultiplier(Index==2?.94f:(Index?.83f:.76f));
+    Voice->RegisterComponent();
+    Voice->Play();
+    Life[Index]=Wave->Duration+.25f;
+    Voices[Index]=Voice;
+}

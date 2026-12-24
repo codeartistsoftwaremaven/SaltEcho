@@ -1,0 +1,148 @@
+"""Loopback-only, one interactive player. No shell or file API."""
+import json, os, struct, time
+from pathlib import Path
+from vertical_look import VerticalLook
+from tornado import ioloop, web, websocket, process, iostream
+
+base=Path(__file__).resolve().parent
+root=base.parent/'Saved'/'Stream'
+bells=base.parent/'Plugins'/'SaltEcho'/'Resources'
+port=17954
+hosts={'127.0.0.1:'+str(port),'localhost:'+str(port)}
+def latest():
+    try:
+        p=root/'frame'
+        if time.time()-p.stat().st_mtime<2:
+            return p.read_bytes().splitlines()
+    except OSError: pass
+    return None
+class Page(web.RequestHandler):
+    def get(self,name):
+        if self.request.host not in hosts: raise web.HTTPError(403)
+        self.set_header('Cache-Control','no-store')
+        self.set_header('X-Frame-Options','DENY')
+        self.set_header('Referrer-Policy','no-referrer')
+        self.set_header('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:17954 ws://localhost:17954; img-src 'self' blob:")
+        if name=='health':
+            self.write(dict(ue=bool(latest()),renderer=renderer.proc.poll() is None,connected=bool(player)))
+        elif name in ('HarborBell.wav','DistantReply.wav'):
+            self.set_header('Content-Type','audio/wav')
+            self.write((bells/name).read_bytes())
+        elif name=='game.js':
+            self.set_header('Content-Type','application/javascript; charset=utf-8')
+            self.write((base/name).read_bytes())
+        elif not name:
+            self.set_header('Content-Type','text/html; charset=utf-8')
+            self.write((base/'index.html').read_bytes())
+        else: raise web.HTTPError(404)
+
+player=None
+seq,keys,x,y,bell,reset=map(int,(root/'input').read_text().split())
+# An idle stream writes sequence 0. Resume from UE's last acknowledgement.
+initial=latest()
+if not seq and initial:
+    seq=int(initial[0].split()[14])
+seq=max(1,seq)
+look=VerticalLook()
+keys=0
+def input_frame(active):
+    global seq
+    tmp=root/'input.tmp'
+    if active:
+        seq=seq%2000000000+1
+        look.record(seq,y)
+    tmp.write_text('%d %d %d %d %d %d\n'%(seq if active else 0,keys if active else 0,x,y,bell,reset))
+    os.replace(str(tmp),str(root/'input'))
+input_frame(False)
+
+class Game(websocket.WebSocketHandler):
+    last=0
+    pending=0
+    active=False
+    prev=b''
+    sent=0
+    def check_origin(self,origin):
+        return self.request.host in hosts and origin=='http://'+self.request.host
+    def open(self):
+        global player
+        if not self.check_origin(self.request.headers.get('Origin')):return self.close(4003,'Origin')
+        if player and time.monotonic()-player.last<4:return self.close(4001,'Busy')
+        if player:player.close()
+        player=self
+        self.last=time.monotonic()
+        self.set_nodelay(True)
+    def on_message(self,message):
+        global keys,x,y,bell,reset
+        if self!=player:return
+        if message=='ack':
+            self.pending=max(0,self.pending-1)
+            return
+        try:
+            a=json.loads(message)
+            if not isinstance(a,list) or len(a) not in (6,7) or not all(type(n)==int and abs(n)<=1500 for n in a):raise ValueError()
+        except (ValueError,TypeError):return self.close(4002,'Input')
+        self.last=time.monotonic()
+        self.active=bool(a[0])
+        keys=a[1]&31 if self.active else 0
+        if self.active:
+            x+=a[2]
+            bell+=int(bool(a[4])); reset+=int(bool(a[5]))
+            y=look.apply(y,a[3],reset,latest(),center=len(a)==7 and a[6]==1)
+        input_frame(self.active)
+    def on_close(self):
+        global player,keys
+        if self==player:
+            keys=0
+            input_frame(False)
+            player=None
+
+def launch():
+    return process.Subprocess([str(root/'render')],stdin=process.Subprocess.STREAM,stdout=process.Subprocess.STREAM)
+renderer=launch()
+# Tornado 5 schedules ticks even while an async subprocess read is pending.
+busy=False
+async def serve():
+    global busy
+    if busy:return
+    busy=True
+    try:
+        await next_frame()
+    finally:
+        busy=False
+
+async def next_frame():
+    global renderer
+    p=player
+    if not p:return
+    now=time.monotonic()
+    if now-p.last>10:return p.close(4004,'Idle')
+    if now-p.last>.42 and p.active:
+        p.active=False
+        input_frame(False)
+    if p.pending>=2:return
+    lines=latest()
+    if not lines:
+        if now-p.sent>1:
+            p.write_message('wait')
+            p.sent=now
+        return
+    line=lines[0]
+    if p.prev==line and now-p.sent<1:return
+    meta=line+b'|'+(lines[1] if len(lines)>1 else b'')
+    try:
+        await renderer.stdin.write(line+b'\n')
+        n=struct.unpack('<I',await renderer.stdout.read_bytes(4))[0]
+        frame=await renderer.stdout.read_bytes(n)
+    except iostream.StreamClosedError:
+        renderer=launch()
+        return
+    if player!=p:return
+    p.prev=line;p.sent=now;p.pending+=1
+    try:
+        await p.write_message(struct.pack('<H',len(meta))+meta+frame,binary=True)
+    except websocket.WebSocketClosedError:pass
+
+app=web.Application([(r'/live',Game),(r'/(.*)',Page)],websocket_max_message_size=256)
+app.listen(port,address='127.0.0.1',max_body_size=1024)
+ioloop.PeriodicCallback(serve,12).start()
+ioloop.IOLoop.current().start()

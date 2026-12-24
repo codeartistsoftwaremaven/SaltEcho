@@ -1,0 +1,12 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+.vscode/
+*.sln
+*.suo
+*.xcodeproj/
+*.xcworkspace/
+__pycache__/
+Content/Harbor/*.uasset

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Build on the Linux server, with an authorized UE 5.4 installation.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+action=${1:-check}
+case "$action" in
+    check|build|smoke|play) ;;
+    *) echo 'Usage: Tools/ue.sh [check|build|smoke|play]' >&2; exit 2;;
+esac
+python3 Tools/preflight.py "$action"
+if [[ "$action" == check ]]; then exit 0; fi
+
+root="$(cd "$UE_ROOT" && pwd)"
+builder="$root/Engine/Build/BatchFiles/Linux/Build.sh"
+editor="$root/Engine/Binaries/Linux/UnrealEditor"
+cmd="$root/Engine/Binaries/Linux/UnrealEditor-Cmd"
+project="$PWD/SaltEchoGame.uproject"
+if [[ ! -x "$cmd" ]]; then cmd="$editor"; fi
+mkdir -p Saved/Logs
+bash "$builder" SaltEchoGameEditor Linux Development -Project="$project" -WaitMutex
+# The headless host has no usable IPv6 loopback for the Zen service.
+cache=(-ddc=InstalledNoZenLocalFallback -NoSendAnalytics -unattended -NoCrashDialog -nocrashreports)
+headless=("${cache[@]}" -nullrhi -nop4 -nosplash -nosound -stdout -FullStdOutLogOutput)
+# A cold commandlet launch can take several minutes on glibc 2.23.
+for mat in Site Echo Lake; do
+    if [[ ! -s "Content/Harbor/M_$mat.uasset" ]]; then
+        "$cmd" "$project" -run=pythonscript -script="$PWD/Tools/Materials.py" "${headless[@]}"
+        break
+    fi
+done
+for mat in Site Echo Lake; do
+    if [[ ! -s "Content/Harbor/M_$mat.uasset" ]]; then
+        echo "Missing generated material M_$mat" >&2
+        exit 1
+    fi
+done
+case "$action" in
+    smoke)
+        log="$PWD/Saved/Logs/SaltEchoSmoke-$(date -u +%Y%m%d-%H%M%S)-$$.txt"
+        timeout --kill-after=30s 900s "$editor" "$project" /Engine/Maps/Entry -game \
+            -SaltEchoSmoke "${headless[@]}" 2>&1 | tee "$log"
+        if ! grep -Fq SALT_ECHO_SMOKE_PASS "$log" || grep -Fq SALT_ECHO_SMOKE_FAIL "$log"; then
+            echo "Chapter test failed. Inspect $log" >&2
+            exit 1
+        fi
+        ;;
+    play)
+        exec "$editor" "$project" /Engine/Maps/Entry -game -ddc=InstalledNoZenLocalFallback -vulkan -sm5 \
+            -windowed -ResX=1600 -ResY=900 -log
+        ;;
+esac

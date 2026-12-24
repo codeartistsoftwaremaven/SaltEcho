@@ -1,0 +1,59 @@
+// Faceted columnar outcrops. Decorative skins stop above the walking capsule.
+// Keep the low part of the walls flush with the original collision faces.
+auto Outcrop=[&](double X,double Y,double RX,double RY,double H,int M)
+{
+    constexpr int Sides=8;
+    const double Lean=Random()*.53-.265;
+    const double Phase=Random()*.51;
+    double Radii[Sides];
+    for (double& R:Radii) R=.85+.15*Random();
+    V Last[Sides]={};
+    for (int Slice=0;Slice<=14;++Slice)
+    {
+        double T=Slice/14.;
+        if (Slice%3==2) T-=.043;
+        double W=Slice%3==1?.91:1.;
+        if (Slice==0) W=.14;
+        if (Slice==14) W=.67;
+        V Next[Sides];
+        for (int J=0;J<Sides;++J)
+        {
+            double A=Phase+J*2*Pi/Sides;
+            double L=Radii[J]*W*(.92+.08*Random());
+            Next[J]={X+RX*(L*std::cos(A)+T*Lean),Y+RY*L*std::sin(A),
+                ((Slice==0)?-.36:2.32+(H-2.32)*T)+(.2+T)*std::cos(A+Phase)*.68};
+        }
+        if (Slice>0)
+        {
+            double Shade=.67+.29*Random();
+            for (int J=0;J<Sides;++J)
+            {
+                int K=(J+1)%Sides;
+                Quad(Last[J],Last[K],Next[K],Next[J],Slice%3?M:Shale,Shade);
+                if (Slice==14) Tri(Next[J],Next[K],{X+RX*Lean,Y,H+.14},M);
+            }
+        }
+        for (int J=0;J<Sides;++J) Last[J]=Next[J];
+    }
+};
+for (int I=0;I<11;++I)
+{
+    double Y=15.8+I*1.54;
+    Outcrop(55.38,Y,1.3+Random()*.62,1.56,29.7-I*.57+Random()*3.5,I%3?Sandstone:Shale);
+}
+for (int I=0;I<32;++I)
+{
+    double X=-7+I*2.65;
+    Outcrop(X,-38.3,3.25,3.6,19+10*std::sin(I*.35)+Random()*7,Shale);
+    Outcrop(X,X<14?39.0:45.3,3.5,2.58,23+6*std::cos(I*.41)+Random()*9,I%5?Sandstone:Shale);
+}
+for (int I=0;I<16;++I)
+{
+    double Y=-42.5+I*2.42;
+    Outcrop(76,Y,5.6,3.1,29+std::abs(Y)*.36+Random()*8,Shale);
+}
+for (int I=0;I<28;++I)
+{
+    double Y=-44+I*3.2;
+    Outcrop(-13.7,Y,3.6,3.2,12+Random()*9,Shale);
+}

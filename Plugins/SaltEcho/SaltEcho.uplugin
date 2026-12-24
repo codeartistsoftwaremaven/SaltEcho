@@ -1,0 +1,23 @@
+{
+  "FileVersion": 3,
+  "Version": 3,
+  "VersionName": "0.2.1",
+  "FriendlyName": "Salt Echo",
+  "Description": "Salt Echo - The Last Ferry",
+  "Category": "Gameplay",
+  "EnabledByDefault": true,
+  "CanContainContent": false,
+  "Modules": [
+    {
+      "Name": "SaltEcho",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "ProceduralMeshComponent",
+      "Enabled": true
+    }
+  ]
+}

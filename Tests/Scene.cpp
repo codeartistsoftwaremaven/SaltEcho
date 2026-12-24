@@ -1,0 +1,161 @@
+#include "../Tools/Sightline.h"
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+
+namespace
+{
+using namespace SaltScene;
+using namespace SaltHarbor;
+void Check(bool Ok,const char* Message)
+{
+    if (!Ok) { std::fprintf(stderr,"FAIL: %s\n",Message); std::exit(1); }
+}
+bool Crosses(V A,V B,const Solid& Box)
+{
+    V P=A-Box.Center,D=B-A,H=Box.Size*.5;
+    double Start=0,End=1;
+    auto Clip=[&](double X,double Y,double L)
+    {
+        if (std::abs(Y)<1e-9) return std::abs(X)<L;
+        double U=(-L-X)/Y, W=(L-X)/Y;
+        Start=std::max(Start,std::min(U,W));
+        End=std::min(End,std::max(U,W));
+        return Start<End;
+    };
+    return Clip(P.X,D.X,H.X)&&Clip(P.Y,D.Y,H.Y)&&Clip(P.Z,D.Z,H.Z);
+}
+void Sightlines(const Mesh& Site)
+{
+    auto Visible=[&](V A,V B)
+    {
+        for (auto Box:Site.Blocks) if (Crosses(A,B,Box)) return false;
+        return true;
+    };
+    V Eye{20,1.2,1.85};
+    Check(Visible(Eye,{48,10,8}),"starboard turn obscured");
+    for (int Y=27;Y<=35;++Y)
+    {
+        Check(!Visible(Eye,{70.,double(Y),2}),"entry revealed too soon");
+        Check(Visible({60,37,1.8},{70.,double(Y),2}),"entry invisible around bend");
+    }
+    // Visibility against the actual triangles, including nonblocking dressings.
+    Proof::Tree Tree;
+    Tree.Site.Faces=Site.Faces;
+    Tree.Build(0,int(Tree.Site.Faces.size()));
+    auto Sees=[&](V A,V B) {
+        double T=.999999;
+        int K=Tree.Hit(Proof::Ray(A,B-A),T);
+        return K<0;
+    };
+    for (int Y=27;Y<=35;++Y)
+    {
+        Check(!Sees(Eye,{70.,double(Y),2.}),"mesh gives away the entrance");
+        // The ray to Y=35 grazes the exact corner (65,36) of the right
+        // pier from (60,37). Check both the reveal and the next half step.
+        if (Y<35) Check(Sees({60,37,1.8},{70.,double(Y),2.}),"channel not revealed");
+        Check(Sees({60,36.5,1.8},{70.,double(Y),2.}),"rock obstructs the channel");
+    }
+    const Point Turn=Sample(.355);
+    Check(Sees(Eye,{Turn.X,Turn.Y,8.}),"turn masked by decorative pieces");
+    Check(Sees(Eye,{27.,0.,8.}),"overhead view obstructed");
+    // The first visible surface must belong to the targeted bell.
+    auto BellVisible=[&](V A,V B) {
+        double T=1.0;
+        int K=Tree.Hit(Proof::Ray(A,B-A),T);
+        if (K<0) return false;
+        int M=Tree.Site.Faces[K].Tone;
+        return (M==Patina || M==Bronze) && Dot(B-A,B-A)*(1-T)*(1-T)<1.;
+    };
+    Check(BellVisible({-4,.76,1.85},{27.,0.,2.9}),"bell invisible at spawn");
+    Check(BellVisible({91.5,31.75,1.78},{94.,31.,2.96}),"dock bell obstructed");
+    Check(Sees({94.8,30.18,4.19},{98.9,31.,1.15}),"chart obstructed");
+    // Sweep a conservative player box along a complete route, including props.
+    const V Walk[]={{0,0,1},{24,0,1},{29,0,1},{48,16,1},{51,36,1},
+        {55,38,1},{59,38,1},{63,32,1},{70,31,1},{91,31,1},{95,31,1}};
+    for (int I=1; I<int(sizeof(Walk)/sizeof(V)); ++I)
+        for (auto B:Site.Blocks)
+        {
+            B.Size=B.Size+V{.84,.84,1.92};
+            Check(!Crosses(Walk[I-1],Walk[I],B),"capsule sweep blocked");
+        }
+}
+void Verify()
+{
+    Mesh Site,Ship,Sea;
+    Site.BuildHarbor(); Ship.BuildFerry(); Sea.BuildLake();
+    for (const Mesh* M:{&Site,&Ship,&Sea}) for (auto T:M->Faces)
+    {
+        V N=Cross(T.B-T.A,T.C-T.A);
+        Check(T.Tone>=0 && T.Tone<SkinCount && std::isfinite(Dot(N,N)) && Dot(N,N)>1e-20,"mesh data");
+    }
+    double R=0;
+    for (auto F:Ship.Faces) for (V P:{F.A,F.B,F.C})
+    {
+        R=std::max(R,std::hypot(P.X,P.Y));
+        Check(P.Z>=-1 && P.Z<=4,"ship height");
+    }
+    Check(R<=2.7,"ship beam and stems");
+    double Gap=100;
+    for (int I=0;I<=4000;++I)
+    {
+        Point P=Sample(I/4000.);
+        for (auto B:Site.Blocks)
+        {
+            V D=B.Size*.5,C=B.Center;
+            if (C.Z-D.Z>12 || C.Z+D.Z<7) continue;
+            double G=std::hypot(std::max(0.,std::abs(P.X-C.X)-D.X),std::max(0.,std::abs(P.Y-C.Y)-D.Y))-R;
+            Gap=std::min(Gap,G);
+        }
+    }
+    // Also bound the mesh added after the original layout. Restrict to
+    // faces near the water; compare against each continuous route segment.
+    for (const auto& F:Site.Faces)
+    {
+        V L=Proof::Min(F.A,Proof::Min(F.B,F.C)), H=Proof::Max(F.A,Proof::Max(F.B,F.C));
+        if (L.Z>12 || H.Z<7 || L.X>90 || H.X<14 || L.Y>42 || H.Y< -4) continue;
+        for (int J=1;J<Count;++J)
+        {
+            V A{Route[J-1].X,Route[J-1].Y,8},B{Route[J].X,Route[J].Y,8};
+            // Squared distance to a box is convex along the segment.
+            auto D=[&](double U){
+                V Q=A+(B-A)*U;
+                double X=std::max(0.,std::max(L.X-Q.X,Q.X-H.X));
+                double Y=std::max(0.,std::max(L.Y-Q.Y,Q.Y-H.Y));
+                return X*X+Y*Y;
+            };
+            double Lo=0.,Hi=1.;
+            for (int K=0;K<24;++K)
+            {
+                double U=(Hi-Lo)/3;
+                if (D(Lo+U)<D(Hi-U)) Hi-=U; else Lo+=U;
+            }
+            Gap=std::min(Gap,std::sqrt(D((Lo+Hi)*.5))-R);
+        }
+    }
+    std::printf("Site %zu, ferry %zu, lake %zu triangles. %zu solids. Radius %.3f m, min clearance %.3f m.\n",
+        Site.Faces.size(),Ship.Faces.size(),Sea.Faces.size(),Site.Blocks.size(),R,Gap);
+    Check(Gap>0.03,"ferry intersects scenery");
+    Sightlines(Site);
+    const double Over=Rise+(Playback-Rise-Fade)*9/ArcLength();
+    Check(Distance(Sample(VoyageProgress(Over)),Outer)<1e-6,"ferry never overhead");
+    Check(Tide(0)==0 && Tide(Over)==1 && Tide(Playback)==0,"water envelope");
+    for (int I=0;I<ChartCount;++I)
+        Check(Distance(Chart(I),{98.9,31})<2.8,"map leaves tabletop");
+    for (int Fps : {15,24,30,60,120,144})
+    {
+        Sequence S;
+        Check(S.Step(0,Inner,true).Ring,"shortcut");
+        int A=0,B=0;
+        for (int I=0;I<Fps*12;++I)
+        {
+            auto E=S.Step(1./Fps,Outer,true);
+            A+=E.ReplyA; B+=E.ReplyB;
+            Check(!E.Ring,"repeated inputs");
+        }
+        Check(S.ChapterComplete() && A==1 && B==1,"ending");
+    }
+    std::printf("PASS: full walk, sightlines, 4001 hull checks, overhead %.2fs, chart, replies at six frame rates.\n",Over);
+}
+}
+int main() { Verify(); }

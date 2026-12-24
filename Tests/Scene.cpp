@@ -82,6 +82,7 @@ void Sightlines(const Mesh& Site)
         }
 }
 #include "Camera.inl"
+#include "Gate.inl"
 void Verify()
 {
     Mesh Site,Ship,Sea;
@@ -140,6 +141,7 @@ void Verify()
     Check(Gap>0.03,"ferry intersects scenery");
     Sightlines(Site);
     CameraTest(Site);
+    GateAndReplay(Site);
     const double Over=Rise+(Playback-Rise-Fade)*9/ArcLength();
     Check(Distance(Sample(VoyageProgress(Over)),Outer)<1e-6,"ferry never overhead");
     Check(Tide(0)==0 && Tide(Over)==1 && Tide(Playback)==0,"water envelope");

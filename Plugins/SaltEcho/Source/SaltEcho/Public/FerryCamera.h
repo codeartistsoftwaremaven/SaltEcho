@@ -8,16 +8,19 @@ namespace SaltHarbor
 struct FerryLook
 {
     double X=0, Y=0;
-    bool WasSailing=false, Active=false;
+    double Previous=-1;
+    bool Active=false;
     bool Track(double Time,double Dt,double DX,double DY,bool Walking)
     {
         const bool Sailing=Time>=0 && Time<Playback;
-        if (Sailing && !WasSailing)
+        // Step can end a voyage and ring again in the same tick. A paused
+        // time of zero must never re-arm the guide after manual takeover.
+        if (Sailing && (Previous<0 || Previous>=Playback || Time<Previous))
         {
             Active=true;
             X=Y=0;
         }
-        WasSailing=Sailing;
+        Previous=Time;
         if (!Sailing || Walking || VoyageProgress(Time)>=.495) Active=false;
         if (!Active) return false;
         const double Decay=std::exp(-Dt/.19);

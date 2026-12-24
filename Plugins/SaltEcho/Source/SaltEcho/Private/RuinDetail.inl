@@ -27,7 +27,7 @@
         {
             double Z=(J+.5)*1.6;
             double Depth=67.31-X+.12*Random();
-            Brick({67.31-Depth*.5,Side*(InnerR+.45),Z},{Depth,.89,1.584},Row==0?Basalt:(Row==2?Shale:Sandstone),false,.62+.35*Random());
+            Brick({67.31-Depth*.5,Side*(InnerR+.45),Z},{Depth,.89,1.584},Row==0?Basalt:(Row==2?Shale:Sandstone),J<2,.62+.35*Random());
         }
     }
     // Vertical flutes and a chipped cornice break up the huge plane.
@@ -35,7 +35,16 @@
     {
         double Y=Side*(12.6+P*4.24);
         double H=P==0?34.6:(P==1?32.4:30.8);
-        Brick({65.32,Y,17.1},{2.46,2.8,H-0.3},Shale,false,.85);
+        const double Cap=17.1+(H-.3)*.5;
+        Brick({65.32,Y,Cap*.5},{2.46,2.8,Cap},Shale,true,.85);
+        // The moulding projects up to 37 cm beyond the flat stone. Step its
+        // walking hull in three strips so the capsule slides around the return.
+        for(int Flute=-1;Flute<=1;++Flute)
+        {
+            const double FaceX=63.72+.12*std::abs(Flute);
+            const double Width=Flute==0?.66:.96;
+            Blocks.push_back({{(FaceX+64.2)*.5,Y+.81*Flute,2.25},{64.2-FaceX,Width,4.5}});
+        }
         for(int I=-2;I<=2;++I)
         {
             double X=64.05+.12*std::abs(I);

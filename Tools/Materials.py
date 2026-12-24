@@ -74,6 +74,8 @@ struct StrataNoise {
 };
 StrataNoise S;
 float2 p=Coords.xy;
+float macro=S.sampleAt(p*float2(.083,.138));
+p+=.52*float2(macro,S.sampleAt(p*.21+5.3));
 float a=S.sampleAt(p*.52);
 float b=S.sampleAt(p*3.64+a);
 float g=S.sampleAt(p*24.73+b);
@@ -81,7 +83,11 @@ float grit=lerp(g,.5,saturate(15.*length(fwidth(p))));
 float3 tint=float3(1,1,1);
 float rough=.83;
 if(Kind<.5) {
-    float pond=smoothstep(.59,.665,S.sampleAt(p*float2(.13,.38))+.17*b+.09*a);
+    float tide=S.sampleAt(p*float2(.098,.223))+.13*b+.09*a;
+    float pond=smoothstep(.706,.779,tide);
+    float ripple=S.sampleAt(p*float2(1.31,11.4)+a*3.);
+    float mineral=1.-smoothstep(.003,.027,abs(tide-.65));
+    float rift=1.-smoothstep(.004,.058+length(fwidth(p)),abs(b-.43));
     float rim=4.*pond*(1.-pond);
     tint=lerp(float3(1.,.99,.955),float3(.25,.34,.44),pond);
     tint*=.74+.17*a+.23*grit+.1*b+.22*rim;
@@ -89,24 +95,38 @@ if(Kind<.5) {
     float facet=S.sampleAt(p*53.+.08*b);
     float ice=(1.-saturate(22.*length(fwidth(p))))*(1.-pond);
     tint+=float3(.21,.24,.26)*ice*smoothstep(.67,.94,facet)*(.35+rim);
-    rough=lerp(.93-.11*grit-.18*ice*facet,.135,pond);
+    tint*=lerp(float3(.61,.51,.43),float3(1.,1.02,1.05),smoothstep(.12,.69,macro+.19*ripple));
+    tint+=.23*mineral+.09*ripple;
+    tint*=1.-.39*rift*(1.-pond)*saturate(1.-length(fwidth(p))*9.);
+    rough=lerp(.94-.13*grit-.17*ice*facet,.16+.15*ripple,pond);
 } else if(Kind<1.5) {
     float seam=S.sampleAt(float2(p.x*.32, p.y*8.+.62*a));
     float runoff=S.sampleAt(p*float2(4.8,.17)+.23*b);
-    float salt=1.-smoothstep(.14,.66,abs(p.y-8.+.22*(a-.5))+.24*b);
+    float veins=S.sampleAt(float2(p.x*.55,p.y*2.62)+a*.42);
+    float band=abs(Coords.y-8.+.43*(a-.5));
+    float salt=1.-smoothstep(.09,.72,band+.19*b);
     float stain=smoothstep(.74,.94,runoff+.12*g)*saturate(1.-abs(p.y-7.1)*.24);
     tint=float3(1,.92,.86)*(.41+.36*a+.21*seam+.27*grit+.17*runoff);
     tint=lerp(tint,float3(1.52,2.81,4.02),saturate(.84*salt+.5*stain));
     float split=smoothstep(.73,.93,seam+.16*(b-.5));
     tint*=1.-.27*split*(1.-saturate(5.*length(fwidth(p))));
-    rough=.67+.16*grit+.08*seam+.08*split;
+    float wash=smoothstep(.54,.88,runoff+.28*macro-.06*b);
+    float cavity=smoothstep(.56,.88,veins+.22*grit);
+    float water=1.-smoothstep(0.,1.45,Coords.y);
+    tint*=lerp(float3(.54,.43,.40),float3(1.16,1.12,1.06),macro);
+    tint*=1.-.26*wash-.31*cavity-.21*water;
+    tint+=float3(.05,.122,.17)*water*wash;
+    rough=saturate(.64+.14*grit+.07*seam+.07*split+.12*cavity-.15*water);
 } else if(Kind<2.5) {
     float oxide=smoothstep(.42,.75,.24*a+.36*b+.4*grit);
     tint=lerp(float3(1.38,.86,.51),float3(.24,1.07,1.34),oxide);
     float run=S.sampleAt(p*float2(13.,.89)+.34*b);
     float patina=smoothstep(.61,.88,run+.18*oxide);
     tint=lerp(tint,float3(.21,1.14,1.22),patina*.68);
-    rough=.26+.42*oxide+.19*patina;
+    float pits=smoothstep(.63,.86,b*.54+run*.27+grit*.36);
+    tint=lerp(tint,float3(.10,.44,.52),pits*.79);
+    tint*=.72+.61*macro;
+    rough=saturate(.23+.39*oxide+.21*patina+.24*pits);
 } else {
     tint*=.77+.23*grit+.09*b;
 }
@@ -121,6 +141,25 @@ return float4(tint,rough);
         output(multiply(color, rgb, -360, -160), prop.MP_BASE_COLOR)
         output(roughness, prop.MP_ROUGHNESS)
         output(scalar("Metal", 0., 620), prop.MP_METALLIC)
+        # Slopes follow the same runoff and mineral boundaries as the albedo.
+        relief = node(u.MaterialExpressionCustom, -295, 280)
+        args = []
+        for label in ("LayerData", "UV"):
+            pin = u.CustomInput()
+            pin.set_editor_property("input_name", label)
+            args.append(pin)
+        relief.set_editor_property("inputs", args)
+        relief.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
+        relief.set_editor_property("code", """
+float h=dot(LayerData.rgb,float3(.003,.004,.002))+.014*LayerData.a;
+float2 dx=ddx(UV), dy=ddy(UV);
+float det=dx.x*dy.y-dx.y*dy.x;
+float2 slope=(ddx(h)*float2(dy.y,-dy.x)+ddy(h)*float2(-dx.y,dx.x))*sign(det)/max(abs(det),1.e-7);
+return normalize(float3(-clamp(slope,-.48,.48)*saturate(LayerData.a*1.6-.33),1.));
+""")
+        link(custom, relief, "LayerData")
+        link(uv, relief, "UV")
+        output(relief, prop.MP_NORMAL)
     elif style == "site":
         # Meter UVs vary softly across stone. No external texture imports.
         uv = node(u.MaterialExpressionTextureCoordinate, -1500, 200)
@@ -160,6 +199,6 @@ return 0.74 + v + 0.035*sin(17.0*Coords.y+v*42.0);
         raise RuntimeError("Save failed for " + path)
 
 
-for label, category in (("M_Strata", "strata"), ("M_Site", "site"), ("M_Echo", "echo"), ("M_Lake", "water")):
+for label, category in (("M_Weathered", "strata"), ("M_Site", "site"), ("M_Echo", "echo"), ("M_Lake", "water")):
     make(label, category)
 u.log("Salt Echo materials ready")

@@ -28,7 +28,7 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     // Dawn comes across the salt flats, raking the facade from the side.
     auto* Sun=NewObject<UDirectionalLightComponent>(Harbor);
     Sun->SetMobility(EComponentMobility::Movable);
-    Sun->SetWorldRotation(FRotator(-23.,-37.,0.));
+    Sun->SetWorldRotation(FRotator(-19.,-43.,0.));
     Sun->SetIntensity(8.6f);
     Sun->SetLightColor(FLinearColor(1.f,.774f,.55f));
     Sun->SetAtmosphereSunLight(true);
@@ -41,19 +41,32 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     Bounce->SetLightColor(FLinearColor(.57f,.74f,1.f));
     Bounce->SetCastShadows(false);
     Bounce->RegisterComponent();
+    // The pale lake floor returns cool light into west-facing shadows.
+    auto* Ground=NewObject<UDirectionalLightComponent>(Harbor);
+    Ground->SetMobility(EComponentMobility::Movable);
+    Ground->SetWorldRotation(FRotator(13.,141.,0.));
+    Ground->SetIntensity(.88f);
+    Ground->SetLightColor(FLinearColor(.59f,.74f,.91f));
+    Ground->SetCastShadows(false);
+    Ground->RegisterComponent();
     auto* Well=NewObject<UPointLightComponent>(Harbor);
     Well->SetMobility(EComponentMobility::Movable);
     Well->SetWorldLocation(FVector(9280,3060,825));
     Well->SetLightColor(FLinearColor(.51f,.78f,1.f));
-    Well->SetIntensity(24500.f);
-    Well->SetAttenuationRadius(1490);
+    Well->SetIntensity(32100.f);
+    Well->SetAttenuationRadius(1930);
     Well->SetCastShadows(false);
     Well->RegisterComponent();
     auto* Sky=NewObject<USkyAtmosphereComponent>(Harbor);
     Sky->RegisterComponent();
     auto* Dust=NewObject<UExponentialHeightFogComponent>(Harbor);
-    Dust->SetFogDensity(.021f);
-    Dust->SetFogHeightFalloff(.25f);
+    Dust->SetFogDensity(.032f);
+    Dust->SetVolumetricFog(true);
+    Dust->SetVolumetricFogDistance(14500.f);
+    Dust->SetVolumetricFogScatteringDistribution(.52f);
+    Dust->SetVolumetricFogExtinctionScale(1.42f);
+    Dust->SetVolumetricFogAlbedo(FColor(226,217,203));
+    Dust->SetFogHeightFalloff(.42f);
     Dust->SetFogInscatteringColor(FLinearColor(.50f,.565f,.635f));
     Dust->SetStartDistance(730.f);
     Dust->RegisterComponent();

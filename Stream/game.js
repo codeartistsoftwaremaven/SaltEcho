@@ -21,30 +21,52 @@ function audio(){
     }
     ac.resume().catch(()=>{});
 }
-const voices=new Set();
-function strike(buffer,pan=0){
+// World coordinates match ASaltEchoHarbor::Strike. Pan against the camera
+// right-vector, with distance measured at the surveyor, even during the crane.
+function placement(f,x,y,reference){
+    const yaw=f[3]*Math.PI/180,dx=x-f[5],dy=y-f[6];
+    const distance=Math.hypot(dx,dy);
+    const pan=.84*(dy*Math.cos(yaw)-dx*Math.sin(yaw))/Math.max(1.2,distance);
+    const level=reference/Math.max(reference,distance);
+    return {pan,level};
+}
+const voices=new Map();
+function aim(voice,f,initial=false){
+    const {pan,level}=placement(f,voice.x,voice.y,voice.reference);
+    function apply(param,value){
+        if(initial)param.value=value;
+        else param.setTargetAtTime(value,ac.currentTime,.042);
+    }
+    if(voice.panner)apply(voice.panner.pan,pan);
+    apply(voice.volume.gain,level*voice.trim);
+}
+function strike(buffer,f,index){
     if(!buffer || !playing)return;
     const src=ac.createBufferSource();
     src.buffer=buffer;
-    if(ac.createStereoPanner && pan){
-        const pos=ac.createStereoPanner();
-        pos.pan.value=pan;
-        src.connect(pos).connect(gain);
-    }else src.connect(gain);
-    voices.add(src);
-    src.onended=()=>voices.delete(src);
+    const volume=ac.createGain(),panner=ac.createStereoPanner?.();
+    if(panner)src.connect(panner).connect(volume);
+    else src.connect(volume);
+    volume.connect(gain);
+    const voice=index?
+        {x:118,y:index===1?21:41,reference:28,trim:index===1 ? .83 : .94,volume,panner}:
+        {x:f[12]>=0?94:27,y:f[12]>=0?31:0,reference:5,trim:.76,volume,panner};
+    aim(voice,f,true);
+    voices.set(src,voice);
+    src.onended=()=>{voices.delete(src);volume.disconnect();};
     src.start();
 }
 function cue(f,text){
     const same=last && f[15]===last[15];
     if(!same){
-        for(const voice of voices)voice.stop();
+        for(const src of voices.keys())src.stop();
         voices.clear();
     }
     if(playing && same){
+        for(const v of voices.values())aim(v,f);
         if((f[11]>=0 && (last[11]<0 || f[11]<last[11])) ||
-           (f[12]>=0 && last[12]<0))strike(bell);
-        if(f[17]>last[17])strike(reply,f[17]===1?-.42:.42);
+           (f[12]>=0 && last[12]<0))strike(bell,f,0);
+        if(f[17]>last[17])strike(reply,f,f[17]);
     }
     // Never acknowledge an undecoded, superseded or paused frame.
     if(playing && f[17] && (!same || f[17]!==last[17] || f[12]===last[12]))

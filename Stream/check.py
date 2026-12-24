@@ -150,10 +150,27 @@ async def check():
                 assert 63.24 < f[5] < 63.61,('pier stop',f)
         f=await read('dock')
         assert abs(f[5]-94)<3.8
+        # Position the boom directly under the clapper before ringing the
+        # inner bell. A straight vertical lift would pass through the bronze.
+        deadline=time.monotonic()+4
+        while f[5]>90.72 and time.monotonic()<deadline:
+            move(2)
+            f=await read()
+        for _ in range(6):
+            move()
+            f=await read()
+        back=round((180-f[3])/.155)
+        move(x=back)
+        for _ in range(5):
+            move()
+            f=await read()
+        assert (f[0]-94)**2+(f[1]-31)**2<.85**2 and f[2]<2.1,('back-facing setup', f)
+        print('BENEATH: back to bell',f[:5])
         move(e=1)
         assert gauge,'missing second note'
         start_a=None
         marks=set()
+        rise_samples=0
         deadline=time.monotonic()+36
         while time.monotonic()<deadline:
             move()
@@ -191,6 +208,13 @@ async def check():
                     resumed=await read()
                 assert resumed[12]>t and resumed[15]==f[15] and resumed[17]==2,resumed
                 print('RESUME: second reply, duplicate and stale confirmations',t,resumed[12])
+            if 4.04<t<6.60:
+                rise_samples+=1
+                assert not (abs(f[0]-94)<1. and abs(f[1]-31)<2.45 and 2.06<f[2]<4.68),('bell hit',f)
+                move(x=2 if rise_samples%2 else -2)
+                if 4.39<t<4.58 and 'lift' not in marks:
+                    await read('lift')
+                    marks.add('lift')
             if 9.10<t<9.60 and 'dock-end' not in marks:
                 marks.add('dock-end')
                 await read('dock-end')
@@ -200,8 +224,9 @@ async def check():
                 marks.add('question')
                 await read('chart')
             if '第一章' in cue:break
-        assert shown==2 and len(marks)==3 and '第一章' in cue,(marks,cue)
-        move(x=100,y=22)
+        print('CRANE:',rise_samples,'samples with two-unit pointer jitter')
+        assert rise_samples>=12 and shown==2 and len(marks)==4 and '第一章' in cue,(marks,cue)
+        move(x=100-back,y=22)
         for _ in range(6):move();f=await read()
         assert not f[18] and 13<f[3]<18 and 0<f[4]<4,('manual return',f)
         move(32)

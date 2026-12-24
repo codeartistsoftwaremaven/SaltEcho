@@ -26,6 +26,8 @@ void ASurveyor::Tick(float DeltaSeconds)
     // Holding F explicitly lends the camera to the ferry. Release preserves
     // the current world-space view, even while the ferry is moving.
     const bool Held=Cloud ? (Keys&32)!=0 : PC->IsInputKeyDown(EKeys::F);
+    if(Site.IsValid() && !ChartView.AcceptLook(Site->State().Answer,Dt,DX,DY))
+        DX=DY=0;
     const bool Tracking=Guide.Track(T,Dt,DX,DY,Forward!=0 || Right!=0,Held);
     if (Tracking)
     {
@@ -54,8 +56,11 @@ void ASurveyor::Tick(float DeltaSeconds)
     AddMovementInput(FRotator(0,Yaw+90,0).Vector(),Right);
     const float Speed=GetVelocity().Size2D();
     const float Weight=FMath::Clamp(Speed/310.f,0.f,1.f);
-    Stride=FMath::Fmod(Stride+DeltaSeconds*Speed*.03f,2*UE_PI);
-    for (int I=1;I<9;++I)
+    Stride=FMath::Fmod(Stride+Dt*Speed*FMath::Lerp(.037f,.027f,FMath::Clamp((Speed-310.f)/210.f,0.f,1.f)),2*UE_PI);
+    const auto Sway=SaltKit::Sway(Stride,Weight);
+    Joints[0]->SetRelativeLocation(FVector(Sway.X*100.,Sway.Y*100.,-92.+Sway.Z*100.));
+    Joints[0]->SetRelativeRotation(FRotator(0,2.1f*Weight*FMath::Sin(Stride),0));
+    for (int I=1;I<SaltKit::JointCount;++I)
         Joints[I]->SetRelativeRotation(FRotator(SaltKit::Angle(I,Stride,Weight),0,0));
     if (Cloud) ReportStream(DeltaSeconds,Weight);
 }
@@ -85,12 +90,11 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     // through the tilt, without modifying movement or control rotation.
     const double T=ChartView.Blend;
     const FVector Start=OutResult.Location;
-    const double Travel=SaltHarbor::Ease((T-.31)/.69);
-    FVector To=FMath::Lerp(Start,FVector(9835,3100,888),Travel);
-    To.Z=FMath::Lerp(Start.Z,888.,SaltHarbor::Ease(T/.66));
+    const auto Pos=SaltHarbor::ChartLook::Crane({Start.X*.01,Start.Y*.01,Start.Z*.01},T);
+    const FVector To(Pos.East*100.,Pos.North*100.,Pos.Up*100.);
     const FVector Aim(9890,3100,115);
     const FRotator TargetView=(Aim-To).Rotation();
-    const double Turn=SaltHarbor::Ease(T/.59);
+    const double Turn=SaltHarbor::Ease(T/.49);
     OutResult.Location=To;
     OutResult.Rotation=FRotator(FMath::Lerp(double(Pitch),TargetView.Pitch,Turn),
         Yaw+FRotator::NormalizeAxis(TargetView.Yaw-Yaw)*Turn,0);

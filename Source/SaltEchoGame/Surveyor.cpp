@@ -19,7 +19,7 @@ ASurveyor::ASurveyor()
     GetCharacterMovement()->RotationRate=FRotator(0,480,0);
     GetCharacterMovement()->MaxStepHeight=32;
     using namespace SaltKit;
-    for (int I=0;I<9;++I)
+    for (int I=0;I<SaltKit::JointCount;++I)
     {
         FName Label(*FString::Printf(TEXT("Joint%d"),I));
         auto* Joint=CreateDefaultSubobject<UProceduralMeshComponent>(Label);
@@ -56,10 +56,41 @@ void ASurveyor::BeginPlay()
         Mat->SetScalarParameterValue(TEXT("Rough"),.78f);
         Fabric.Add(Mat);
     }
+    // Small stacked penumbras provide contact on the reflective bed even
+    // when the moving surveyor steps into the shadow of the quay.
+    if(auto* Veil=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/M_Echo.M_Echo")))
+    {
+        auto* Contact=NewObject<UProceduralMeshComponent>(this);
+        Contact->SetupAttachment(GetCapsuleComponent());
+        Contact->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Contact->SetCanEverAffectNavigation(false);
+        Contact->SetCastShadow(false);
+        auto* Wash=UMaterialInstanceDynamic::Create(Veil,this);
+        Wash->SetVectorParameterValue(TEXT("Color"),FLinearColor(.008f,.012f,.018f));
+        Wash->SetScalarParameterValue(TEXT("Power"),1.f);
+        Wash->SetScalarParameterValue(TEXT("Reveal"),.086f);
+        Contact->SetMaterial(0,Wash);
+        TArray<FVector> Ground;
+        TArray<int32> Index;
+        for(int Layer=0;Layer<6;++Layer)
+        {
+            const int32 BaseIndex=Ground.Num();
+            const double Z=-93.2+.065*Layer;
+            Ground.Add(FVector(0,0,Z));
+            for(int J=0;J<20;++J)
+            {
+                const double A=J*UE_PI*.1;
+                Ground.Add(FVector((58.-6.2*Layer)*std::cos(A),(41.-4.2*Layer)*std::sin(A),Z));
+                Index.Add(BaseIndex); Index.Add(BaseIndex+1+(J+1)%20); Index.Add(BaseIndex+1+J);
+            }
+        }
+        Contact->CreateMeshSection(0,Ground,Index,TArray<FVector>(),TArray<FVector2D>(),TArray<FColor>(),TArray<FProcMeshTangent>(),false);
+        Contact->RegisterComponent();
+    }
     const Gear Kit;
     int32 Total=0;
     auto Vec=[](V A){return FVector(A.X,A.Y,A.Z);};
-    for (int I=0;I<9;++I)
+    for (int I=0;I<SaltKit::JointCount;++I)
     {
         auto* Part=CastChecked<UProceduralMeshComponent>(Joints[I].Get());
         int Section=0;

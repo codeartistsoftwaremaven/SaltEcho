@@ -4,9 +4,13 @@ namespace SaltScene
 {
 void Mesh::BuildHarbor()
 {
+    #include "Spall.inl"
     auto Box=[&](double X,double Y,double Z,double W,double D,double H,int M)
     {
-        Brick({X,Y,Z},{W,D,H},M,true,.86+.14*Random());
+        const double Shade=.86+.14*Random();
+        if(Z==H*.5 && H>=8 && (X<=-47 || std::abs(Y)>=45 || X==116 || (X>=76 && X<=79 && H>=26)))
+            Fault({X,Y,Z},{W,D,H},M);
+        else Brick({X,Y,Z},{W,D,H},M,true,Shade);
     };
     #include "HarborLayout.inl"
     #include "Cliffs.inl"
@@ -97,6 +101,8 @@ void Mesh::BuildHarbor()
     #include "Quay.inl"
     #include "Manifest.inl"
     #include "Talus.inl"
+    #include "Strand.inl"
+    #include "Gallery.inl"
     // Mineral edges across the bed.
     for (int I=-34;I<75;++I) for (int J=-22;J<23;++J)
     {
@@ -108,7 +114,7 @@ void Mesh::BuildHarbor()
         };
         for (int K=0;K<3;++K)
         {
-            if (Random()<.28) continue;
+            if (Random()<.59) continue;
             V A=Cell(K),B=Cell(K+1),W=Normal(Cross(B-A,{0,0,1}))*(.004+.015*Random());
             Quad(A+W,B+W,B-W,A-W,Salt,.46+.49*Random());
         }

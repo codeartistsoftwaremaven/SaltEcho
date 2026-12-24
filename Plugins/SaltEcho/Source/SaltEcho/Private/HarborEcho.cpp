@@ -107,3 +107,43 @@ void ASaltEchoHarbor::ShowMap()
     FlushStrokes();
     MapDrawn=T>=ChartEnd;
 }
+
+// Deterministic wind over the exposed lake bed. The clock stops on pause.
+// Each fleck tapers to zero at the upwind and downwind ends of its run.
+void ASaltEchoHarbor::Drift()
+{
+    const bool Init=Grains.IsEmpty();
+    constexpr int32 N=580;
+    if(Init) Grains.SetNumUninitialized(3*N);
+    const FVector Wind(.62,-.78,0);
+    const FVector Across(.78,.62,0);
+    FRandomStream Rng(77023);
+    const FVector Centre(Visitor.X*100.,Visitor.Y*100.,0);
+    for(int32 I=0;I<N;++I)
+    {
+        const double Seed=Rng.FRand();
+        const double Lane=2700.*Rng.FRand();
+        const double Lift=145.*Rng.FRand();
+        const double T=FMath::Frac(Seed+Age*(.085+.11*Rng.FRand()));
+        const double Gust=FMath::Sin(4.*T+Lane*.013+Age*1.22);
+        const double H=12.+Lift*Lift/148.+Gust*8.;
+        const double W=2900.*T;
+        // Wrap in world-space tiles, fading by distance to the pawn.
+        const double Along=W+2900.*FMath::RoundToDouble((FVector::DotProduct(Centre,Wind)-W)/2900.);
+        const double L=Lane+2700.*FMath::RoundToDouble((FVector::DotProduct(Centre,Across)-Lane)/2700.);
+        const FVector P=Wind*Along+Across*(L+16.*Gust)+FVector(0,0,H);
+        const double Range=FVector::Dist2D(Centre,P);
+        const double Fade=FMath::Clamp((1220.-Range)/480.,0.,1.)*FMath::Clamp((7100.-P.X)/1250.,0.,1.);
+        const double Size=Fade*(1.-FMath::Abs(2.*T-1.))*(.46+1.27*Rng.FRand());
+        Grains[3*I]=P-Wind*(Size*1.84);
+        Grains[3*I+1]=P+Wind*(Size*1.84);
+        Grains[3*I+2]=P+FVector(0,0,Size);
+    }
+    if(Init)
+    {
+        TArray<int32> Idx;
+        for(int32 I=0;I<3*N;++I) Idx.Add(I);
+        SaltDrift->CreateMeshSection(0,Grains,Idx,TArray<FVector>(),TArray<FVector2D>(),TArray<FColor>(),TArray<FProcMeshTangent>(),false);
+    }
+    else SaltDrift->UpdateMeshSection(0,Grains,TArray<FVector>(),TArray<FVector2D>(),TArray<FColor>(),TArray<FProcMeshTangent>());
+}

@@ -111,12 +111,12 @@ void transform(Mesh& m,size_t first,double a,V t){
 void surveyor(Mesh& m){
     using namespace SaltKit;
     static const Gear kit;
-    V origin[9]={{0,0,.014*cos(phase*2)*moving}};
-    double angle[9]={};
+    V origin[SaltKit::JointCount]={Sway(phase,moving)};
+    double angle[SaltKit::JointCount]={};
     auto rotate=[](V p,double c,double s){
         return V{c*p.X-s*p.Z,p.Y,s*p.X+c*p.Z};
     };
-    for(int j=0;j<9;++j){
+    for(int j=0;j<SaltKit::JointCount;++j){
         if(j){
             int k=Parent[j];
             angle[j]=angle[k]+Angle(j,phase,moving)*Pi/180.;

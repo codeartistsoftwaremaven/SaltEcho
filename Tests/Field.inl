@@ -3,7 +3,7 @@ void KitAndMarks()
     using namespace SaltKit;
     const Gear Kit;
     size_t Faces=0;
-    for (int J=0;J<9;++J)
+    for (int J=0;J<SaltKit::JointCount;++J)
     {
         Check(Parent[J]<J && !Kit.Pieces[J].Faces.empty(),"broken rig");
         Check(Kit.Pieces[J].Blocks.empty(),"clothing must not block the pawn");
@@ -16,6 +16,19 @@ void KitAndMarks()
                     std::abs(Rest.Y)<.38,"field kit out of bounds");
             }
             ++Faces;
+        }
+    }
+    for(double W:{.12,.5,1.}) for(int I=0;I<360;++I)
+    {
+        const double T=I*Pi/180.;
+        for(int J:{1,5})
+        {
+            const double A=Angle(J,T,W)*Pi/180.,B=A+Angle(J+1,T,W)*Pi/180.;
+            const double C=B+Angle(J==1?9:10,T,W)*Pi/180.;
+            const double Z=.906+Sway(T,W).Z-.40*std::cos(A)-.381*std::cos(B);
+            Check(Z-.125*std::cos(C)+.20*std::sin(C)>-.0001,"toe through salt");
+            if((J==1?1:-1)*std::cos(T)<0.)
+                Check(std::abs(Z-.125)<1e-6 && std::abs(C)<1e-6,"boot not planted");
         }
     }
     auto CountMarks=[](double T,int Left,int Right){
@@ -71,5 +84,5 @@ void KitAndMarks()
         Shot.Step(6.,Dt,false,false,true);
         Check(!Shot.Blend,"walk during reply didn't veto");
     }
-    std::printf("PASS: %zu field kit triangles, 9 pivots, two signal panels.\n",Faces);
+    std::printf("PASS: %zu field kit triangles, 11 pivots, two signal panels.\n",Faces);
 }

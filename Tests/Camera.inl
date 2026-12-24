@@ -22,12 +22,44 @@ void CameraTest(const Mesh& Site)
         Check(Blocks(Pivot,Pivot+V{-3.804,.76,1.466}),"camera entered bell");
         Check(!Blocks(Pivot,Pivot+V{-4.,0,.23}),"rope blocked camera");
     }
+    int Samples=0;
+    for(int I=-8;I<=8;++I) for(int J=-16;J<=16;++J)
+    {
+        const ChartLook::Position Start{Inner.X+I*.25,Inner.Y+J*.25,1.87};
+        if(std::abs(I)<=1 && std::abs(std::abs(J)-6)<=1) continue;
+        V Prev{Start.East,Start.North,Start.Up};
+        for(int K=1;K<=160;++K)
+        {
+            auto P=ChartLook::Crane(Start,K/160.);
+            const V Here{P.East,P.North,P.Up};
+            Check(!Blocks(Prev,Here),"crane intersected bell or lintel");
+            Check(!(std::hypot(Here.X-94.,Here.Y-31.)<1.01 && Here.Z>2.04 && Here.Z<3.71),
+                "no clearance above bell clapper");
+            Prev=Here;
+            ++Samples;
+        }
+    }
+    std::printf("PASS: %d crane samples around the inner bell.\n",Samples);
     int CliffHits=0;
     for(int Y=17;Y<=31;Y++)
         if(Blocks({52.,double(Y),3.02},{54.99,double(Y),3.02})) ++CliffHits;
     Check(CliffHits>=9,"decorative cliffs missing from camera shell");
     for(double Rate : {15.,24.,30.,60.,120.,144.})
     {
+        ChartLook Framing;
+        for(int I=0;I<8*Rate;++I)
+        {
+            double T=I/Rate;
+            bool Pan=Framing.AcceptLook(T,1./Rate,I%2?-2:2,0);
+            Framing.Step(T,1./Rate,Pan,false,true);
+        }
+        Check(Framing.Blend==1.,"two pixel jitter cancelled chart");
+        bool Taken=false;
+        for(int I=0;I<Rate && !Taken;++I)
+            Taken=Framing.AcceptLook(8.+I/Rate,1./Rate,120./Rate,0);
+        Check(Taken,"deliberate chart pan ignored");
+        Framing.Step(9.,1./Rate,Taken,false,true);
+        Check(Framing.Blend==0.,"chart did not return control");
         FerryLook Manual;
         for(int I=0;I<=18*Rate;++I){
             Check(!Manual.Track(I/Rate,1./Rate,0,0,I%2==0,false),"unrequested camera takeover");

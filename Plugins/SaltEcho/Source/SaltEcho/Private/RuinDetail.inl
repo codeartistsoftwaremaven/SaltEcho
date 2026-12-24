@@ -18,6 +18,9 @@
             V E=Arc(67.22,L,InnerR),F=Arc(67.22,H,InnerR),U=Arc(67.22,L,OuterR),W=Arc(67.22,H,OuterR);
             int Tone=Row==0?Basalt:(Row==2?Shale:Sandstone);
             double S=.59+.39*Random();
+            // The upper right haunch has shed three courses. The central
+            // arch still carries the load, with its keystone exposed.
+            if((Row>=2 && I>=6 && I<6+2*Row) || (Row==3 && I>=29 && I<=31)) continue;
             Quad(A,D1,C,B,Tone,S); Quad(A,E,F,D1,Tone,S*.72);
             Quad(B,C,W,U,Tone,S); Quad(A,B,U,E,Tone,S*.84); Quad(D1,F,W,C,Tone,S*.84);
             if (Row==1 && I%2==0)
@@ -34,8 +37,9 @@
     for(int Side:{-1,1}) for(int P=0;P<3;++P)
     {
         double Y=Side*(12.6+P*4.24);
-        double H=P==0?34.6:(P==1?32.4:30.8);
-        const double Cap=17.1+(H-.3)*.5;
+        const double Crowns[2][3]={{37.1,28.1,30.8},{32.3,34.2,26.9}};
+        double H=Crowns[Side>0][P];
+        const double Cap=H-1.68;
         Brick({65.32,Y,Cap*.5},{2.46,2.8,Cap},Shale,true,.85);
         // The moulding projects up to 37 cm beyond the flat stone. Step its
         // walking hull in three strips so the capsule slides around the return.
@@ -48,17 +52,19 @@
         for(int I=-2;I<=2;++I)
         {
             double X=64.05+.12*std::abs(I);
-            double Height=H-Random()*.91;
+            double Height=H-Random()*.91-((Side<0 && P==1)||(Side>0 && P==2)?(I+2)*1.45:0.);
             Rod({X,Y+.48*I,1},{X,Y+.48*I,Height},.33,.24,Sandstone,8);
             for(double Z:{7.88,8.20,17.2,25.4})
-                Rod({X,Y+.48*I,Z},{X,Y+.48*I,Z+.13},.34,.34,Z<9?Salt:Basalt,8);
+                if(Z<Height) Rod({X,Y+.48*I,Z},{X,Y+.48*I,Z+.13},.34,.34,Z<9?Salt:Basalt,8);
         }
-        for(int J=0;J<4;++J)
+        if((Side>0 && P==1) || (Side<0 && P!=1)) for(int J=0;J<4;++J)
             Brick({65.18,Y,H-2.4+.46*J},{3+J*.24,3.8+.13*J,.44},J==1?Basalt:Shale,false,.75+.2*Random());
         for(int J=-3;J<4;++J)
         {
             double Z=.36+1.6*Random();
-            Brick({65.1,Y+J*.55,H-.8+Z*.5},{2.95,.53,Z},Sandstone,false,.56+.33*Random());
+            double Bright=.56+.33*Random();
+            if(P==1 && Side<0 && J>0) continue;
+            Slab({65.1,Y+J*.55,H-1.86},{2.95,.62,Z+1.26},.014*J,.17,.12,Sandstone,Bright);
         }
     }
     // Rust runs from the mooring plates and crystalline deposits follow the tide.

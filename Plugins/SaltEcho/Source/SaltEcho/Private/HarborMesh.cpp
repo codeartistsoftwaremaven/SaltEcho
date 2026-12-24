@@ -9,7 +9,9 @@ void ASaltEchoHarbor::MakePalette()
 {
     using namespace SaltScene;
     auto Material=[](const TCHAR* Path) { return LoadObject<UMaterialInterface>(nullptr,Path); };
-    UMaterialInterface* Stone=Material(TEXT("/Game/Harbor/M_Strata.M_Strata"));
+    UMaterialInterface* Stone=Material(TEXT("/Game/Harbor/M_Weathered.M_Weathered"));
+    if (Stone) { UE_LOG(LogTemp,Display,TEXT("Salt Echo: weathered stone, bronze and evaporite")); }
+    else Stone=Material(TEXT("/Game/Harbor/M_Strata.M_Strata"));
     if (!Stone) Stone=Material(TEXT("/Game/Harbor/M_Site.M_Site"));
     else { UE_LOG(LogTemp,Display,TEXT("Salt Echo: strata surface loaded")); }
     UMaterialInterface* Echo=Material(TEXT("/Game/Harbor/M_Echo.M_Echo"));
@@ -29,7 +31,7 @@ void ASaltEchoHarbor::MakePalette()
         const bool Metal=I==Bronze || I==Patina;
         const float Kind=I==Bed?0.f:((I==Salt || I==Snow)?3.f:(Metal?2.f:1.f));
         MI->SetScalarParameterValue(TEXT("Surface"),Kind);
-        MI->SetScalarParameterValue(TEXT("Metal"),Metal?.68f:0.f);
+        MI->SetScalarParameterValue(TEXT("Metal"),I==Bronze?.73f:(I==Patina?.31f:0.f));
         MI->SetScalarParameterValue(TEXT("Rough"),Metal?.38f:.83f);
         MI->SetScalarParameterValue(TEXT("Power"),I==Light?3.7f:(I==Hull?.34f:(I==Foam?.28f:(I==SaltScene::Lake?.72f:1.25f))));
         if (I==SaltScene::Lake) MI->SetScalarParameterValue(TEXT("Density"),.16f);
@@ -57,7 +59,11 @@ UProceduralMeshComponent* ASaltEchoHarbor::MakeMesh(const SaltScene::Mesh& Data)
         {
             if (F.Tone!=I) continue;
             const V N=Normal(Cross(F.B-F.A,F.C-F.A));
-            FVector T=Vec(Normal(F.B-F.A));
+            const V UAxis=FMath::Abs(N.X)>.7 && FMath::Abs(N.Z)<=.7?V{0,1,0}:V{1,0,0};
+            const V VAxis=FMath::Abs(N.Z)>.7?V{0,1,0}:V{0,0,1};
+            const V Along=Normal(Cross(VAxis,N));
+            const bool Flip=Dot(Along,UAxis)<0;
+            const FVector T=Vec(Along*(Flip?-1.:1.));
             int32 K=Vertices.Num();
             for (V P : {F.A,F.B,F.C})
             {
@@ -65,7 +71,7 @@ UProceduralMeshComponent* ASaltEchoHarbor::MakeMesh(const SaltScene::Mesh& Data)
                 Normals.Add(Vec(N));
                 if (FMath::Abs(N.Z)>.7) UV.Add(FVector2D(P.X,P.Y));
                 else UV.Add(FVector2D(FMath::Abs(N.X)>.7?P.Y:P.X,P.Z));
-                Tangents.Emplace(T,false);
+                Tangents.Emplace(T,Flip);
                 uint8 Shade=uint8(FMath::Clamp(255.*F.Shade,0.,255.));
                 Shades.Emplace(Shade,Shade,Shade,255);
             }

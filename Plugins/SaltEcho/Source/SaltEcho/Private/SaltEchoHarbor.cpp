@@ -47,6 +47,21 @@ void ASaltEchoHarbor::BeginPlay()
     Glow->SetCastShadows(false);
     Glow->SetAttenuationRadius(1500);
     Glow->RegisterComponent();
+    if(auto* Parent=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/M_Echo.M_Echo")))
+    {
+        SaltDrift=NewObject<UProceduralMeshComponent>(this);
+        SaltDrift->SetupAttachment(RootComponent);
+        SaltDrift->SetCastShadow(false);
+        SaltDrift->SetCanEverAffectNavigation(false);
+        SaltDrift->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        auto* Dust=UMaterialInstanceDynamic::Create(Parent,this);
+        Dust->SetVectorParameterValue(TEXT("Color"),FLinearColor(.94f,.76f,.53f));
+        Dust->SetScalarParameterValue(TEXT("Reveal"),.24f);
+        Dust->SetScalarParameterValue(TEXT("Power"),1.36f);
+        SaltDrift->SetMaterial(0,Dust);
+        SaltDrift->RegisterComponent();
+        Drift();
+    }
     LoadBells();
 #if WITH_EDITOR
     if (FParse::Param(FCommandLine::Get(),TEXT("SaltEchoSmoke"))) SmokePhase=1;
@@ -80,6 +95,7 @@ void ASaltEchoHarbor::Tick(float DeltaSeconds)
 #endif
     const FVector Here=GetActorTransform().InverseTransformPosition(PC->GetPawn()->GetActorLocation())/100.;
     Visitor={Here.X,Here.Y};
+    if(SaltDrift) Drift();
     InReach=FMath::Abs(Here.Z)<3.5;
     const bool Pressed=InReach && KeyPressed;
     const SaltHarbor::Events Signals=Story.Step(DeltaSeconds,Visitor,Pressed,StreamSeen);

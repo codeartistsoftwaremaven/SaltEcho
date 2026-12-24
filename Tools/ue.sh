@@ -19,16 +19,16 @@ if [[ ! -x "$cmd" ]]; then cmd="$editor"; fi
 mkdir -p Saved/Logs
 bash "$builder" SaltEchoGameEditor Linux Development -Project="$project" -WaitMutex
 # The headless host has no usable IPv6 loopback for the Zen service.
-cache=(-ddc=InstalledNoZenLocalFallback -NoSendAnalytics -unattended -NoCrashDialog -nocrashreports)
+cache=(-ddc=InstalledNoZenLocalFallback -NoSendAnalytics -unattended -NoCrashDialog -nocrashreports -ini:EditorSettings:[/Script/UnrealEd.CrashReportsPrivacySettings]:bSendUnattendedBugReports=False -ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False)
 headless=("${cache[@]}" -nullrhi -nop4 -nosplash -nosound -stdout -FullStdOutLogOutput)
 # A cold commandlet launch can take several minutes on glibc 2.23.
-for mat in Site Echo Lake Strata; do
+for mat in Site Echo Lake Weathered; do
     if [[ ! -s "Content/Harbor/M_$mat.uasset" ]]; then
         "$cmd" "$project" -run=pythonscript -script="$PWD/Tools/Materials.py" "${headless[@]}"
         break
     fi
 done
-for mat in Site Echo Lake Strata; do
+for mat in Site Echo Lake Weathered; do
     if [[ ! -s "Content/Harbor/M_$mat.uasset" ]]; then
         echo "Missing generated material M_$mat" >&2
         exit 1

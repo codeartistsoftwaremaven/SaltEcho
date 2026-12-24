@@ -35,6 +35,9 @@ private:
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Lake;
     UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Glow;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Traces;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> SaltDrift;
+    TArray<FVector> Grains;
+    void Drift();
     TArray<FVector> TraceVertices;
     TArray<int32> TraceIndices;
     void FlushStrokes();

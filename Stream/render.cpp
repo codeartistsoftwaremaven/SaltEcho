@@ -13,7 +13,7 @@ using namespace SaltHarbor;
 using std::min;
 using std::max;
 constexpr int W=896,H=504,N=W*H,L=3072;
-const double F=W*.5/tan(43*Pi/180.);
+double F=W*.5/tan(43*Pi/180.),field=86.,mantle=0.;
 V sun=Normal({-.43,-.903,.559}), sx=Normal(Cross(sun,{0,0,1})), sy=Cross(sun,sx);
 V eye,rightV,up,front,person,shine;
 double phase,moving,journey,reply,tide,yaw,glow;
@@ -50,7 +50,7 @@ inline void fill(Screen a,Screen b,Screen c,int index,Pixel *buf,int w,int h,int
 }
 inline Screen project(V p){
     double z=1/Dot(p,front);
-    return {float(W*.5+F*z*Dot(p,rightV)),float(H*.411-F*z*Dot(p,up)),float(z)};
+    return {float(W*.5+F*z*Dot(p,rightV)),float(H*(field==12.?.5:.411)-F*z*Dot(p,up)),float(z)};
 }
 #include "FieldKit.h"
 void prepare(const Mesh& m){
@@ -119,7 +119,9 @@ void surveyor(Mesh& m){
     for(int j=0;j<SaltKit::JointCount;++j){
         if(j){
             int k=Parent[j];
-            angle[j]=angle[k]+Angle(j,phase,moving)*Pi/180.;
+            double swing=Angle(j,phase,moving);
+            double lift=Ease(mantle/.114)*Ease((1.-mantle)/.14);
+            angle[j]=angle[k]+(swing+lift*(Mantle(j,mantle)-swing))*Pi/180.;
             origin[j]=origin[k]+rotate(Pivot[j]-Pivot[k],cos(angle[k]),sin(angle[k]));
         }
         double c=cos(angle[j]),s=sin(angle[j]);
@@ -263,6 +265,11 @@ int main(int argc,char**){
         if(sscanf(line,"%lf%lf%lf%lf%lf%lf%lf%lf%lf%lf%lf%lf%lf",
             &eye.X,&eye.Y,&eye.Z,&angle,&elev,&person.X,&person.Y,&person.Z,
             &yaw,&phase,&moving,&journey,&reply)!=13)return 2;
+        double stage,logged,progress,side;
+        field=86.;mantle=0.;
+        if(sscanf(line,"%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%lf%lf%lf%lf%lf%lf",
+                  &field,&stage,&logged,&progress,&side,&mantle)!=6)field=86.;
+        F=W*.5/tan(field*Pi/360.);
         render(angle,elev);sendFrame(argc>1);
     }
 }

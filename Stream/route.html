@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>昆仑北麓 · 船头测绘 | 盐海回声</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c181b;color:#f6efe0;font:16px/1.65 "Microsoft Yahei",sans-serif}
+a{color:inherit;text-decoration:none}main{width:min(96vw,1260px);margin:auto;padding:22px 12px 56px}
+header,footer,.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding-bottom:17px;border-bottom:1px solid #395152}header a,button{border:1px solid #557073;padding:9px 16px;color:#f3e9d2;background:transparent;cursor:pointer;font-size:14px}
+header a{background:#eddbb9;border-color:#eddbb9;color:#112427}small{color:#d4b585;letter-spacing:.21em;font:13px Georgia,serif}
+h1{font:normal clamp(23px,3vw,40px)/1.35 STSong,SimSun,serif;letter-spacing:.09em;margin:18px 0}
+#count{font:16px Georgia;color:#debd93;letter-spacing:.16em}
+section{display:grid;grid-template-columns:minmax(0,1fr) 222px;gap:22px}
+figure{margin:0}#photo{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#152b32}figure>a{display:block;cursor:zoom-in}
+nav{display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+nav a{display:flex;align-items:center;gap:12px;font-size:14px;border-left:2px solid transparent;color:#afc0be;padding:5px 9px}nav img{width:71px;aspect-ratio:16/9;object-fit:cover}
+[aria-current=true]{color:#f5daad;background:#1a3135;border-color:#f2c683}
+nav a:hover,button:hover{background:#284244}
+footer{margin-top:10px;gap:6px}#title{font:normal 23px STSong,SimSun,serif;letter-spacing:.1em;color:#f2cb97}
+p{color:#bfd0cc;margin:8px 0;letter-spacing:.03em}aside{display:flex;gap:7px}
+details{font-size:13px;color:#9cb2af;border-top:1px solid #395152;margin-top:25px;padding:16px 0}
+summary{cursor:pointer}#title:before{content:"";width:7px;height:7px;border:1px solid #f1bc76;display:inline-block;transform:rotate(45deg);margin:0 14px 4px 2px}
+@media(max-width:900px){section{display:flex;flex-direction:column;gap:8px}nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(114px,1fr))}nav img{display:none}nav a{font-size:13px}small{font-size:11px;letter-spacing:.12em}button{padding:7px 11px}main{padding:14px 4px}#title{font-size:19px}}
+</style>
+<main>
+<header><small>SALT ECHO　 /　 KUNLUN　·　01</small><a href="/">进入试玩　↗</a></header>
+<div class="bar"><h1>从搁浅船到隐秘航道</h1><span id="count"></span></div>
+<section>
+<figure><a id="link" href="/proof/041/bow.jpg"><img id="photo" src="/proof/041/bow.jpg" alt="船头远望"></a>
+<footer><span id="title"></span><aside><button id="prev">← 上一处</button><button id="next">下一处 →</button></aside></footer>
+<p id="note" aria-live="polite"></p>
+</figure>
+<nav aria-label="实机路线"></nav>
+</section>
+<details><summary>实机记录　 /　UE 5.4.4　·　Vulkan　·　1280 × 720</summary>
+<p>第一章「最后一班渡船」　·　0.4.1 开发预览。每一张都是服务器从游戏视口取得的独立串流帧，测绘镜刻度由游戏绘制。点击大图可看原图，按左右键可切换地点。浏览本页不占用试玩连接。</p></details>
+</main>
+<script src="/route.js"></script>
+</html>

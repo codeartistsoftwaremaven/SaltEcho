@@ -30,14 +30,14 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     Sun->SetMobility(EComponentMobility::Movable);
     Sun->SetWorldRotation(FRotator(-19.,-43.,0.));
     Sun->SetIntensity(8.6f);
-    Sun->SetLightColor(FLinearColor(1.f,.774f,.55f));
+    Sun->SetLightColor(FLinearColor(1.f,.805f,.61f));
     Sun->SetAtmosphereSunLight(true);
     Sun->RegisterComponent();
     // A cool bounce from the salt flat keeps the pack readable in deep shade.
     auto* Bounce=NewObject<UDirectionalLightComponent>(Harbor);
     Bounce->SetMobility(EComponentMobility::Movable);
     Bounce->SetWorldRotation(FRotator(-46.,17.,0.));
-    Bounce->SetIntensity(1.46f);
+    Bounce->SetIntensity(2.09f);
     Bounce->SetLightColor(FLinearColor(.57f,.74f,1.f));
     Bounce->SetCastShadows(false);
     Bounce->RegisterComponent();
@@ -45,7 +45,7 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     auto* Ground=NewObject<UDirectionalLightComponent>(Harbor);
     Ground->SetMobility(EComponentMobility::Movable);
     Ground->SetWorldRotation(FRotator(13.,141.,0.));
-    Ground->SetIntensity(.88f);
+    Ground->SetIntensity(1.22f);
     Ground->SetLightColor(FLinearColor(.59f,.74f,.91f));
     Ground->SetCastShadows(false);
     Ground->RegisterComponent();
@@ -57,6 +57,16 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     Well->SetAttenuationRadius(1930);
     Well->SetCastShadows(false);
     Well->RegisterComponent();
+    for(int I=0;I<2;++I){
+        auto* Spill=NewObject<UPointLightComponent>(Harbor);
+        Spill->SetMobility(EComponentMobility::Movable);
+        Spill->SetWorldLocation(I?FVector(9210,3100,490):FVector(7430,2665,278));
+        Spill->SetLightColor(FLinearColor(.18f,.74f,.86f));
+        Spill->SetIntensity(I?3900.f:1710.f);
+        Spill->SetAttenuationRadius(I?680.f:485.f);
+        Spill->SetCastShadows(false);
+        Spill->RegisterComponent();
+    }
     auto* Sky=NewObject<USkyAtmosphereComponent>(Harbor);
     Sky->RegisterComponent();
     auto* Dust=NewObject<UExponentialHeightFogComponent>(Harbor);
@@ -80,10 +90,56 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
 void AEchoHUD::DrawHUD()
 {
     Super::DrawHUD();
-    if (SaltViewport::Enabled()) return; // HTML captions share the captured frame header.
     AEchoGameMode* Mode=GetWorld()->GetAuthGameMode<AEchoGameMode>();
     if (!Canvas || !GEngine || !Mode || !Mode->Harbor) return;
-    const FString Caption=Mode->Harbor->Caption();
+    ASurveyor* Pawn=Cast<ASurveyor>(GetOwningPawn());
+    if(Pawn && Pawn->Survey().Glass){
+        const auto& Glass=Pawn->Survey();
+        const float U=Canvas->SizeX*.5f,V=Canvas->SizeY*.5f,K=V/360.f;
+        const FLinearColor Brass(.96f,.72f,.38f,.95f),Paper(.97f,.92f,.76f,.89f);
+        const FLinearColor Sea(.28f,.95f,.81f,.94f);
+        const FLinearColor Tint(.003f,.011f,.013f,.83f);
+        const auto Accent=Glass.Logged?Sea:Brass;
+        // Leave a clear central opening so the etched sail stays legible.
+        for(int I=0;I<140;++I){
+            float A=I*2.f*UE_PI/140.f,B=(I+1)*2.f*UE_PI/140.f;
+            for(float R:{265.f,269.f}){
+                const auto Color=R>266?Tint:(I<Glass.Fix*140.?Sea:Paper);
+                DrawLine(U+K*R*FMath::Sin(A),V-K*R*FMath::Cos(A),U+K*R*FMath::Sin(B),V-K*R*FMath::Cos(B),Color,K*(R>266?4.f:1.2f));
+            }
+            if(I%2==0){
+                float R=I%10?258.f:251.f;
+                DrawLine(U+K*R*FMath::Sin(A),V-K*R*FMath::Cos(A),U+K*264*FMath::Sin(A),V-K*264*FMath::Cos(A),Paper,K);
+            }
+        }
+        for(int Sign:{-1,1}){
+            for(int J=0;J<48;++J){
+                const float Offset=(J+.5f)*7.5f;
+                const float Half=std::sqrt(FMath::Max(0.f,268.f*268.f-Offset*Offset))*K;
+                DrawRect(Tint,0,V+(Sign*Offset-3.75f)*K,U-Half,7.5f*K);
+                DrawRect(Tint,U+Half,V+(Sign*Offset-3.75f)*K,U-Half,7.5f*K);
+            }
+            DrawLine(U+Sign*12*K,V,U+Sign*109*K,V,Accent,K*1.32f);
+            DrawLine(U,V+Sign*12*K,U,V+Sign*109*K,Accent,K*1.32f);
+            for(int I=1;I<=4;++I){
+                float L=I%2?3:6;
+                DrawLine(U+Sign*I*23*K,V-L*K,U+Sign*I*23*K,V+L*K,Paper,K);
+            }
+        }
+        DrawRect(Accent,U-K,V-K,2*K,2*K);
+        auto Label=[&](const FString& Text,float X,float Y,FLinearColor Color){
+            DrawText(Text,Color,U+X*K,V+Y*K,GEngine->GetMediumFont(),K*1.1f);
+        };
+        Label(TEXT("KUNLUN    /    01"),-505,-66,Brass);
+        Label(TEXT("FOV   12.0 deg"),-505,-26,Paper);
+        Label(FString::Printf(TEXT("AZ     %+.2f"),Glass.Bore),-505,6,Paper);
+        Label(FString::Printf(TEXT("EL     %+.2f"),Glass.Tilt),-505,38,Paper);
+        Label(Glass.Logged?TEXT("FIX    /    01"):TEXT("SURVEY"),355,-38,Accent);
+        Label(Glass.Logged?FString::Printf(TEXT("%.1f m"),SaltSurvey::Distance()):
+            FString::Printf(TEXT("%.0f %%"),100.*Glass.Fix),355,1,Paper);
+    }
+    if (SaltViewport::Enabled()) return;
+    const FString Caption=Pawn?Pawn->FieldCaption():Mode->Harbor->Caption();
     if (Caption.IsEmpty()) return;
     UFont* Font=GEngine->GetLargeFont();
     float W=0,H=0;

@@ -21,6 +21,7 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     const SaltHarbor::Sequence& State() const { return Story; }
+    bool Sighted=false;
     bool StreamPaused=false, StreamRing=false;
     int StreamSeen=2;
     void StreamReset();

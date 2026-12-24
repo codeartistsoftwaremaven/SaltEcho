@@ -54,7 +54,13 @@ class Page(web.RequestHandler):
         elif name in {'proof/'+s+'-'+v+'.jpg' for s in ('shore','pass','hall') for v in ('old','new')}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'040'/name.split('/')[1]).read_bytes())
-        elif name in ('game.js','compare.js'):
+        elif name=='route':
+            self.set_header('Content-Type','text/html; charset=utf-8')
+            self.write((base/'route.html').read_bytes())
+        elif name in {'proof/041/'+key+'.jpg' for key in ('flat','boards','mantle','bow','fix','glint','split','reveal')}:
+            self.set_header('Content-Type','image/jpeg')
+            self.write((base.parent/'Docs'/'Proof'/'041'/name.split('/')[-1]).read_bytes())
+        elif name in ('game.js','compare.js','route.js'):
             self.set_header('Content-Type','application/javascript; charset=utf-8')
             self.write((base/name).read_bytes())
         elif not name:
@@ -122,7 +128,7 @@ class Game(websocket.WebSocketHandler):
         except (ValueError,TypeError):return self.close(4002,'Input')
         self.last=time.monotonic()
         self.active=bool(a[0])
-        keys=a[1]&63 if self.active else 0
+        keys=a[1]&127 if self.active else 0
         if self.active:
             if a[5]:seen=0
             x+=a[2]

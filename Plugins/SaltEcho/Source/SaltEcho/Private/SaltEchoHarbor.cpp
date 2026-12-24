@@ -172,6 +172,7 @@ void ASaltEchoHarbor::StreamReset()
 {
     for (auto& Voice:Voices) if (Voice.IsValid()) Voice->Stop();
     Story=SaltHarbor::Sequence{};
+    Sighted=false;
     Age=0;
     StreamRing=InReach=MapDrawn=false;
     Ferry->SetVisibility(false);

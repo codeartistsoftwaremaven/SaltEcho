@@ -100,6 +100,14 @@ void ASurveyor::BeginPlay()
             TArray<int32> Indices;
             TArray<FVector2D> UV;
             TArray<FProcMeshTangent> Tangents;
+            // Smooth only matching cloth panels. Different dyes keep their
+            // seams, and hard corners retain the original face normal.
+            TMap<FVector,FVector> Panel;
+            for(const Face& F:Kit.Pieces[I].Faces){
+                if(F.Tone!=Dye) continue;
+                const FVector Vn=Vec(Normal(Cross(F.B-F.A,F.C-F.A)));
+                for(V A:{F.A,F.B,F.C}) Panel.FindOrAdd(Vec(A),FVector::ZeroVector)+=Vn;
+            }
             for(const Face& F:Kit.Pieces[I].Faces)
             {
                 if(F.Tone!=Dye) continue;
@@ -109,9 +117,11 @@ void ASurveyor::BeginPlay()
                 for(V A:{F.A,F.B,F.C})
                 {
                     Points.Add(Vec(A)*100.);
-                    Normals.Add(N);
+                    const FVector Smooth=Panel.FindChecked(Vec(A)).GetSafeNormal();
+                    const FVector NS=FVector::DotProduct(Smooth,N)>.62?(N*.22+Smooth*.78).GetSafeNormal():N;
+                    Normals.Add(NS);
                     UV.Add(FVector2D((A.X+A.Y)*2.,A.Z*2.));
-                    Tangents.Emplace(T,false);
+                    Tangents.Emplace((T-NS*FVector::DotProduct(NS,T)).GetSafeNormal(),false);
                 }
                 Indices.Add(K); Indices.Add(K+2); Indices.Add(K+1);
                 ++Total;

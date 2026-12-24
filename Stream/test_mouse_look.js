@@ -76,6 +76,8 @@ window.emit('resize');now+=60;
 hover(650,400);check();
 key('ArrowRight');
 assert.equal(packet[2],15);
+key('KeyQ');check(0,0,64);
+window.emit('keyup',{code:'KeyQ'});check();
 key('KeyP');
 assert.equal(packet[0],0);
 console.log('PASS: lock, unpressed turns, no duplicate input, pause/resume, hover fallback, reentry and resize');

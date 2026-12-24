@@ -73,6 +73,17 @@ void ASaltEchoHarbor::ShowMemory()
             Last=Q;
         }
     }
+    // A measured emblem responds when the ferry reaches the bend.
+    if(Sighted && Time>=8.4 && Time<11.8){
+        const double On=Ease((Time-8.4)/.52)*Ease((11.8-Time)/.65);
+        Prow([&](double A,double B,double C,double D){
+            Stroke({52.19,24.43+1.09*A,1.82+1.09*B},{52.19,24.43+1.09*C,1.82+1.09*D},.113*On);
+        });
+        for(int J=0;J<9 && J<On*9.;++J){
+            const double Z=.81+.236*J;
+            Stroke({52.19,23.17,Z},{52.19,23.38,Z},.04);
+        }
+    }
     FlushStrokes();
 }
 

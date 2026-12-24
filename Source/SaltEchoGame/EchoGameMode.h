@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "FerryCamera.h"
+#include "BowSurvey.h"
 #include "EchoGameMode.generated.h"
 
 class ASaltEchoHarbor;
@@ -24,6 +25,8 @@ class ASurveyor : public ACharacter
     GENERATED_BODY()
 public:
     ASurveyor();
+    FString FieldCaption() const;
+    const SaltSurvey::Station& Survey() const { return Bow; }
     virtual void Tick(float DeltaSeconds) override;
     virtual void CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult) override;
 protected:
@@ -32,6 +35,12 @@ private:
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Joints;
     TWeakObjectPtr<ASaltEchoHarbor> Site;
     float Stride=0, Pitch=5, Yaw=float(SaltHarbor::StartYaw);
+    SaltSurvey::Station Bow;
+    float StepSide=0;
+    bool SurveyPress=false;
+    FVector LastFoot=FVector::ZeroVector;
+    void LeaveStation();
+    void Traverse(float Dt,bool Press,bool Scope,float DX,float DY);
     SaltHarbor::FerryLook Guide;
     SaltHarbor::ChartLook ChartView;
     static constexpr float ArmLength=400.f, Shoulder=76.f;

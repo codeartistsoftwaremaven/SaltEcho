@@ -23,6 +23,11 @@ void ASurveyor::Tick(float DeltaSeconds)
     const float Right=Cloud ? float(bool(Keys&8))-float(bool(Keys&4)) : float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A));
     const double T=Site.IsValid()?Site->State().Voyage:-1.;
     const float Dt=(Cloud && Site.IsValid() && Site->StreamPaused)?0.f:DeltaSeconds;
+    const bool Scope=Cloud?bool(Keys&64):PC->IsInputKeyDown(EKeys::Q);
+    const bool HadGlass=Bow.Glass;
+    Traverse(Dt,Cloud?SurveyPress:PC->WasInputKeyJustPressed(EKeys::E),Scope,DX,DY);
+    SurveyPress=false;
+    if(Bow.Glass || HadGlass || Dt==0) DX=DY=0;
     // Holding F explicitly lends the camera to the ferry. Release preserves
     // the current world-space view, even while the ferry is moving.
     const bool Held=Cloud ? (Keys&32)!=0 : PC->IsInputKeyDown(EKeys::F);
@@ -52,28 +57,67 @@ void ASurveyor::Tick(float DeltaSeconds)
     }
     PC->SetControlRotation(FRotator(Pitch,Yaw,0));
     GetCharacterMovement()->MaxWalkSpeed=(Cloud ? bool(Keys&16) : PC->IsInputKeyDown(EKeys::LeftShift))?520.f:310.f;
-    AddMovementInput(FRotator(0,Yaw,0).Vector(),Forward);
-    AddMovementInput(FRotator(0,Yaw+90,0).Vector(),Right);
+    auto* Walk=GetCharacterMovement();
+    Walk->MaxWalkSpeed=FMath::Lerp(Walk->MaxWalkSpeed,105.f,StepSide);
+    if(!Bow.Mounted() && Dt>0){
+        AddMovementInput(FRotator(0,Yaw,0).Vector(),Forward);
+        AddMovementInput(FRotator(0,Yaw+90,0).Vector(),Right);
+    }
     const float Speed=GetVelocity().Size2D();
-    const float Weight=FMath::Clamp(Speed/310.f,0.f,1.f);
-    Stride=FMath::Fmod(Stride+Dt*Speed*FMath::Lerp(.037f,.027f,FMath::Clamp((Speed-310.f)/210.f,0.f,1.f)),2*UE_PI);
-    const auto Sway=SaltKit::Sway(Stride,Weight);
-    Joints[0]->SetRelativeLocation(FVector(Sway.X*100.,Sway.Y*100.,-92.+Sway.Z*100.));
-    Joints[0]->SetRelativeRotation(FRotator(0,2.1f*Weight*FMath::Sin(Stride),0));
-    for (int I=1;I<SaltKit::JointCount;++I)
-        Joints[I]->SetRelativeRotation(FRotator(SaltKit::Angle(I,Stride,Weight),0,0));
+    const float WalkWeight=FMath::Clamp(Speed/245.f,0.f,1.f);
+    const float Run=FMath::Clamp((Speed-310.f)/210.f,0.f,1.f);
+    const FVector Feet=GetActorLocation();
+    double Travel=LastFoot.IsZero()?0.:FVector::Dist2D(Feet,LastFoot)*.01;
+    LastFoot=Feet;
+    const bool Approach=Bow.InMotion() && Bow.T<0.;
+    const float Weight=Approach?float(FMath::Min(1.,Travel/(.001+Dt*2.4))):WalkWeight;
+    if(Weight>.01f && Dt>0 && Travel<2.)
+        Stride=float(std::fmod(Stride+Travel*2.*SaltKit::Pi/SaltKit::Cycle(Weight,Run),2.*SaltKit::Pi));
+    const double U=Bow.T;
+    const double Lift=SaltHarbor::Ease(U/.114)*SaltHarbor::Ease((1.-U)/.14);
+    const auto Sway=SaltKit::Sway(Stride,Weight,Run);
+    const double Load=Lift*SaltHarbor::Ease((U-.40)/.38);
+    const double Lean=Load*18.+Lift*5.+Run*5.;
+    Joints[0]->SetRelativeLocation(FVector(-Lean*1.49,Sway.Y*100.,-92.+Sway.Z*100.-Load*6.2));
+    Joints[0]->SetRelativeRotation(FRotator(-Lean,2.1f*Weight*FMath::Sin(Stride),0));
+    for(int I=1;I<SaltKit::JointCount;++I){
+        double A=SaltKit::Angle(I,Stride,Weight,Run);
+        if(I==1 || I==5) A+=5.*Run;
+        A+=Lift*(SaltKit::Mantle(I,U)-A);
+        double Roll=0;
+        if(StepSide>0.f){
+            const bool Left=I<=4 || I==9;
+            if(I==1 || I==5) Roll=12.*std::sin(Stride)*Weight;
+            if(I==9 || I==10) Roll=-12.*std::sin(Stride)*Weight;
+            if(I==3 || I==7) Roll=Left?26.:-26.;
+            const double Brace=(I==3 || I==7)?16.:((I==4 || I==8)?63.:0.);
+            A+=StepSide*(Brace-A);
+            Roll*=StepSide;
+        }
+        Joints[I]->SetRelativeRotation(FRotator(A,0,Roll));
+    }
     if (Cloud) ReportStream(DeltaSeconds,Weight);
 }
 
 void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
 {
     const FRotator Flat(0,Yaw,0);
+    if(Bow.Glass){
+        const auto P=SaltSurvey::Eye;
+        OutResult.Location=FVector(P.X,P.Y,P.Z)*100.;
+        OutResult.Rotation=FRotator(Bow.Tilt,Bow.Bore,0);
+        OutResult.FOV=12.f;
+        return;
+    }
     const FVector Pivot=GetActorLocation()+FVector(0,0,70);
     const float Down=FMath::Max(-Pitch,0.f);
     // No location-driven zoom or shoulder shift while crossing the flats.
-    const float Reach=ArmLength*FMath::Cos(FMath::DegreesToRadians(Down));
-    const float Height=23+ArmLength*FMath::Sin(FMath::DegreesToRadians(Down));
-    const FVector Target=Pivot+Flat.RotateVector(FVector(-Reach,Shoulder,Height));
+    const float Braced=float(SaltHarbor::Ease((Bow.T-.54)/.46));
+    const float Across=FMath::Lerp(Shoulder,128.f,Braced)*(1.f-StepSide);
+    const float Boom=FMath::Lerp(ArmLength-68.f*Braced,215.f,StepSide);
+    const float Reach=Boom*FMath::Cos(FMath::DegreesToRadians(Down));
+    const float Height=23+Boom*FMath::Sin(FMath::DegreesToRadians(Down));
+    const FVector Target=Pivot+Flat.RotateVector(FVector(-Reach,Across,Height+16.f*Braced));
     FHitResult Hit;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(SaltCamera),false,this);
     const bool Blocked=GetWorld()->SweepSingleByChannel(Hit,Pivot,Target,FQuat::Identity,
@@ -83,7 +127,7 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     ArmFraction=FMath::Min(Limit,FMath::FInterpTo(ArmFraction,Limit,DeltaTime,9.f));
     OutResult.Location=Pivot+(Target-Pivot)*ArmFraction;
     OutResult.Rotation=FRotator(Pitch,Yaw,0);
-    OutResult.FOV=86.f;
+    OutResult.FOV=86.f-8.f*Braced;
     if (ChartView.Blend<=0.) return;
 
     // Clear the 4.52 m bell frame before crossing it. Keep the chart centred

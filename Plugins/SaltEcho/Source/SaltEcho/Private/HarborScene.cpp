@@ -1,5 +1,6 @@
 #include "HarborScene.h"
 #include "FerryMark.h"
+#include "BowSurvey.h"
 namespace SaltScene
 {
 void Mesh::BuildHarbor()
@@ -103,6 +104,7 @@ void Mesh::BuildHarbor()
     #include "Talus.inl"
     #include "Strand.inl"
     #include "Gallery.inl"
+    #include "Bowworks.inl"
     // Mineral edges across the bed.
     for (int I=-34;I<75;++I) for (int J=-22;J<23;++J)
     {
@@ -119,6 +121,7 @@ void Mesh::BuildHarbor()
             Quad(A+W,B+W,B-W,A-W,Salt,.46+.49*Random());
         }
     }
+    #include "Watershed.inl"
     for (int Layer=0;Layer<2;++Layer)
     {
         double D=240+Layer*170;

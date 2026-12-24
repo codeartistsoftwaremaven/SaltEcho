@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const view=$('view'),ctx=view.getContext('2d',{alpha:false});
 const statusEl=$('status'),go=$('go'),caption=$('caption'),body=document.body;
-const keys=new Set(),buttons={KeyW:1,KeyS:2,KeyA:4,KeyD:8,ShiftLeft:16,ShiftRight:16,KeyF:32};
+const keys=new Set(),buttons={KeyW:1,KeyS:2,KeyA:4,KeyD:8,ShiftLeft:16,ShiftRight:16,KeyF:32,KeyQ:64};
 let socket,playing=false,resume=false,dx=0,dy=0,last=null;
 let ac,gain,muted=false,bell,reply;
 async function loadBell(name){
@@ -73,7 +73,10 @@ function cue(f,text){
         socket.send('shown '+f[15]+' '+f[17]);
     if(playing || !same)last=f;
     caption.textContent=text;
-    $('help').textContent=f[12]>=0?
+    $('help').textContent=f[19]===12?'移动鼠标校准　·　松开 Q 收镜':
+        f[20]===2?'按住 Q 测绘　·　E 下船':
+        f[23]>.05?'沿裂缝移动　·　可原路返回':
+        f[12]>=0?
         'F 切换沙盘　·　移动或转向退出　·　R 重来':
         '移动鼠标环视　·　E 观察 / 敲钟　·　按住 F 跟船　·　C 平视　·　Esc 暂停';
 }
@@ -226,7 +229,15 @@ function connect(){
                 if(view.width!==img.width || view.height!==img.height){
                     view.width=img.width;view.height=img.height;
                 }
-                drawn=num;ctx.drawImage(img,0,0);cue(frame,text);
+                drawn=num;ctx.drawImage(img,0,0);
+                if(frame[19]===12 && img.width===896){
+                    ctx.save();ctx.translate(448,252);
+                    ctx.strokeStyle=frame[21]?'#79e4ce':'#fbd491';
+                    ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,194,0,Math.PI*2);
+                    ctx.moveTo(-68,0);ctx.lineTo(68,0);ctx.moveTo(0,-68);ctx.lineTo(0,68);
+                    ctx.stroke();ctx.restore();
+                }
+                cue(frame,text);
                 if(go.disabled){
                     go.disabled=false;go.textContent=resume?'继续探索':'开始探索';
                     statusEl.textContent='云端已连接';

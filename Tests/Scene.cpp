@@ -1,3 +1,4 @@
+#include "BowSurvey.h"
 #include "FerryCamera.h"
 #include "FerryMark.h"
 #include "FieldKit.h"
@@ -28,6 +29,7 @@ bool Crosses(V A,V B,const Solid& Box)
     };
     return Clip(P.X,D.X,H.X)&&Clip(P.Y,D.Y,H.Y)&&Clip(P.Z,D.Z,H.Z);
 }
+#include "Lookout.inl"
 void Sightlines(const Mesh& Site)
 {
     auto Visible=[&](V A,V B)
@@ -46,6 +48,7 @@ void Sightlines(const Mesh& Site)
     Proof::Tree Tree;
     Tree.Site.Faces=Site.Faces;
     Tree.Build(0,int(Tree.Site.Faces.size()));
+    LookoutChecks(Site,Tree);
     auto Sees=[&](V A,V B) {
         double T=.999999;
         int K=Tree.Hit(Proof::Ray(A,B-A),T);

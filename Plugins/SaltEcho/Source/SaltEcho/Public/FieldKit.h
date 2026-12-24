@@ -25,7 +25,7 @@ struct Gear
     static void Tailor(Mesh& M,int Tone,double Y,std::initializer_list<Cut> Shape,
                        double Curve=1.,double Fold=.028)
     {
-        constexpr int N=14;
+        constexpr int N=20;
         V Prev[N]={},Next[N]={};
         int Row=0;
         for (auto C:Shape)
@@ -58,11 +58,32 @@ struct Gear
         Tailor(M,Webbing,0,{{.945,0,.16,.21},{1.018,0,.158,.2}},.74);
         Tailor(M,Rust,0,{{1.37,-.025,.156,.242},{1.432,-.054,.194,.222},{1.488,-.056,.184,.20},{1.535,-.05,.132,.136}});
         Tailor(M,Boot,0,{{1.475,.014,.114,.135},{1.556,.022,.128,.128},{1.633,.04,.094,.107}});
-        Tailor(M,Ochre,0,{{1.512,-.015,.113,.126},{1.566,.005,.146,.135},{1.682,.016,.145,.132},
-            {1.737,.014,.138,.118},{1.781,.01,.096,.085},{1.796,0,.041,.036}});
-        Tailor(M,Rust,0,{{1.625,.011,.155,.143},{1.668,.016,.153,.142}},.86);
-        Tailor(M,Lens,0,{{1.591,.137,.035,.092},{1.639,.143,.046,.119},{1.68,.133,.043,.105}},.72,.01);
-        Tailor(M,Webbing,0,{{1.675,.137,.086,.127},{1.695,.116,.079,.131}},.75);
+        // Buff over the nose, glacier glasses and a tied coil of hair.
+        Tailor(M,Linen,0,{{1.509,.064,.049,.071},{1.571,.064,.087,.094},
+            {1.632,.042,.108,.1},{1.692,.02,.109,.094},{1.72,.014,.091,.081}},1.,.009);
+        Tailor(M,Webbing,0,{{1.488,.024,.117,.13},{1.536,.06,.113,.107},
+            {1.574,.077,.103,.101},{1.606,.082,.096,.093}},.94,.045);
+        Tailor(M,Boot,0,{{1.603,.041,.114,.112},{1.634,.035,.128,.116},{1.656,.036,.123,.117}},.91,.006);
+        for(int D:{-1,1}){
+            Tailor(M,Lens,D*.054,{{1.606,.145,.024,.039},{1.63,.154,.027,.046},
+                {1.651,.142,.024,.046}},.71,.008);
+            M.Rod({.159,.042*D,1.651},{.157,.089*D,1.644},.004,.004,Tape,5);
+        }
+        Tailor(M,Boot,0,{{1.543,-.049,.045,.081},{1.612,-.045,.073,.105},
+            {1.687,.004,.131,.119},{1.732,.001,.111,.101},{1.762,-.008,.079,.076},
+            {1.776,-.014,.032,.032}},1.,.013);
+        Tailor(M,Boot,-.015,{{1.542,-.153,.04,.047},{1.581,-.17,.085,.079},
+            {1.629,-.159,.076,.091},{1.678,-.152,.062,.073},{1.694,-.149,.022,.04}});
+        for(int I=0;I<19;++I){
+            double A=I*.332,Y=std::cos(A),Z=std::sin(A);
+            M.Rod({-.06,Y*.1,1.642+Z*.108},{-.18,Y*.051-.016,1.607+Z*.059},.012,.009,I%4?Boot:Webbing,6);
+            M.Rod({-.162,Y*.056-.016,1.607+Z*.056},{-.242,Y*.034-.016,1.6+Z*.027},.014,.013,Boot,6);
+        }
+        M.Rod({-.107,-.006,1.63},{-.139,-.013,1.624},.069,.064,Rust,12);
+        // Fluted hood lying against the nape, retaining the orange silhouette.
+        Tailor(M,Ochre,0,{{1.323,-.108,.099,.152},{1.421,-.11,.14,.237},
+            {1.472,-.098,.127,.215},{1.516,-.101,.109,.194},{1.528,-.095,.068,.168}},.91,.071);
+        Tailor(M,Rust,0,{{1.473,-.104,.132,.199},{1.497,-.104,.127,.203}},.92,.056);
         M.Rod({.158,0,.989},{.165,0,1.429},.008,.008,Boot,6);
         // Canvas rucksack with a compression lid, lower pocket and laced map sleeve.
         Tailor(M,Khaki,0,{{.969,-.21,.069,.125},{1.012,-.214,.108,.168},{1.2,-.224,.115,.174},
@@ -110,35 +131,104 @@ struct Gear
                 {.838,0,.049,.044},{.883,0,.073,.066}},.88);
             Hand.Rod({.042,ArmY,.798},{.085,ArmY-.028*S,.747},.029,.016,Boot,7);
         }
+        // Rolled groundsheet, strap keepers, survey receiver and tool loops.
+        M.Rod({-.289,-.245,.938},{-.289,.245,.938},.093,.093,Linen,19);
+        for(int S:{-1,1}){
+            double Y=.114*S;
+            M.Rod({-.289,Y,.938},{-.289,Y+.032*S,.938},.099,.097,Boot,15);
+            M.Rod({-.289,.247*S,.938},{-.289,.252*S,.938},.073,.073,Khaki,14);
+            M.Rod({-.289,.253*S,.938},{-.289,.256*S,.938},.043,.043,Linen,13);
+            M.Rod({-.289,.257*S,.938},{-.289,.259*S,.938},.022,.022,Webbing,11);
+            M.Rod({-.354,Y,1.23},{-.366,Y,.99},.012,.011,Boot,6);
+            for(int J=0;J<4;J++){
+                M.Brick({-.355,Y,1.203+.047*J},{.018,.049,.015},Webbing);
+                M.Brick({-.352,.046*S,1.356-.031*J},{.013,.086,.008},Khaki);
+            }
+            for(int J=0;J<4;J++){
+                double H=1.12+J*.048;
+                M.Rod({-.082,.217*S,H},{.012,.218*S,H+.013},.008,.009,Rust,6);
+            }
+            auto& Arm=Pieces[S<0?3:7];
+            auto& Hand=Pieces[S<0?4:8];
+            Arm.Brick({-.02,.314*S,1.3},{.078,.011,.103},Webbing);
+            Arm.Brick({-.019,.322*S,1.306},{.06,.008,.026},Tape);
+            Tailor(Hand,Webbing,.215*S,{{.825,0,.079,.068},{.866,0,.082,.072}},.81,.01);
+            for(int I=0;I<4;++I){
+                double X=-.033+I*.024;
+                Hand.Rod({X,.229*S,.754},{X+.022,.227*S,.686+.006*std::abs(I-2)},.014,.011,Boot,7);
+            }
+        }
+        M.Rod({-.223,-.199,1.27},{-.223,-.199,1.838},.013,.009,Webbing,9);
+        M.Rod({-.223,-.199,1.83},{-.223,-.199,1.887},.048,.049,Tape,12);
+        M.Rod({-.223,-.199,1.849},{-.223,-.199,1.865},.05,.051,Lens,12);
         for(int I=1;I<JointCount;++I) for(auto& F:Pieces[I].Faces)
             for(V* P:{&F.A,&F.B,&F.C}) *P=*P-Pivot[I];
     }
 };
-// Each stride alternates a planted foot with a shorter recovery phase.
-// Lean into the load at speed, with two small vertical impulses per cycle.
-inline double Reach(double T,double Weight) { return .358*Weight*std::sin(T); }
-inline V Sway(double Phase,double Weight)
+// During stance the boot travels backwards at exactly the speed of the
+// pelvis. Shorter ground contact at running speed leaves an aerial phase.
+inline double Stance(double Run) { return .50-.215*Run; }
+inline double Cycle(double W,double Run){return .716*W/Stance(Run);}
+inline double StepTime(double T,double)
 {
-    const double X=Reach(Phase,Weight);
-    return {0.,.024*Weight*std::cos(Phase),
-            std::sqrt(.781*.781-X*X)-.781-.009*Weight};
+    double U=std::fmod(T/(2.*Pi)+.5,1.);
+    return U<0.?U+1.:U;
 }
-// Two-link sagittal IK. Both boots share the same support plane.
-// Solve for the ankle in the pelvis frame, then counter-rotate the boot
-// during contact to stop it swinging through the salt with the shin.
-inline double Angle(int I,double Phase,double Weight)
+inline double Reach(double T,double Weight,double Run=0.)
+{
+    double U=StepTime(T,Run),D=Stance(Run),X=U;
+    if(U>D*.5 && U<1.-D*.5){
+        double R=(U-D*.5)/(1.-D);
+        return -.358*Weight*std::cos(Pi*R);
+    }
+    if(X>.5) X-=1.;
+    return -Cycle(Weight,Run)*X;
+}
+inline double Raise(double T,double Run)
+{
+    const double D=Stance(Run);
+    double U=(StepTime(T,Run)-D*.5)/(1.-D);
+    if(U<=0. || U>=1.) return 0.;
+    return std::sin(U*Pi)*std::sin(U*Pi);
+}
+inline V Sway(double Phase,double Weight,double Run=0.)
+{
+    const double X=Reach(Phase,Weight,Run);
+    const double Air=std::fmin(Raise(Phase,Run),Raise(Phase+Pi,Run));
+    return {0.,.017*Weight*std::cos(Phase),
+            std::sqrt(.781*.781-X*X)-.781-.009*Weight+Air*.16*Run*Weight};
+}
+inline double Angle(int I,double Phase,double Weight,double Run=0.)
 {
     const bool Right=I==10 || (I>=5 && I<=8);
     const double T=Right?Phase+Pi:Phase;
-    if(I==3 || I==7) return -24*std::sin(T-.21)*Weight-8;
-    if(I==4 || I==8) return 15+Weight*(13-9*std::sin(T-.51));
-    const double Swing=std::fmax(0.,std::cos(T));
-    const double X=Reach(T,Weight);
-    const double Drop=.781+Sway(Phase,Weight).Z-.173*Weight*Swing*Swing;
+    if(I==3 || I==7) return -(24+10*Run)*std::sin(T-.21)*Weight-8-17*Run;
+    if(I==4 || I==8) return 15+Weight*(13-9*std::sin(T-.51)+44*Run);
+    const double Swing=Raise(T,Run);
+    const double X=Reach(T,Weight,Run);
+    const double Drop=.781+Sway(Phase,Weight,Run).Z-(.173+.14*Run)*Weight*Swing;
     const double K=std::acos(std::fmin(1.,std::fmax(-1.,(X*X+Drop*Drop-.4*.4-.381*.381)/(.8*.381))));
     const double Hip=std::atan2(X,Drop)+std::atan2(.381*std::sin(K),.4+.381*std::cos(K));
     if(I==1 || I==5) return Hip*180./Pi;
     if(I==2 || I==6) return -K*180./Pi;
-    return (K-Hip)*180./Pi-14.*Weight*Swing*Swing;
+    return (K-Hip)*180./Pi-14.*Weight*Swing;
+}
+// Hand over hand on the exposed battens, then tuck a knee over the edge.
+inline double Mantle(int I,double U)
+{
+    const bool Right=I==10 || (I>=5 && I<=8);
+    double A=Right?U-.105:U;
+    auto Bump=[](double X,double At,double Width){
+        return SaltHarbor::Ease(1.-std::abs(X-At)/Width);
+    };
+    double Knee=.78*Bump(A,.15,.17)+.85*Bump(A,.42,.18)+Bump(A,.692,.22);
+    if(I==1 || I==5) return 29+74*Knee;
+    if(I==2 || I==6) return -41-60*Knee;
+    if(I==9 || I==10) return 9-16*Knee;
+    // During the pull both hands stay close to the copper rail.
+    const double Pull=SaltHarbor::Ease((U-.29)/.54);
+    const double Alternate=Bump(A,.17,.22)*24.;
+    if(I==3 || I==7) return 124-132*Pull-Alternate;
+    return 18+50*Bump(U,.53,.23)+Alternate*.41;
 }
 }

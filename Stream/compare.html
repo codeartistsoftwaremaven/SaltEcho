@@ -14,7 +14,7 @@ a{padding:.55em 1.35em;background:#f3dfbc;color:#132228}
 nav{justify-content:flex-start;margin:16px 0;border-bottom:1px solid #34505b}
 button{padding:8px 4px;border-bottom:2px solid transparent;color:#a9b6b6}
 button[aria-pressed=true]{color:#f1cf9f;border-color:currentColor}
-figure{margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;--split:28%;background:#23373e}
+nav:before{content:"UE5 实机";font:12px Georgia,serif;letter-spacing:.15em;color:#e8c486}nav+nav:before{content:"历史预览";color:#9faeae}nav+nav{margin-top:-8px}nav+nav button{font-size:12px}figure{margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;--split:28%;background:#23373e}
 img{width:100%;height:100%;position:absolute;inset:0}
 #old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 #rule{height:100%;position:absolute;top:0;left:var(--split);width:2px;background:#ffecd0}
@@ -28,7 +28,10 @@ footer{font-size:13px;color:#adc0c3;margin-top:14px}
 </style>
 <main>
 <header><div><small>SALT ECHO　/　01</small><h1>最后一班渡船</h1></div><a href="/">进入试玩　↗</a></header>
-<nav aria-label="对照场景"><button data-place="harbor" aria-pressed="true">01　盐滩古港</button>
+<nav aria-label="对照场景"><button data-place="shore" aria-pressed="true">01　搁浅的货船</button>
+<button data-place="pass" aria-pressed="false">02　峡谷水路</button>
+<button data-place="hall" aria-pressed="false">03　内钟与侧廊</button></nav>
+<nav aria-label="历次软件预览"><button data-place="harbor" aria-pressed="false">01　盐滩古港</button>
 <button data-place="kit" aria-pressed="false">02　测绘员</button>
 <button data-place="bearers" aria-pressed="false">03　装货浮雕</button>
 <button data-place="bend" aria-pressed="false">04　渡船右转</button>
@@ -37,11 +40,11 @@ footer{font-size:13px;color:#adc0c3;margin-top:14px}
 <button data-place="signal" aria-pressed="false">07　第五格</button>
 <button data-place="chart" aria-pressed="false">08　俯视沙盘</button></nav>
 <figure>
-<img id="after" src="/proof/harbor-new.jpg" alt="新版场景">
-<img id="old" src="/proof/harbor-old.jpg" alt="原版场景">
-<b>v0.2.2</b><b>v0.3.0 · 预览</b>
+<img id="after" src="/proof/shore-new.jpg" alt="新版场景">
+<img id="old" src="/proof/shore-old.jpg" alt="原版场景">
+<b>v0.3.1</b><b>v0.4.0 · 预览</b>
 <div id="rule"></div>
 <input type="range" min="0" max="100" step="0.1" value="28" aria-label="拖动比较两版画面">
 </figure>
-<footer><span id="caption">拖动分隔线，比较同一机位的新旧古港。</span><span id="mode">同机位 · CPU 软件预览 · 896 × 504</span></footer>
+<footer><span id="caption">拖动分隔线，比较同一机位的新旧古港。</span><span id="mode">UE5 Vulkan · 1280 × 720</span></footer>
 </main><script src="/compare.js"></script></html>

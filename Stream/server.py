@@ -1,5 +1,5 @@
 """Loopback-only, one interactive player. No shell or file API."""
-import json, os, struct, time
+import json, os, re, struct, time
 from pathlib import Path
 from vertical_look import VerticalLook
 from tornado import ioloop, web, websocket, process, iostream
@@ -102,9 +102,13 @@ class Game(websocket.WebSocketHandler):
     def on_message(self,message):
         global keys,x,y,bell,reset,seen
         if self!=player:return
-        if message=='shown %d %d'%(reset,seen+1) and seen<2 and self.active:
-            seen+=1
-            input_frame(True)
+        # A paused frame can be drawn again after resume or reconnection.
+        # Only the next confirmation advances the story. Retries, late frames
+        # from a previous run and confirmations during pause are harmless.
+        if isinstance(message,str) and re.fullmatch(r'shown [0-9]+ [12]',message):
+            if self.active and message=='shown %d %d'%(reset,seen+1):
+                seen+=1
+                input_frame(True)
             return
         if message=='ack':
             self.pending=max(0,self.pending-1)

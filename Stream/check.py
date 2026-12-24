@@ -167,6 +167,8 @@ async def check():
                 start_b=now
                 shown=1
                 c.write_message('shown %d 1'%f[15])
+                # A second decoded frame can still show the first reply.
+                c.write_message('shown %d 1'%f[15])
             if f[17]==2 and shown==1:
                 assert t==2.45 and '第二声' in cue and now-start_b>.77,(f,cue,now-start_b)
                 print('STALL: first frame held for 1.1 s; second after ACK',now-start_b)
@@ -176,6 +178,19 @@ async def check():
                 assert '货架' in cue and not f[18],(f,cue)
                 marks.add('slot')
                 await read('slot')
+                # Reproduce a resume on an already acknowledged second reply.
+                # A late acknowledgement can also arrive while paused or after reset.
+                c.write_message('[0,0,0,0,0,0]')
+                c.write_message('shown %d 2'%f[15])
+                await gen.sleep(.28)
+                move()
+                c.write_message('shown %d 2'%f[15])
+                c.write_message('shown %d 1'%(f[15]-1))
+                for _ in range(6):
+                    move()
+                    resumed=await read()
+                assert resumed[12]>t and resumed[15]==f[15] and resumed[17]==2,resumed
+                print('RESUME: second reply, duplicate and stale confirmations',t,resumed[12])
             if 9.10<t<9.60 and 'dock-end' not in marks:
                 marks.add('dock-end')
                 await read('dock-end')

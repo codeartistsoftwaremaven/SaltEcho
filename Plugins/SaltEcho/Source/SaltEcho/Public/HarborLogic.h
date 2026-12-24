@@ -5,6 +5,8 @@
 namespace SaltHarbor
 {
 struct Point { double X, Y; };
+constexpr Point Start{-25.,13.};
+constexpr double StartYaw=-14.03624347;
 constexpr Point Outer{27, 0}, Inner{94, 31};
 constexpr double Water = 8.0, Playback = 18.0, Rise = 1.35, Fade = 1.65;
 constexpr double ReplyOne = 1.60, ReplyTwo = 2.45, ChartEnd = 5.80, EndTitle = 8.30;

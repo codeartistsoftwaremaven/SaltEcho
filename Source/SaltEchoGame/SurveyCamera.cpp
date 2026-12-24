@@ -18,26 +18,26 @@ void ASurveyor::Tick(float DeltaSeconds)
     PC->GetInputMouseDelta(DX,DY);
     static const bool Cloud=FParse::Param(FCommandLine::Get(),TEXT("SaltEchoStream"));
     const int32 Keys=Cloud ? PollStream(DX,DY) : 0;
-    const bool Sailing=Site.IsValid() && Site->State().Sailing();
-    if (Sailing && !PreviousVoyage) Tracking=true;
-    PreviousVoyage=Sailing;
-    if (!Sailing || FMath::Abs(DX)+FMath::Abs(DY)>.3f) Tracking=false;
-    Yaw=FRotator::NormalizeAxis(Yaw+DX*.155f);
-    Pitch=FMath::Clamp(Pitch+DY*.145f,-66.f,78.f);
     const float Forward=Cloud ? float(bool(Keys&1))-float(bool(Keys&2)) : float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S));
     const float Right=Cloud ? float(bool(Keys&8))-float(bool(Keys&4)) : float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A));
-    if (Forward!=0 || Right!=0) Tracking=false;
+    const double T=Site.IsValid()?Site->State().Voyage:-1.;
+    const float Dt=(Cloud && Site.IsValid() && Site->StreamPaused)?0.f:DeltaSeconds;
+    const bool Tracking=Guide.Track(T,Dt,DX,DY,Forward!=0 || Right!=0);
+    Shoulder=FMath::FInterpTo(Shoulder,Tracking?120.f:76.f,Dt,7.f);
     if (Tracking)
     {
-        // Lift the view just through the flyover. Keep the fork a discovery.
-        double T=Site->State().Voyage;
-        if (T>=4.85) Tracking=false;
-        const FVector From=GetActorLocation()+FVector(-400,120,93);
-        const FRotator Aim=(Site->FerryPosition()-From).Rotation();
-        float Goal=T<2.42?52.f:float(FMath::Clamp(Aim.Pitch,6.,64.));
-        if (T>4.12) Goal=9;
-        Pitch=FMath::FInterpTo(Pitch,Goal,DeltaSeconds,3.8f);
-        Yaw=FMath::FixedTurn(Yaw,0.f,130.f*DeltaSeconds);
+        const FVector At=GetActorLocation();
+        const FVector From=At+FRotator(0,Yaw,0).RotateVector(FVector(-400,Shoulder,93));
+        const double Aim=(Site->FerryPosition()-From).Rotation().Pitch;
+        const float Elevation=T<2.42?52.f:float(FMath::Clamp(Aim,7.,61.));
+        const float Heading=float(SaltHarbor::FerryLook::Pan(T,{At.X*.01,At.Y*.01}));
+        Pitch=FMath::FInterpTo(Pitch,Elevation,Dt,4.4f);
+        Yaw=FMath::FixedTurn(Yaw,Heading,130.f*Dt);
+    }
+    else
+    {
+        Yaw=FRotator::NormalizeAxis(Yaw+DX*.155f);
+        Pitch=FMath::Clamp(Pitch+DY*.145f,-18.f,66.f);
     }
     PC->SetControlRotation(FRotator(Pitch,Yaw,0));
     GetCharacterMovement()->MaxWalkSpeed=(Cloud ? bool(Keys&16) : PC->IsInputKeyDown(EKeys::LeftShift))?520.f:310.f;
@@ -64,14 +64,18 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     const FRotator Flat(0,Yaw,0);
     const FVector Pivot=GetActorLocation()+FVector(0,0,70);
     const float Down=FMath::Max(-Pitch,0.f);
-    const float Reach=400*FMath::Cos(FMath::DegreesToRadians(Down));
+    const float Wide=float(SaltHarbor::Ease(-GetActorLocation().X/2250.));
+    const float Reach=(400+145*Wide)*FMath::Cos(FMath::DegreesToRadians(Down));
     const float Height=23+400*FMath::Sin(FMath::DegreesToRadians(Down));
-    const FVector Target=Pivot+Flat.RotateVector(FVector(-Reach,Tracking?120:76,Height));
+    const FVector Target=Pivot+Flat.RotateVector(FVector(-Reach,Shoulder+62*Wide,Height+29*Wide));
     FHitResult Hit;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(SaltCamera),false,this);
     const bool Blocked=GetWorld()->SweepSingleByChannel(Hit,Pivot,Target,FQuat::Identity,
         ECC_Camera,FCollisionShape::MakeSphere(15.f),Params);
-    OutResult.Location=Blocked?Hit.Location:Target;
+    // Shorten immediately. Dampen only the return, never interpolate through a wall.
+    const float Limit=Blocked?FMath::Max(0.f,Hit.Time-.008f):1.f;
+    ArmFraction=FMath::Min(Limit,FMath::FInterpTo(ArmFraction,Limit,DeltaTime,9.f));
+    OutResult.Location=Pivot+(Target-Pivot)*ArmFraction;
     OutResult.Rotation=FRotator(Pitch,Yaw,0);
     OutResult.FOV=86.f;
 }

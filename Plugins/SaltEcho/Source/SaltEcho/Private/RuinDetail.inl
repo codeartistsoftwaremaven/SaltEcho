@@ -1,0 +1,78 @@
+// An arch of deep-cut voussoirs. Its feet and the flanking piers carry the
+// salt line. The entrance past the screen remains hidden from the bell.
+{
+    auto Arc=[](double X,double T,double R) {
+        return V{X,R*std::cos(T),14.35+R*std::sin(T)*(1.-.17*std::abs(std::cos(T)))};
+    };
+    for(int Row=0;Row<4;++Row)
+    {
+        const int N=32+Row*4;
+        double InnerR=8.01+Row*.91;
+        double OuterR=InnerR+.895;
+        double X=65.34-Row*.286;
+        for(int I=0;I<N;++I)
+        {
+            double L=Pi*(I+.009)/N,H=Pi*(I+.991)/N;
+            double Front=X-.145*Random();
+            V A=Arc(Front,L,InnerR),B=Arc(Front,L,OuterR),C=Arc(Front,H,OuterR),D1=Arc(Front,H,InnerR);
+            V E=Arc(67.22,L,InnerR),F=Arc(67.22,H,InnerR),U=Arc(67.22,L,OuterR),W=Arc(67.22,H,OuterR);
+            int Tone=Row==0?Basalt:(Row==2?Shale:Sandstone);
+            double S=.59+.39*Random();
+            Quad(A,D1,C,B,Tone,S); Quad(A,E,F,D1,Tone,S*.72);
+            Quad(B,C,W,U,Tone,S); Quad(A,B,U,E,Tone,S*.84); Quad(D1,F,W,C,Tone,S*.84);
+            if (Row==1 && I%2==0)
+                Rod(Arc(Front-.034,L,InnerR+.21),Arc(Front-.034,H,InnerR+.21),.065,.065,Patina,6);
+        }
+        for (int J=0;J<9;++J) for (int Side:{-1,1})
+        {
+            double Z=(J+.5)*1.6;
+            double Depth=67.31-X+.12*Random();
+            Brick({67.31-Depth*.5,Side*(InnerR+.45),Z},{Depth,.89,1.584},Row==0?Basalt:(Row==2?Shale:Sandstone),false,.62+.35*Random());
+        }
+    }
+    // Vertical flutes and a chipped cornice break up the huge plane.
+    for(int Side:{-1,1}) for(int P=0;P<3;++P)
+    {
+        double Y=Side*(12.6+P*4.24);
+        double H=P==0?34.6:(P==1?32.4:30.8);
+        Brick({65.32,Y,17.1},{2.46,2.8,H-0.3},Shale,false,.85);
+        for(int I=-2;I<=2;++I)
+        {
+            double X=64.05+.12*std::abs(I);
+            double Height=H-Random()*.91;
+            Rod({X,Y+.48*I,1},{X,Y+.48*I,Height},.33,.24,Sandstone,8);
+            for(double Z:{7.88,8.20,17.2,25.4})
+                Rod({X,Y+.48*I,Z},{X,Y+.48*I,Z+.13},.34,.34,Z<9?Salt:Basalt,8);
+        }
+        for(int J=0;J<4;++J)
+            Brick({65.18,Y,H-2.4+.46*J},{3+J*.24,3.8+.13*J,.44},J==1?Basalt:Shale,false,.75+.2*Random());
+        for(int J=-3;J<4;++J)
+        {
+            double Z=.36+1.6*Random();
+            Brick({65.1,Y+J*.55,H-.8+Z*.5},{2.95,.53,Z},Sandstone,false,.56+.33*Random());
+        }
+    }
+    // Rust runs from the mooring plates and crystalline deposits follow the tide.
+    for(double Y:{-26.,-14.,14.})
+    {
+        double X=Y==-26.?64.87:63.53;
+        Brick({X,Y,10.84},{1.03,3.5,6.6},Shale,false,.87);
+        Brick({X-.52,Y,11.74},{.3,1.55,2.43},Patina,false,.77);
+        for(int I=0;I<18;++I)
+        {
+            double H=.2+2.6*Random();
+            const double OxideOffset=Random();
+            const double OxideWidth=Random();
+            const double OxideShade=Random();
+            Brick({X-.531,Y+OxideOffset*1.55-.775,10.63-H*.5},{.057,.03+.08*OxideWidth,H},Patina,false,.32+.48*OxideShade);
+        }
+        Brick({X-.46,Y,8.07},{.54,3.55,.32},Salt,false,.88);
+        for(double S:{-1.,1.})
+            for(int I=0;I<5;++I) {
+                double H=1.12*Random();
+                const double SaltWidth=Random();
+                const double SaltShade=Random();
+                Brick({X-.61,Y+S*(.7+.22*I),7.94-H*.5},{.25,.12+.07*SaltWidth,H},Salt,false,.81+.17*SaltShade);
+            }
+    }
+}

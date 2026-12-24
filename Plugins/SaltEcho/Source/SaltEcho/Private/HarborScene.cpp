@@ -11,12 +11,16 @@ void Mesh::BuildHarbor()
     #include "Cliffs.inl"
     for (double Y : {-26.,-14.,14.})
     {
-        Brick({64.65,Y,11.65},{1.1,.7,.8},Bronze);
-        Ring({64.27,Y,10},1.51,.223,true,Patina);
+        double X=Y==-26.?63.76:62.42;
+        Rod({X+.71,Y,11.57},{X-.13,Y,11.57},.37,.31,Bronze,14);
+        Ring({X,Y,10},1.51,.223,true,Patina);
         for (int I=0;I<51;++I)
         {
             double H=.08+.61*Random();
-            Brick({64.977,Y+Random()*4.6-2.3,8.45+H*.5},{.083,.06+Random()*.15,H},Salt,false,.72+.26*Random());
+            const double TraceOffset=Random();
+            const double TraceWidth=Random();
+            const double TraceShade=Random();
+            Brick({64.977,Y+TraceOffset*4.6-2.3,8.45+H*.5},{.083,.06+TraceWidth*.15,H},Salt,false,.72+.26*TraceShade);
         }
     }
     // Coursed stone, salt efflorescence and the corbelled gate's bronze sun.
@@ -47,7 +51,9 @@ void Mesh::BuildHarbor()
     {
         double H=.06+.71*Random(), Y=-44.+87.*Random();
         if (Y>26 && Y<36) continue;
-        Brick({std::abs(Y)<10?65.82:64.99,Y,7.74-H*.5},{.084,.05+Random()*.31,H},Salt,false,.56+.31*Random());
+        const double SaltWidth=Random();
+        const double SaltShade=Random();
+        Brick({std::abs(Y)<10?65.82:64.99,Y,7.74-H*.5},{.084,.05+SaltWidth*.31,H},Salt,false,.56+.31*SaltShade);
     }
     // A recessed roof turns the last quay into a cavern. Leave a light well.
     Box(82,31,19.6,14,30,3,Basalt);
@@ -73,8 +79,10 @@ void Mesh::BuildHarbor()
         const double X=I*.328, Y=S*(1.44+.21*std::sin(2.*X));
         Rod({98.9+X,31+Y,1.09},{98.9+X+.11,31+Y,1.28+.58*Random()},.37,.068,Patina,6);
     }
+    #include "RuinDetail.inl"
+    #include "Quay.inl"
     // Mineral edges across the bed.
-    for (int I=-9;I<75;++I) for (int J=-22;J<23;++J)
+    for (int I=-34;I<75;++I) for (int J=-22;J<23;++J)
     {
         auto Cell=[&](int K)
         {
@@ -95,14 +103,16 @@ void Mesh::BuildHarbor()
         auto Peak=[&](int I,int J)
         {
             double A=I*2*Pi/384;
-            double H=95+78*Layer+42*std::cos(A*7)+18*std::cos(A*21)+47*std::pow(.5+.5*std::cos(A),140)+11*std::sin(A*57)+7*std::sin(A*111);
-            double L=D-(9-J)*10+6*std::cos(27*A+J*4.92);
+            double Mass=.5+.5*std::cos(5*A+.32+Layer*1.83);
+            double H=64+38*Layer+53*Mass+18*std::cos(A*17)+13*std::sin(A*37)
+                +6*std::cos(A*81)+3.8*std::sin(A*141);
+            double L=D-(9-J)*10+12*std::cos(27*A+J*.41)+4*std::sin(A*72+J);
             return V{40+L*std::cos(A),L*std::sin(A),H*J/9.-14+4*std::sin(A*53+J*8.6)};
         };
         for (int I=0;I<384;++I) for (int J=0;J<9;++J)
         {
             V A=Peak(I,J), B=Peak(I+1,J), C=Peak(I+1,J+1), D1=Peak(I,J+1);
-            int M=A.Z>80+Layer*45+12*std::cos(I*2.5)?Snow:Granite;
+            int M=A.Z>64+Layer*34+12*std::cos(I*2.5)?Snow:Granite;
             Quad(A,D1,C,B,M,.7+Random()*.3);
         }
     }

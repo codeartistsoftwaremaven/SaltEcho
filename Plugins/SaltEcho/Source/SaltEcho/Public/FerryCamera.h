@@ -1,0 +1,38 @@
+#pragma once
+#include "HarborLogic.h"
+
+namespace SaltHarbor
+{
+// A short leaky integrator accepts coherent mouse motion, not sensor jitter.
+// Input units match the normal manual camera, before conversion to degrees.
+struct FerryLook
+{
+    double X=0, Y=0;
+    bool WasSailing=false, Active=false;
+    bool Track(double Time,double Dt,double DX,double DY,bool Walking)
+    {
+        const bool Sailing=Time>=0 && Time<Playback;
+        if (Sailing && !WasSailing)
+        {
+            Active=true;
+            X=Y=0;
+        }
+        WasSailing=Sailing;
+        if (!Sailing || Walking || VoyageProgress(Time)>=.495) Active=false;
+        if (!Active) return false;
+        const double Decay=std::exp(-Dt/.19);
+        X=X*Decay+DX;
+        Y=Y*Decay+DY;
+        if (X*X+Y*Y>=12.*12.) Active=false;
+        return Active;
+    }
+
+    // Swing just far enough to show the bend. Do not point at the dock entrance.
+    static double Pan(double Time,Point Player)
+    {
+        const Point P=Sample(VoyageProgress(Time+.21));
+        const double A=std::atan2(P.Y-Player.Y,P.X-Player.X)*57.295779513;
+        return Ease((Time-4.55)/1.40)*.83*A;
+    }
+};
+}

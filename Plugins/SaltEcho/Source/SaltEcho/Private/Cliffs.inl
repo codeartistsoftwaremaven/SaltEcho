@@ -39,12 +39,15 @@ auto Outcrop=[&](double X,double Y,double RX,double RY,double H,int M)
 for (int I=0;I<11;++I)
 {
     double Y=15.8+I*1.54;
-    Outcrop(55.38,Y,1.3+Random()*.62,1.56,29.7-I*.57+Random()*3.5,I%3?Sandstone:Shale);
+    // Evaluate each draw separately. GCC and Clang may order arguments differently.
+    const double RadiusDraw=Random();
+    const double HeightDraw=Random();
+    Outcrop(55.38,Y,1.3+RadiusDraw*.62,1.56,29.7-I*.57+HeightDraw*3.5,I%3?Sandstone:Shale);
 }
 for (int I=0;I<32;++I)
 {
     double X=-7+I*2.65;
-    Outcrop(X,-38.3,3.25,3.6,19+10*std::sin(I*.35)+Random()*7,Shale);
+    Outcrop(X,-38.3,3.25,3.6,12+5*std::sin(I*.35)+Random()*5,Shale);
     Outcrop(X,X<14?39.0:45.3,3.5,2.58,23+6*std::cos(I*.41)+Random()*9,I%5?Sandstone:Shale);
 }
 for (int I=0;I<16;++I)
@@ -55,5 +58,5 @@ for (int I=0;I<16;++I)
 for (int I=0;I<28;++I)
 {
     double Y=-44+I*3.2;
-    Outcrop(-13.7,Y,3.6,3.2,12+Random()*9,Shale);
+    Outcrop(-51.7,Y,3.6,3.2,12+Random()*9,Shale);
 }

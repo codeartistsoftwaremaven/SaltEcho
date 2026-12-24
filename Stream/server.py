@@ -7,7 +7,7 @@ from tornado import ioloop, web, websocket, process, iostream
 base=Path(__file__).resolve().parent
 root=base.parent/'Saved'/'Stream'
 bells=base.parent/'Plugins'/'SaltEcho'/'Resources'
-port=17954
+port=int(os.environ.get('SALT_ECHO_PORT','17954'))
 hosts={'127.0.0.1:'+str(port),'localhost:'+str(port)}
 def latest():
     try:
@@ -22,13 +22,19 @@ class Page(web.RequestHandler):
         self.set_header('Cache-Control','no-store')
         self.set_header('X-Frame-Options','DENY')
         self.set_header('Referrer-Policy','no-referrer')
-        self.set_header('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:17954 ws://localhost:17954; img-src 'self' blob:")
+        self.set_header('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:{0} ws://localhost:{0}; img-src 'self' blob:".format(port))
         if name=='health':
             self.write(dict(ue=bool(latest()),renderer=renderer.proc.poll() is None,connected=bool(player)))
         elif name in ('HarborBell.wav','DistantReply.wav'):
             self.set_header('Content-Type','audio/wav')
             self.write((bells/name).read_bytes())
-        elif name=='game.js':
+        elif name=='compare':
+            self.set_header('Content-Type','text/html; charset=utf-8')
+            self.write((base/'compare.html').read_bytes())
+        elif name in {'proof/'+scene+'-'+version+'.jpg' for scene in ('harbor','bend','dock') for version in ('old','new')}:
+            self.set_header('Content-Type','image/jpeg')
+            self.write((base.parent/'Docs'/'Proof'/'022'/name.split('/')[1]).read_bytes())
+        elif name in ('game.js','compare.js'):
             self.set_header('Content-Type','application/javascript; charset=utf-8')
             self.write((base/name).read_bytes())
         elif not name:
@@ -97,7 +103,7 @@ class Game(websocket.WebSocketHandler):
             player=None
 
 def launch():
-    return process.Subprocess([str(root/'render')],stdin=process.Subprocess.STREAM,stdout=process.Subprocess.STREAM)
+    return process.Subprocess([str(root/'render')],env=dict(os.environ,OMP_WAIT_POLICY='PASSIVE'),stdin=process.Subprocess.STREAM,stdout=process.Subprocess.STREAM)
 renderer=launch()
 # Tornado 5 schedules ticks even while an async subprocess read is pending.
 busy=False

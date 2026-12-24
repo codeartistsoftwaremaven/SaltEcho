@@ -20,24 +20,24 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
 {
     Super::InitGame(MapName,Options,ErrorMessage);
     UWorld* World=GetWorld();
-    World->SpawnActor<APlayerStart>(FVector(0,0,110),FRotator::ZeroRotator);
+    World->SpawnActor<APlayerStart>(FVector(SaltHarbor::Start.X*100.,SaltHarbor::Start.Y*100.,110),FRotator(0,SaltHarbor::StartYaw,0));
     Harbor=World->SpawnActor<ASaltEchoHarbor>(FVector::ZeroVector,FRotator::ZeroRotator);
     if (!Harbor) { ErrorMessage=TEXT("Cannot spawn Salt Echo harbor"); return; }
     // Dawn comes across the salt flats, raking the facade from the side.
     auto* Sun=NewObject<UDirectionalLightComponent>(Harbor);
     Sun->SetMobility(EComponentMobility::Movable);
-    Sun->SetWorldRotation(FRotator(-32.,32.,0.));
-    Sun->SetIntensity(6.5f);
+    Sun->SetWorldRotation(FRotator(-23.,-37.,0.));
+    Sun->SetIntensity(8.6f);
     Sun->SetLightColor(FLinearColor(1.f,.774f,.55f));
     Sun->SetAtmosphereSunLight(true);
     Sun->RegisterComponent();
     auto* Sky=NewObject<USkyAtmosphereComponent>(Harbor);
     Sky->RegisterComponent();
     auto* Dust=NewObject<UExponentialHeightFogComponent>(Harbor);
-    Dust->SetFogDensity(.012f);
-    Dust->SetFogHeightFalloff(.16f);
-    Dust->SetFogInscatteringColor(FLinearColor(.456f,.506f,.58f));
-    Dust->SetStartDistance(1100.f);
+    Dust->SetFogDensity(.021f);
+    Dust->SetFogHeightFalloff(.25f);
+    Dust->SetFogInscatteringColor(FLinearColor(.50f,.565f,.635f));
+    Dust->SetStartDistance(730.f);
     Dust->RegisterComponent();
     auto* Fill=NewObject<USkyLightComponent>(Harbor);
     Fill->SetMobility(EComponentMobility::Movable);

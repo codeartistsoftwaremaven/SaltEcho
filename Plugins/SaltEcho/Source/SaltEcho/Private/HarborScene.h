@@ -22,12 +22,21 @@ inline V Normal(V A) { return A*(1/std::sqrt(1e-24+Dot(A,A))); }
 enum Skin { Bed, Sandstone, Shale, Basalt, Salt, Patina, Bronze, Snow, Granite,
             Light, Hull, Silk, Lake, Foam, Rope, Ink, SkinCount };
 constexpr V Colors[SkinCount] = {
-    {.76,.688,.575}, {.51,.204,.114}, {.265,.091,.056}, {.071,.042,.033},
-    {.964,.90,.756}, {.066,.216,.173}, {.465,.221,.07}, {.89,.935,1},
+    {.78,.728,.654}, {.445,.163,.082}, {.224,.072,.045}, {.046,.032,.031},
+    {.964,.90,.756}, {.074,.237,.181}, {.50,.251,.081}, {.89,.935,1},
     {.217,.215,.248}, {.13,.96,1}, {.029,.227,.285}, {.265,.75,.787},
     {.025,.328,.57}, {.315,.878,1}, {.32,.162,.072}, {.065,.085,.09}
 };
 struct Face { V A,B,C; int Tone; double Shade; };
+// Only surfaces near the camera boom need a second collision channel.
+// Let the thin pull cords pass between the camera and the character.
+inline bool CameraFace(const Face& F)
+{
+    if (F.Tone==Rope || (F.Tone==Bronze && F.A.Z<1.12 && F.B.Z<1.12 && F.C.Z<1.12)) return false;
+    if (F.A.Z<.30 && F.B.Z<.30 && F.C.Z<.30) return false;
+    if (F.A.Z>5.5 && F.B.Z>5.5 && F.C.Z>5.5) return false;
+    return true;
+}
 struct Solid { V Center, Size; };
 struct Mesh
 {

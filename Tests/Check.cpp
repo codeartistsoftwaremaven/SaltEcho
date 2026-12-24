@@ -41,21 +41,21 @@ bool Clear(const Bounds& A)
 // 第二遍封住右侧转弯，确保从正面无法穿墙进入船坞。
 bool Walkable(bool CloseTurn)
 {
-    constexpr int Scale = 4, W = 128*Scale, H = 92*Scale;
+    constexpr int Scale = 4, W = 166*Scale, H = 92*Scale;
     std::vector<bool> Closed(W*H);
     for (const auto& B : Blocks)
     {
         if (B.Z1 <= 0 || B.Z0 >= 2) continue;
-        int X0 = std::max(0, int(std::floor((B.X0+14-.5)*Scale)));
-        int X1 = std::min(W-1, int(std::ceil((B.X1+14+.5)*Scale)));
+        int X0 = std::max(0, int(std::floor((B.X0+52-.5)*Scale)));
+        int X1 = std::min(W-1, int(std::ceil((B.X1+52+.5)*Scale)));
         int Y0 = std::max(0, int(std::floor((B.Y0+46-.5)*Scale)));
         int Y1 = std::min(H-1, int(std::ceil((B.Y1+46+.5)*Scale)));
         for (int Y=Y0; Y<=Y1; ++Y)
             for (int X=X0; X<=X1; ++X) Closed[Y*W+X] = true;
     }
-    auto Cell = [](Point P) { return (int(P.Y*Scale)+46*Scale)*W+int(P.X*Scale)+14*Scale; };
+    auto Cell = [](Point P) { return (int(P.Y*Scale)+46*Scale)*W+int(P.X*Scale)+52*Scale; };
     std::queue<int> Q;
-    int Start = Cell({0,0});
+    int Start = Cell(SaltHarbor::Start);
     Require(!Closed[Start], "spawn blocked");
     Q.push(Start);
     Closed[Start] = true;

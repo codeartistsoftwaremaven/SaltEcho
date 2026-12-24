@@ -17,7 +17,7 @@ def make(name, style):
     if not mat:
         raise RuntimeError("Could not create " + path)
     mat.set_editor_property("two_sided", True)
-    if style != "site":
+    if style not in ("site", "strata"):
         mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
         mat.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
 
@@ -49,7 +49,70 @@ def make(name, style):
                parameter_name="Color", default_value=u.LinearColor(1, 1, 1, 1))
     vc = node(u.MaterialExpressionVertexColor, -1250, -120)
     color = multiply(dye, vc, -950, -280)
-    if style == "site":
+    if style == "strata":
+        # RGBA = local colour multiplier and perceptual roughness.
+        uv = node(u.MaterialExpressionTextureCoordinate, -1500, 200)
+        layer = node(u.MaterialExpressionScalarParameter, -1500, 420,
+                     parameter_name="Surface", default_value=1.)
+        custom = node(u.MaterialExpressionCustom, -990, 150)
+        pins = []
+        for name_in in ("Coords", "Kind"):
+            inp = u.CustomInput()
+            inp.set_editor_property("input_name", name_in)
+            pins.append(inp)
+        custom.set_editor_property("inputs", pins)
+        custom.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT4)
+        custom.set_editor_property("code", """
+struct StrataNoise {
+    float sampleAt(float2 p) {
+        float2 i=floor(p), f=frac(p);
+        f=f*f*(3.-2.*f);
+        float4 h=dot(i,float2(73.31,119.17))+float4(0,73.31,119.17,192.48);
+        float4 v=frac(sin(h)*17413.823);
+        return lerp(lerp(v.x,v.y,f.x),lerp(v.z,v.w,f.x),f.y);
+    }
+};
+StrataNoise S;
+float2 p=Coords.xy;
+float a=S.sampleAt(p*.52);
+float b=S.sampleAt(p*3.64+a);
+float g=S.sampleAt(p*24.73+b);
+float grit=lerp(g,.5,saturate(15.*length(fwidth(p))));
+float3 tint=float3(1,1,1);
+float rough=.83;
+if(Kind<.5) {
+    float pond=smoothstep(.59,.665,S.sampleAt(p*float2(.13,.38))+.17*b+.09*a);
+    float rim=4.*pond*(1.-pond);
+    tint=lerp(float3(1.,.99,.955),float3(.25,.34,.44),pond);
+    tint*=.74+.17*a+.23*grit+.1*b+.22*rim;
+    rough=lerp(.93-.11*grit,.135,pond);
+} else if(Kind<1.5) {
+    float seam=S.sampleAt(float2(p.x*.32, p.y*8.+.62*a));
+    float runoff=S.sampleAt(p*float2(4.8,.17)+.23*b);
+    float salt=1.-smoothstep(.14,.66,abs(p.y-8.+.22*(a-.5))+.24*b);
+    float stain=smoothstep(.74,.94,runoff+.12*g)*saturate(1.-abs(p.y-7.1)*.24);
+    tint=float3(1,.92,.86)*(.41+.36*a+.21*seam+.27*grit+.17*runoff);
+    tint=lerp(tint,float3(1.52,2.81,4.02),saturate(.84*salt+.5*stain));
+    rough=.68+.21*grit+.08*seam;
+} else if(Kind<2.5) {
+    float oxide=smoothstep(.42,.75,.24*a+.36*b+.4*grit);
+    tint=lerp(float3(1.38,.86,.51),float3(.24,1.07,1.34),oxide);
+    rough=.26+.42*oxide;
+} else {
+    tint*=.77+.23*grit+.09*b;
+}
+return float4(tint,rough);
+""")
+        link(uv, custom, "Coords")
+        link(layer, custom, "Kind")
+        rgb = node(u.MaterialExpressionComponentMask, -650, 100, r=True, g=True, b=True, a=False)
+        roughness = node(u.MaterialExpressionComponentMask, -650, 380, r=False, g=False, b=False, a=True)
+        link(custom, rgb, "")
+        link(custom, roughness, "")
+        output(multiply(color, rgb, -360, -160), prop.MP_BASE_COLOR)
+        output(roughness, prop.MP_ROUGHNESS)
+        output(scalar("Metal", 0., 620), prop.MP_METALLIC)
+    elif style == "site":
         # Meter UVs vary softly across stone. No external texture imports.
         uv = node(u.MaterialExpressionTextureCoordinate, -1500, 200)
         custom = node(u.MaterialExpressionCustom, -900, 110)
@@ -88,6 +151,6 @@ return 0.74 + v + 0.035*sin(17.0*Coords.y+v*42.0);
         raise RuntimeError("Save failed for " + path)
 
 
-for label, category in (("M_Site", "site"), ("M_Echo", "echo"), ("M_Lake", "water")):
+for label, category in (("M_Strata", "strata"), ("M_Site", "site"), ("M_Echo", "echo"), ("M_Lake", "water")):
     make(label, category)
 u.log("Salt Echo materials ready")

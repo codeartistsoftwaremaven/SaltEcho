@@ -1,3 +1,4 @@
+#include "FerryCamera.h"
 #include "../Tools/Sightline.h"
 #include <algorithm>
 #include <cstdio>
@@ -71,7 +72,7 @@ void Sightlines(const Mesh& Site)
     Check(BellVisible({91.5,31.75,1.78},{94.,31.,2.96}),"dock bell obstructed");
     Check(Sees({94.8,30.18,4.19},{98.9,31.,1.15}),"chart obstructed");
     // Sweep a conservative player box along a complete route, including props.
-    const V Walk[]={{0,0,1},{24,0,1},{29,0,1},{48,16,1},{51,36,1},
+    const V Walk[]={{Start.X,Start.Y,1},{24,.75,1},{29,0,1},{48,16,1},{51,36,1},
         {55,38,1},{59,38,1},{63,32,1},{70,31,1},{91,31,1},{95,31,1}};
     for (int I=1; I<int(sizeof(Walk)/sizeof(V)); ++I)
         for (auto B:Site.Blocks)
@@ -80,6 +81,7 @@ void Sightlines(const Mesh& Site)
             Check(!Crosses(Walk[I-1],Walk[I],B),"capsule sweep blocked");
         }
 }
+#include "Camera.inl"
 void Verify()
 {
     Mesh Site,Ship,Sea;
@@ -137,6 +139,7 @@ void Verify()
         Site.Faces.size(),Ship.Faces.size(),Sea.Faces.size(),Site.Blocks.size(),R,Gap);
     Check(Gap>0.03,"ferry intersects scenery");
     Sightlines(Site);
+    CameraTest(Site);
     const double Over=Rise+(Playback-Rise-Fade)*9/ArcLength();
     Check(Distance(Sample(VoyageProgress(Over)),Outer)<1e-6,"ferry never overhead");
     Check(Tide(0)==0 && Tide(Over)==1 && Tide(Playback)==0,"water envelope");

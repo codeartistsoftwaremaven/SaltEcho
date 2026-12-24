@@ -32,7 +32,7 @@ int32 ASurveyor::PollStream(float& DX,float& DY)
     static bool Initial=true;
     if (Initial)
     {
-        SetActorLocationAndRotation(FVector(530,0,99),FRotator::ZeroRotator,false,nullptr,ETeleportType::TeleportPhysics);
+        SetActorLocationAndRotation(FVector(SaltHarbor::Start.X*100.,SaltHarbor::Start.Y*100.,99),FRotator(0,SaltHarbor::StartYaw,0),false,nullptr,ETeleportType::TeleportPhysics);
         Initial=false;
     }
     if (Seq && Seq!=LastPacket)
@@ -41,10 +41,11 @@ int32 ASurveyor::PollStream(float& DX,float& DY)
         {
             Site->StreamReset();
             GetCharacterMovement()->StopMovementImmediately();
-            SetActorLocationAndRotation(FVector(530,0,99),FRotator::ZeroRotator,false,nullptr,ETeleportType::TeleportPhysics);
-            Yaw=Stride=0;
-            Pitch=6;
-            Tracking=PreviousVoyage=false;
+            SetActorLocationAndRotation(FVector(SaltHarbor::Start.X*100.,SaltHarbor::Start.Y*100.,99),FRotator(0,SaltHarbor::StartYaw,0),false,nullptr,ETeleportType::TeleportPhysics);
+            Yaw=float(SaltHarbor::StartYaw); Stride=0;
+            Pitch=5;
+            Guide=SaltHarbor::FerryLook{};
+            Shoulder=76; ArmFraction=1;
         }
         else
         {

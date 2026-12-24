@@ -9,7 +9,9 @@ void ASaltEchoHarbor::MakePalette()
 {
     using namespace SaltScene;
     auto Material=[](const TCHAR* Path) { return LoadObject<UMaterialInterface>(nullptr,Path); };
-    UMaterialInterface* Stone=Material(TEXT("/Game/Harbor/M_Site.M_Site"));
+    UMaterialInterface* Stone=Material(TEXT("/Game/Harbor/M_Strata.M_Strata"));
+    if (!Stone) Stone=Material(TEXT("/Game/Harbor/M_Site.M_Site"));
+    else { UE_LOG(LogTemp,Display,TEXT("Salt Echo: strata surface loaded")); }
     UMaterialInterface* Echo=Material(TEXT("/Game/Harbor/M_Echo.M_Echo"));
     UMaterialInterface* Tide=Material(TEXT("/Game/Harbor/M_Lake.M_Lake"));
     HasWater=Tide!=nullptr;
@@ -25,6 +27,8 @@ void ASaltEchoHarbor::MakePalette()
         const V C=Colors[I];
         MI->SetVectorParameterValue(TEXT("Color"),FLinearColor(C.X,C.Y,C.Z,1));
         const bool Metal=I==Bronze || I==Patina;
+        const float Kind=I==Bed?0.f:((I==Salt || I==Snow)?3.f:(Metal?2.f:1.f));
+        MI->SetScalarParameterValue(TEXT("Surface"),Kind);
         MI->SetScalarParameterValue(TEXT("Metal"),Metal?.68f:0.f);
         MI->SetScalarParameterValue(TEXT("Rough"),Metal?.38f:.83f);
         MI->SetScalarParameterValue(TEXT("Power"),I==Light?3.7f:(I==Hull?.34f:(I==Foam?.59f:1.3f)));
@@ -58,7 +62,8 @@ UProceduralMeshComponent* ASaltEchoHarbor::MakeMesh(const SaltScene::Mesh& Data)
             {
                 Vertices.Add(Vec(P)*100.);
                 Normals.Add(Vec(N));
-                UV.Add(FVector2D(P.X+.61*P.Y,P.Z+.87*P.Y));
+                if (FMath::Abs(N.Z)>.7) UV.Add(FVector2D(P.X,P.Y));
+                else UV.Add(FVector2D(FMath::Abs(N.X)>.7?P.Y:P.X,P.Z));
                 Tangents.Emplace(T,false);
                 uint8 Shade=uint8(FMath::Clamp(255.*F.Shade,0.,255.));
                 Shades.Emplace(Shade,Shade,Shade,255);
@@ -70,6 +75,35 @@ UProceduralMeshComponent* ASaltEchoHarbor::MakeMesh(const SaltScene::Mesh& Data)
         Part->SetMaterial(I,Swatches[I]);
     }
     Part->RegisterComponent();
+    // Only the static harbor has walking solids. Keep ship and tide intangible.
+    if (!Data.Blocks.empty())
+    {
+        TArray<FVector> Shell;
+        TArray<int32> Triangles;
+        for (const Face& F:Data.Faces)
+        {
+            if (!CameraFace(F)) continue;
+            const int32 I=Shell.Num();
+            for (V P:{F.A,F.B,F.C}) Shell.Add(Vec(P)*100.);
+            Triangles.Add(I); Triangles.Add(I+2); Triangles.Add(I+1);
+        }
+        UProceduralMeshComponent* Guard=NewObject<UProceduralMeshComponent>(this);
+        Guard->SetupAttachment(RootComponent);
+        Guard->SetHiddenInGame(true);
+        Guard->SetVisibility(false);
+        Guard->SetCastShadow(false);
+        Guard->SetCanEverAffectNavigation(false);
+        Guard->SetGenerateOverlapEvents(false);
+        Guard->bUseAsyncCooking=false;
+        Guard->bUseComplexAsSimpleCollision=true;
+        Guard->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+        Guard->SetCollisionResponseToAllChannels(ECR_Ignore);
+        Guard->SetCollisionResponseToChannel(ECC_Camera,ECR_Block);
+        Guard->CreateMeshSection(0,Shell,Triangles,TArray<FVector>(),TArray<FVector2D>(),
+            TArray<FColor>(),TArray<FProcMeshTangent>(),true);
+        Guard->RegisterComponent();
+        UE_LOG(LogTemp,Display,TEXT("Salt Echo: camera only %d triangles"),Triangles.Num()/3);
+    }
     for (auto B:Data.Blocks)
     {
         UBoxComponent* Box=NewObject<UBoxComponent>(this);

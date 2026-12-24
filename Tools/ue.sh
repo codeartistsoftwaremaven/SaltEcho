@@ -22,13 +22,13 @@ bash "$builder" SaltEchoGameEditor Linux Development -Project="$project" -WaitMu
 cache=(-ddc=InstalledNoZenLocalFallback -NoSendAnalytics -unattended -NoCrashDialog -nocrashreports)
 headless=("${cache[@]}" -nullrhi -nop4 -nosplash -nosound -stdout -FullStdOutLogOutput)
 # A cold commandlet launch can take several minutes on glibc 2.23.
-for mat in Site Echo Lake; do
+for mat in Site Echo Lake Strata; do
     if [[ ! -s "Content/Harbor/M_$mat.uasset" ]]; then
         "$cmd" "$project" -run=pythonscript -script="$PWD/Tools/Materials.py" "${headless[@]}"
         break
     fi
 done
-for mat in Site Echo Lake; do
+for mat in Site Echo Lake Strata; do
     if [[ ! -s "Content/Harbor/M_$mat.uasset" ]]; then
         echo "Missing generated material M_$mat" >&2
         exit 1

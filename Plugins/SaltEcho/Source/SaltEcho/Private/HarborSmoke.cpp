@@ -28,7 +28,7 @@ bool ASaltEchoHarbor::SmokeInput(APawn* Pawn)
     {
         ACharacter* Character=Cast<ACharacter>(Pawn);
         if (!Character || !Character->GetCharacterMovement()->IsMovingOnGround() ||
-            FVector::Dist2D(Pawn->GetActorLocation(),GetActorLocation())>100.)
+            FVector::Dist2D(Pawn->GetActorLocation(),FVector(SaltHarbor::Start.X*100.,SaltHarbor::Start.Y*100.,0))>100.)
         {
             FinishSmoke(false,TEXT("Player did not land at the salt flat spawn"));
             return false;

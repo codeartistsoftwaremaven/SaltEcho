@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>盐海回声 · 古港画面对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b161a;color:#f7efdf;font:15px/1.6 system-ui,"Microsoft Yahei",sans-serif}
+main{width:min(1120px,94%,144vh);margin:4vh auto}
+header,nav,footer{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font:400 clamp(23px,3.5vw,44px)/1.3 STSong,SimSun,serif;letter-spacing:.16em;margin:8px 0}
+small{font:12px Georgia;letter-spacing:.33em;color:#d9ba87}
+a,button{color:inherit;text-decoration:none;font:inherit;border:none;background:none;cursor:pointer;letter-spacing:.06em}
+a{padding:.55em 1.35em;background:#f3dfbc;color:#132228}
+nav{justify-content:flex-start;margin:16px 0;border-bottom:1px solid #34505b}
+button{padding:8px 4px;border-bottom:2px solid transparent;color:#a9b6b6}
+button[aria-pressed=true]{color:#f1cf9f;border-color:currentColor}
+figure{margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;--split:48%;background:#23373e}
+img{width:100%;height:100%;position:absolute;inset:0}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#rule{height:100%;position:absolute;top:0;left:var(--split);width:2px;background:#ffecd0}
+#rule:before{content:"‹　›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#ffecd0;color:#19282f;border-radius:50%;width:43px;line-height:43px;text-align:center;white-space:nowrap;font-weight:bold}
+input{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid #f3d19a}
+b{position:absolute;left:2%;top:4%;font:13px Georgia;padding:.4em .8em;letter-spacing:.12em;background:#0c1820b8}
+b+ b{left:auto;right:2%}
+footer{font-size:13px;color:#adc0c3;margin-top:14px}
+#caption{color:#e1d5be;letter-spacing:.04em}
+</style>
+<main>
+<header><div><small>SALT ECHO　/　01</small><h1>最后一班渡船</h1></div><a href="/">进入试玩　↗</a></header>
+<nav aria-label="对照场景"><button data-place="harbor" aria-pressed="true">01　盐滩古港</button><button data-place="bend" aria-pressed="false">02　渡船右转</button><button data-place="dock" aria-pressed="false">03　地下船坞</button></nav>
+<figure>
+<img id="after" src="/proof/harbor-new.jpg" alt="新版场景">
+<img id="old" src="/proof/harbor-old.jpg" alt="原版场景">
+<b>v0.2.1</b><b>v0.2.2</b>
+<div id="rule"></div>
+<input type="range" min="0" max="100" step="0.1" value="48" aria-label="拖动比较两版画面">
+</figure>
+<footer><span id="caption">拖动分隔线，观察盐壳积水、门拱和系船环。</span><span>同机位 · CPU 软件预览 · 896 × 504</span></footer>
+</main><script src="/compare.js"></script></html>

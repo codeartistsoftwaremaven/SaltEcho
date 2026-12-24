@@ -9,7 +9,7 @@ body{margin:0;overflow:hidden;background:#0c1519;color:#fff8ec;font-family:"Sego
 main{height:100dvh;display:grid;place-items:center}
 #stage{position:relative;width:min(100vw,177.778dvh);aspect-ratio:16/9;overflow:hidden;background:#15252d;container-type:inline-size}
 canvas,#menu{position:absolute;inset:0;width:100%;height:100%}
-canvas{touch-action:none;cursor:grab}
+canvas{touch-action:none;cursor:crosshair}
 #menu{display:flex;flex-direction:column;justify-content:center;padding-left:8%;background:linear-gradient(90deg,#0a181ff0,#15232f92 38%,#121e2730 76%),linear-gradient(0deg,#081821b3,transparent 30%)}
 h1{font:500 7.3cqw/1.22 "STSong","SimSun",serif;letter-spacing:.16em;margin:1.7cqw 0 1cqw;text-shadow:0 5px 22px #0003}
 #eyebrow{font:500 1.02cqw Georgia,serif;letter-spacing:.65em;color:#f4d6a5;display:flex;align-items:center;gap:1.4cqw}
@@ -29,19 +29,18 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;transi
 #tools button:hover{background:#182932bd}
 #caption{position:absolute;pointer-events:none;bottom:9%;left:50%;transform:translateX(-50%);font:1.63cqw "SimSun",serif;letter-spacing:.1em;white-space:pre;padding:.65em 1.4em;background:linear-gradient(90deg,transparent,#08181cc9 15%,#08181cc9 85%,transparent);text-shadow:0 1px 4px black}
 #caption:empty,.playing #menu,.playing #tools,body:not(.playing) #caption{display:none}
-.playing canvas:active{cursor:grabbing}
 #help{font-size:1.02cqw;position:absolute;bottom:4%;right:3%;text-shadow:0 1px 4px #000;background:#14243577;padding:.5em .8em;pointer-events:none}
 body:not(.playing) #help{display:none}
 </style>
 <main><div id="stage">
 <canvas id="view" width="896" height="504"></canvas>
 <div id="caption"></div>
-<div id="help">左键拖动视角　·　按住 F 跟船　·　C 平视　·　Esc 暂停</div>
-<div id="menu"><div id="eyebrow">SALT ECHO　·　0.3.1　/　失踪的第五艘船</div>
+<div id="help">移动鼠标环视　·　按住 F 跟船　·　C 平视　·　Esc 暂停</div>
+<div id="menu"><div id="eyebrow">SALT ECHO　·　0.3.1　/　失踪的第五艘船<span id="mode"></span></div>
 <h1>盐海回声</h1>
 <div id="chapter">第一章　/　最后一班渡船</div>
 <button id="go" disabled>连接中</button>
-<div id="keys"><b>W A S D</b>移动　　 <b>Shift</b>奔跑　　 <b>左键拖动 / 方向键</b>环视　　 <b>E</b>观察 / 敲钟　　 <b>按住 F</b>跟船　　 <b>C</b>平视　　 <b>R</b>重来　　 <b>Esc</b>暂停</div>
+<div id="keys"><b>W A S D</b>移动　　 <b>Shift</b>奔跑　　 <b>移动鼠标 / 方向键</b>环视　　 <b>E</b>观察 / 敲钟　　 <b>按住 F</b>跟船　　 <b>C</b>平视　　 <b>R</b>重来　　 <b>Esc</b>暂停</div>
 </div>
 <div id="tools"><a href="/compare#chart" style="color:inherit;text-decoration:none">画面对照</a><span id="status">正在连接昆仑古港</span><button id="mute">声音　开</button><button id="full">全屏</button></div>
 </div></main>

@@ -9,6 +9,19 @@ root=base.parent/'Saved'/'Stream'
 bells=base.parent/'Plugins'/'SaltEcho'/'Resources'
 port=int(os.environ.get('SALT_ECHO_PORT','17954'))
 hosts={'127.0.0.1:'+str(port),'localhost:'+str(port)}
+native=os.environ.get('SALT_ECHO_VIEWPORT')=='1'
+
+def captured_view():
+    # UE publishes two lines of state followed by the JPEG via atomic rename.
+    try:
+        with (root/'view').open('rb') as f:
+            if time.time()-os.fstat(f.fileno()).st_mtime>2:return None
+            fields=f.read().split(b'\n',2)
+            if len(fields)==3 and fields[0] and fields[2].startswith(b'\xff\xd8'):
+                return fields
+    except OSError:pass
+    return None
+
 def latest():
     try:
         p=root/'frame'
@@ -24,7 +37,8 @@ class Page(web.RequestHandler):
         self.set_header('Referrer-Policy','no-referrer')
         self.set_header('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:{0} ws://localhost:{0}; img-src 'self' blob:".format(port))
         if name=='health':
-            self.write(dict(ue=bool(latest()),renderer=renderer.proc.poll() is None,connected=bool(player)))
+            self.write(dict(ue=bool(latest()),renderer=bool(captured_view()) if native else renderer.proc.poll() is None,
+                            viewport='UE5' if native else 'CPU',connected=bool(player)))
         elif name in ('HarborBell.wav','DistantReply.wav'):
             self.set_header('Content-Type','audio/wav')
             self.write((bells/name).read_bytes())
@@ -42,7 +56,10 @@ class Page(web.RequestHandler):
             self.write((base/name).read_bytes())
         elif not name:
             self.set_header('Content-Type','text/html; charset=utf-8')
-            self.write((base/'index.html').read_bytes())
+            html=(base/'index.html').read_text(encoding='utf-8')
+            if native:
+                html=html.replace('<span id="mode"></span>', ' · UE5 GPU')
+            self.write(html)
         else: raise web.HTTPError(404)
 
 player=None
@@ -114,7 +131,7 @@ class Game(websocket.WebSocketHandler):
 
 def launch():
     return process.Subprocess([str(root/'render')],env=dict(os.environ,OMP_WAIT_POLICY='PASSIVE'),stdin=process.Subprocess.STREAM,stdout=process.Subprocess.STREAM)
-renderer=launch()
+renderer=None if native else launch()
 # Tornado 5 schedules ticks even while an async subprocess read is pending.
 busy=False
 async def serve():
@@ -136,7 +153,7 @@ async def next_frame():
         p.active=False
         input_frame(False)
     if p.pending>=2:return
-    lines=latest()
+    lines=captured_view() if native else latest()
     if not lines:
         if now-p.sent>1:
             p.write_message('wait')
@@ -145,13 +162,16 @@ async def next_frame():
     line=lines[0]
     if p.prev==line and now-p.sent<1:return
     meta=line+b'|'+(lines[1] if len(lines)>1 else b'')
-    try:
-        await renderer.stdin.write(line+b'\n')
-        n=struct.unpack('<I',await renderer.stdout.read_bytes(4))[0]
-        frame=await renderer.stdout.read_bytes(n)
-    except iostream.StreamClosedError:
-        renderer=launch()
-        return
+    if native:
+        frame=lines[2]
+    else:
+        try:
+            await renderer.stdin.write(line+b'\n')
+            n=struct.unpack('<I',await renderer.stdout.read_bytes(4))[0]
+            frame=await renderer.stdout.read_bytes(n)
+        except iostream.StreamClosedError:
+            renderer=launch()
+            return
     if player!=p:return
     p.prev=line;p.sent=now;p.pending+=1
     try:

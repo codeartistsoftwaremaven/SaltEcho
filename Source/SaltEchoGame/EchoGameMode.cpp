@@ -1,4 +1,5 @@
 #include "EchoGameMode.h"
+#include "ViewportStream.h"
 #include "SaltEchoHarbor.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -66,6 +67,7 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
 void AEchoHUD::DrawHUD()
 {
     Super::DrawHUD();
+    if (SaltViewport::Enabled()) return; // HTML captions share the captured frame header.
     AEchoGameMode* Mode=GetWorld()->GetAuthGameMode<AEchoGameMode>();
     if (!Canvas || !GEngine || !Mode || !Mode->Harbor) return;
     const FString Caption=Mode->Harbor->Caption();

@@ -1,4 +1,5 @@
 #include "EchoGameMode.h"
+#include "ViewportStream.h"
 #include "SaltEchoHarbor.h"
 #include "Camera/CameraTypes.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -83,7 +84,7 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
     // Optional viewport proof for the packaged route test. The input mailbox
     // cannot choose filenames or enable capture.
     static const bool Proof=FParse::Param(FCommandLine::Get(),TEXT("SaltEchoProof"));
-    if (Proof)
+    if (Proof && !SaltViewport::Enabled())
     {
         static bool Harbor=false, Turn=false, Fifth=false, Chart=false;
         auto Capture=[](bool& Done,const TCHAR* Leaf){
@@ -106,6 +107,7 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
             C.X,C.Y,C.Z,View.Rotation.Yaw,View.Rotation.Pitch,P.X,P.Y,P.Z,double(GetActorRotation().Yaw),
             double(Stride),double(Weight),S.Voyage,S.Answer,int(S.HasRung),LastPacket,LastReset,double(Pitch),S.ReplyStage(),ChartView.Blend,
             TCHAR_TO_UTF8(*Words));
-        if (!std::fclose(File)) std::rename(TCHAR_TO_UTF8(*Temp),TCHAR_TO_UTF8(*Dest));
+        if (!std::fclose(File) && !std::rename(TCHAR_TO_UTF8(*Temp),TCHAR_TO_UTF8(*Dest)))
+            SaltViewport::Capture(Site->StreamPaused);
     }
 }

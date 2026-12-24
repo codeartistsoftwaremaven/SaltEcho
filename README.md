@@ -17,7 +17,7 @@
 | 按键 | 动作 |
 | --- | --- |
 | W、A、S、D | 行走。平地上保持固定镜距和朝向 |
-| 鼠标左键拖动 | 串流环视。只移动光标不会转向。原生窗口仍使用普通鼠标环视 |
+| 移动鼠标 | 自由环视，无需按住鼠标键。串流版在开始或继续探索时自动请求锁定指针 |
 | 左 Shift | 奔跑 |
 | E | 观察货架浮雕、水位标和船牌。靠近铜钟时拉动钟绳 |
 | 按住 F | 在渡船回响前半段主动跟船。松开即停，保留当前朝向。移动或手动转向也会退出跟随 |
@@ -41,11 +41,11 @@ bash Tools/ue.sh build
 
 - **图形窗口**　有图形桌面和 Vulkan SM5 环境时，执行 `bash Tools/ue.sh play`。使用 `/Engine/Maps/Entry` 作为入口，开始游戏时由 `AEchoGameMode` 生成角色、港口和光照。
 - **无窗口测试**　执行 `bash Tools/ue.sh smoke`。测试会模拟两次敲钟并检查渡船、双响和沙盘。成功标记为 `SALT_ECHO_SMOKE_PASS`，日志保存在 `Saved/Logs`。
-- **浏览器串流**　参照[串流运行说明](Stream/README.md)。UE 负责角色、碰撞和剧情，CPU 绘制共享网格，浏览器显示画面并播放钟声。平时由玩家控制视角，只有内钟后的沙盘有一次可取消的升镜。
+- **浏览器串流**　参照[串流运行说明](Stream/README.md)。UE5 原生模式直接串流 Vulkan 游戏视口。无可用 Vulkan 设备时可使用 CPU 预览。平时由玩家控制视角，只有内钟后的沙盘有一次可取消的升镜。
 
 - **Linux 独立包**　完成编辑器构建后运行 `bash Tools/package.sh`。在支持 Vulkan 的 Linux 桌面运行 `Saved/Archive/Linux/SaltEchoGame.sh`。脚本构建 Development 版本，输出目录不纳入 Git。
 
-已验证 Linux 打包、Vulkan 离屏启动和串流通关。浏览器使用独立软件预览，硬件扬声器的空间定位和图形桌面的键鼠手感仍待试听、试玩。详见[本版验证](Docs/Proof/031/README.md)。
+已验证 Linux 打包、Vulkan 离屏启动和串流通关。GPU 串流输出 1280 × 720 画面。硬件扬声器的空间定位和图形桌面的键鼠手感仍待试听、试玩。详见[本版验证](Docs/Proof/031/README.md)。
 
 ## 源码与验证
 

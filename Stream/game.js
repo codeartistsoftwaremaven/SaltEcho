@@ -53,7 +53,7 @@ function cue(f,text){
     caption.textContent=text;
     $('help').textContent=f[12]>=0?
         'F 切换沙盘　·　移动或转向退出　·　R 重来':
-        '左键拖动视角　·　E 观察 / 敲钟　·　按住 F 跟船　·　C 平视　·　Esc 暂停';
+        '移动鼠标环视　·　E 观察 / 敲钟　·　按住 F 跟船　·　C 平视　·　Esc 暂停';
 }
 const round=n=>Math.max(-1400,Math.min(1400,Math.round(n)));
 function send(e=0,r=0,center=false){
@@ -68,8 +68,8 @@ function send(e=0,r=0,center=false){
 function pause(){
     if(!playing)return;
     playing=false;
-    keys.clear();dx=dy=0;send();
-    endDrag();
+    keys.clear();resetLook();send();
+    if(document.pointerLockElement===view)document.exitPointerLock();
     if(ac)ac.suspend().catch(()=>{});
     body.classList.remove('playing');
     go.textContent='继续探索';
@@ -78,6 +78,7 @@ function begin(){
     if(go.disabled||playing)return;
     playing=resume=true;
     body.classList.add('playing');
+    startLook();
     send();
     try{audio();}catch{$('mute').textContent='音效不可用';}
 }
@@ -95,40 +96,62 @@ $('mute').onclick=()=>{
     muted=!muted;$('mute').textContent=muted?'声音　关':'声音　开';
     if(ac)gain.gain.value=muted?0:.82;
 };
-// Only a fresh primary press on the canvas may turn the camera. Ignore
-// pointer-lock warps, hover, and gestures that started in another window.
-let drag=null;
-function endDrag(){
-    const old=drag;
-    drag=null;
-    if(old && view.hasPointerCapture(old.id))view.releasePointerCapture(old.id);
+// Start/resume supplies the browser gesture. Use a single source at a time:
+// relative mouse motion while locked, canvas coordinates everywhere else.
+let point=null,armedAt=0,carryX=0,carryY=0;
+function resetLook(){
+    point=null;
+    dx=dy=carryX=carryY=0;
 }
-view.addEventListener('pointerdown',e=>{
-    if(!playing || drag || e.button!==0 || !e.isPrimary)return;
-    e.preventDefault();
-    view.setPointerCapture(e.pointerId);
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+function startLook(){
+    resetLook();
+    // Ignore the cursor warp some browsers emit when acquiring the lock.
+    armedAt=performance.now()+50;
+    if(!view.requestPointerLock)return;
+    try{
+        // Older implementations return void. Denial leaves hover look active.
+        view.requestPointerLock()?.catch(()=>{});
+    }catch{ /* Embedded browsers may prohibit pointer lock. */ }
+}
+document.addEventListener('pointerlockchange',()=>{
+    resetLook();
+    if(document.pointerLockElement===view){
+        if(!playing){document.exitPointerLock();return;}
+        armedAt=performance.now()+50;
+    }else if(playing){
+        // Esc is often consumed by the browser before keydown reaches us.
+        pause();
+    }
+});
+function look(x,y){
+    if(!playing || performance.now()<armedAt)return;
+    // Screen switches can generate a single synthetic, screen-sized delta.
+    if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x)>240||Math.abs(y)>240)return;
+    // Retain sub-unit motion across input ticks. Do not generate any motion
+    // from a timer. UE handles small intentional corrections while tracking.
+    carryX+=x*.84;
+    carryY-=y*.84;
+    const ix=Math.trunc(carryX),iy=Math.trunc(carryY);
+    carryX-=ix;carryY-=iy;
+    dx+=ix;dy+=iy;
+}
+document.addEventListener('mousemove',e=>{
+    if(document.pointerLockElement===view)look(e.movementX,e.movementY);
 });
 view.addEventListener('pointermove',e=>{
-    if(!playing || !drag || e.pointerId!==drag.id)return;
-    if(!(e.buttons&1))return endDrag();
-    const x=e.clientX-drag.x,y=e.clientY-drag.y;
-    if(!drag.moved && x*x+y*y<9)return;
-    drag.x=e.clientX;drag.y=e.clientY;
-    // Rebase on a discontinuity (e.g. switching displays) without a jump.
-    if(Math.abs(x)>240 || Math.abs(y)>240)return;
-    drag.moved=true;
-    keys.delete('KeyF');
-    dx+=x*.84;dy-=y*.84;
+    if(!playing || document.pointerLockElement || !e.isPrimary)return;
+    if(e.pointerType!=='mouse' && !(e.buttons&1))return;
+    const prev=point;
+    point={id:e.pointerId,x:e.clientX,y:e.clientY};
+    if(prev && prev.id===e.pointerId)look(e.clientX-prev.x,e.clientY-prev.y);
 });
-for(const name of ['pointerup','pointercancel','lostpointercapture']){
-    view.addEventListener(name,e=>{
-        if(!drag || e.pointerId!==drag.id)return;
-        endDrag();
-        if(name==='pointerup' && playing)send();
-        else dx=dy=0;
-    });
+for(const name of ['pointerenter','pointerleave','pointercancel']){
+    view.addEventListener(name,()=>{point=null;});
 }
+window.addEventListener('resize',()=>{
+    if(!playing)return;
+    resetLook();armedAt=performance.now()+50;
+});
 window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 window.addEventListener('keydown',e=>{
@@ -150,7 +173,7 @@ window.addEventListener('keydown',e=>{
     }
     if(e.repeat)return;
     if(e.code==='KeyC'||e.code==='KeyR'){
-        keys.delete('KeyF');endDrag();dx=dy=0;
+        keys.delete('KeyF');resetLook();
         if(e.code==='KeyC'){send(0,0,true);return;}
     }
     keys.add(e.code);send(+(e.code==='KeyE'),+(e.code==='KeyR'));
@@ -178,6 +201,9 @@ function connect(){
             const frame=header.split(' ').map(Number);
             const img=await createImageBitmap(new Blob([new Uint8Array(event.data,n+2)],{type:'image/jpeg'}));
             if(num>drawn && s===socket && s.readyState===1){
+                if(view.width!==img.width || view.height!==img.height){
+                    view.width=img.width;view.height=img.height;
+                }
                 drawn=num;ctx.drawImage(img,0,0);cue(frame,text);
                 if(go.disabled){
                     go.disabled=false;go.textContent=resume?'继续探索':'开始探索';

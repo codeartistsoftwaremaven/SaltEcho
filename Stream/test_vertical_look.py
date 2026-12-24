@@ -51,7 +51,9 @@ class LookTest(unittest.TestCase):
     def test_legacy_and_reset(self):
         for extreme in (-66.,78.):
             self.pitch=extreme
-            self.send()
+            self.assertEqual(self.send(),0)
+            self.assertEqual(self.pitch,extreme)
+            self.send(center=True)
             self.assertLess(abs(self.pitch),.08)
         self.assertEqual(self.filter.apply(900,50,6,None),900)
         self.assertEqual(self.filter.apply(900,50,6,[b'0 '*15+b'5']),900)

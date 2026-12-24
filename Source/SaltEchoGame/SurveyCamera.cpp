@@ -23,12 +23,14 @@ void ASurveyor::Tick(float DeltaSeconds)
     const float Right=Cloud ? float(bool(Keys&8))-float(bool(Keys&4)) : float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A));
     const double T=Site.IsValid()?Site->State().Voyage:-1.;
     const float Dt=(Cloud && Site.IsValid() && Site->StreamPaused)?0.f:DeltaSeconds;
-    const bool Tracking=Guide.Track(T,Dt,DX,DY,Forward!=0 || Right!=0);
-    Shoulder=FMath::FInterpTo(Shoulder,Tracking?120.f:76.f,Dt,7.f);
+    // Holding F explicitly lends the camera to the ferry. Release preserves
+    // the current world-space view, even while the ferry is moving.
+    const bool Held=Cloud ? (Keys&32)!=0 : PC->IsInputKeyDown(EKeys::F);
+    const bool Tracking=Guide.Track(T,Dt,DX,DY,Forward!=0 || Right!=0,Held);
     if (Tracking)
     {
         const FVector At=GetActorLocation();
-        const FVector From=At+FRotator(0,Yaw,0).RotateVector(FVector(-400,Shoulder,93));
+        const FVector From=At+FRotator(0,Yaw,0).RotateVector(FVector(-ArmLength,Shoulder,93));
         const double Aim=(Site->FerryPosition()-From).Rotation().Pitch;
         const float Elevation=T<2.42?52.f:float(FMath::Clamp(Aim,7.,61.));
         const float Heading=float(SaltHarbor::FerryLook::Pan(T,{At.X*.01,At.Y*.01}));
@@ -39,6 +41,12 @@ void ASurveyor::Tick(float DeltaSeconds)
     {
         Yaw=FRotator::NormalizeAxis(Yaw+DX*.155f);
         Pitch=FMath::Clamp(Pitch+DY*.145f,-18.f,66.f);
+    }
+    if (Site.IsValid() && Dt>0)
+    {
+        const auto Here=GetActorLocation();
+        const bool Near=SaltHarbor::Distance({Here.X*.01,Here.Y*.01},SaltHarbor::Inner)<7.;
+        ChartView.Step(Site->State().Answer,Dt,DX!=0 || DY!=0 || Forward!=0 || Right!=0,Held,Near);
     }
     PC->SetControlRotation(FRotator(Pitch,Yaw,0));
     GetCharacterMovement()->MaxWalkSpeed=(Cloud ? bool(Keys&16) : PC->IsInputKeyDown(EKeys::LeftShift))?520.f:310.f;
@@ -57,10 +65,10 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     const FRotator Flat(0,Yaw,0);
     const FVector Pivot=GetActorLocation()+FVector(0,0,70);
     const float Down=FMath::Max(-Pitch,0.f);
-    const float Wide=float(SaltHarbor::Ease(-GetActorLocation().X/2250.));
-    const float Reach=(400+145*Wide)*FMath::Cos(FMath::DegreesToRadians(Down));
-    const float Height=23+400*FMath::Sin(FMath::DegreesToRadians(Down));
-    const FVector Target=Pivot+Flat.RotateVector(FVector(-Reach,Shoulder+62*Wide,Height+29*Wide));
+    // No location-driven zoom or shoulder shift while crossing the flats.
+    const float Reach=ArmLength*FMath::Cos(FMath::DegreesToRadians(Down));
+    const float Height=23+ArmLength*FMath::Sin(FMath::DegreesToRadians(Down));
+    const FVector Target=Pivot+Flat.RotateVector(FVector(-Reach,Shoulder,Height));
     FHitResult Hit;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(SaltCamera),false,this);
     const bool Blocked=GetWorld()->SweepSingleByChannel(Hit,Pivot,Target,FQuat::Identity,
@@ -71,4 +79,19 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     OutResult.Location=Pivot+(Target-Pivot)*ArmFraction;
     OutResult.Rotation=FRotator(Pitch,Yaw,0);
     OutResult.FOV=86.f;
+    if (ChartView.Blend<=0.) return;
+
+    // Clear the 4.52 m bell frame before crossing it. Keep the chart centred
+    // through the tilt, without modifying movement or control rotation.
+    const double T=ChartView.Blend;
+    const FVector Start=OutResult.Location;
+    const double Travel=SaltHarbor::Ease((T-.31)/.69);
+    FVector To=FMath::Lerp(Start,FVector(9835,3100,888),Travel);
+    To.Z=FMath::Lerp(Start.Z,888.,SaltHarbor::Ease(T/.66));
+    const FVector Aim(9890,3100,115);
+    const FRotator TargetView=(Aim-To).Rotation();
+    const double Turn=SaltHarbor::Ease(T/.59);
+    OutResult.Location=To;
+    OutResult.Rotation=FRotator(FMath::Lerp(double(Pitch),TargetView.Pitch,Turn),
+        Yaw+FRotator::NormalizeAxis(TargetView.Yaw-Yaw)*Turn,0);
 }

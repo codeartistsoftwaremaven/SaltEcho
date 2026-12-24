@@ -114,15 +114,42 @@ void CheckStory()
     Require(!Early.ReplyA && !Early.ReplyB && !Early.Ring, "early response");
     const Events First = S.Step(.2, Inner, false);
     Require(First.ReplyA && !First.ReplyB && !S.Finished(), "first reply");
-    const Events Last = S.Step(.8, Inner, false);
+    const Events Last = S.Step(.86, Inner, false);
     Require(!Last.ReplyA && Last.ReplyB && S.Finished(), "second reply");
     const Events More = S.Step(2, Outer, true);
     Require(!More.Ring && !More.ReplyA && !More.ReplyB, "duplicate ending");
     Sequence Shortcut;
     Require(Shortcut.Step(0, Inner, true).Ring, "inner bell without outer bell");
-    const Events Both = Shortcut.Step(3, Inner, false);
-    Require(std::abs(Both.SecondDelay()-.85)<1e-8 && Last.SecondDelay()==0, "reply spacing on hitch");
-    Require(Both.ReplyA && Both.ReplyB && Shortcut.Finished(), "long frame");
+    Shortcut.Step(1.5,Inner,false);
+    const Events Hitch=Shortcut.Step(1.5,Inner,false);
+    Require(Hitch.ReplyA && !Hitch.ReplyB && !Shortcut.Finished() &&
+        Shortcut.Answer==ReplyOne && Shortcut.ReplyStage()==1, "long frame skipped first reply");
+    Shortcut.Step(3,Inner,false,0);
+    Require(Shortcut.Answer==ReplyOne,"ran past unpresented reply");
+    Require(!Shortcut.Step(.849,Inner,false,1).ReplyB, "early second attack");
+    Require(Shortcut.Step(.002,Inner,false,1).ReplyB && Shortcut.Answer==ReplyTwo, "missing second");
+    Require(!Shortcut.Step(40.,Inner,true,1).ReplyB && Shortcut.Answer==ReplyTwo, "repeat on freeze");
+    Shortcut.Step(1.,Inner,false,2);
+    Require(Shortcut.ReplyStage()==2 && Shortcut.Answer>FifthOn,"failed to resume");
+
+    Sequence Log;
+    int Frames=0;
+    for(int J=0;J<=540;++J){
+        Point P=Mix(SaltHarbor::Start,Outer,J/540.);
+        if(Inspectable(P)==Relief){
+            ++Frames;
+            Log.Step(.02,P,true);
+        }
+    }
+    Require(Frames>48 && Log.Reading==Relief && !Log.HasRung,"missed register while sprinting");
+    Log.Step(4.6,{48,24},false);
+    Require(Log.Reading==NoneFound && Log.Notes==Relief,"bad note expiry");
+    Log.Step(.1,{48,24},true);
+    Require(Log.Compared() && Log.Reading==Gauge,"gauge not linked");
+    for(int Side:{-1,1}) Require(Inspectable({99,31+Side*7.76})==Station,"dock register");
+    Require(Log.Step(.01,Inner,true).Ring && Log.Reading==NoneFound,"reading blocked bell");
+    std::printf("PASS: 1.5 to 3 s hitch, ACK fences, observations, %.1f m approach prompt.\n",Frames*.1);
+
 }
 }
 

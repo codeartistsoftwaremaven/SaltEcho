@@ -4,6 +4,9 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "UnrealClient.h"
 #include <cstdio>
 
 namespace
@@ -19,11 +22,11 @@ FString StreamFile(const TCHAR* Leaf)
 int32 ASurveyor::PollStream(float& DX,float& DY)
 {
     if (!Site.IsValid()) return 0;
-    int Seq=0,Keys=0,X=0,Y=0,Bell=0,Reset=0;
+    int Seq=0,Keys=0,X=0,Y=0,Bell=0,Reset=0,Seen=0;
     static const FString Input=StreamFile(TEXT("input"));
     if (auto* File=std::fopen(TCHAR_TO_UTF8(*Input),"r"))
     {
-        if (std::fscanf(File,"%d%d%d%d%d%d",&Seq,&Keys,&X,&Y,&Bell,&Reset)!=6)
+        if (std::fscanf(File,"%d%d%d%d%d%d%d",&Seq,&Keys,&X,&Y,&Bell,&Reset,&Seen)<6)
             Seq=Keys=0;
         std::fclose(File);
     }
@@ -45,7 +48,8 @@ int32 ASurveyor::PollStream(float& DX,float& DY)
             Yaw=float(SaltHarbor::StartYaw); Stride=0;
             Pitch=5;
             Guide=SaltHarbor::FerryLook{};
-            Shoulder=76; ArmFraction=1;
+            ChartView=SaltHarbor::ChartLook{};
+            ArmFraction=1;
         }
         else
         {
@@ -53,6 +57,7 @@ int32 ASurveyor::PollStream(float& DX,float& DY)
             DY=float(Y-LastY);
             if (Bell!=LastBell) Site->StreamRing=true;
         }
+        Site->StreamSeen=Seen;
         LastPacket=Seq;
         LastContact=Now;
         LastX=X; LastY=Y; LastBell=Bell; LastReset=Reset;
@@ -74,14 +79,32 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
     const auto C=View.Location/100.;
     const auto P=GetActorLocation()/100.;
     const auto& S=Site->State();
+#if !UE_BUILD_SHIPPING
+    // Optional viewport proof for the packaged route test. The input mailbox
+    // cannot choose filenames or enable capture.
+    static const bool Proof=FParse::Param(FCommandLine::Get(),TEXT("SaltEchoProof"));
+    if (Proof)
+    {
+        static bool Harbor=false, Turn=false, Fifth=false, Chart=false;
+        auto Capture=[](bool& Done,const TCHAR* Leaf){
+            if (Done) return;
+            FScreenshotRequest::RequestScreenshot(Leaf,true,false);
+            Done=true;
+        };
+        if (P.X<-23.) Capture(Harbor,TEXT("SaltHarbor.png"));
+        if (S.Voyage>7.5 && S.Voyage<8.5 && Guide.Active) Capture(Turn,TEXT("SaltTurn.png"));
+        if (S.Answer>SaltHarbor::FifthOn+.4) Capture(Fifth,TEXT("SaltFifth.png"));
+        if (S.Answer>SaltHarbor::Question+.45) Capture(Chart,TEXT("SaltChart.png"));
+    }
+#endif
     static const FString Temp=StreamFile(TEXT("frame.tmp"));
     static const FString Dest=StreamFile(TEXT("frame"));
     const FString Words=Site->Caption();
     if (auto* File=std::fopen(TCHAR_TO_UTF8(*Temp),"wb"))
     {
-        std::fprintf(File,"%.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.3f %.4f %.3f %.4f %.4f %d %d %d\n%s\n",
-            C.X,C.Y,C.Z,double(Yaw),double(Pitch),P.X,P.Y,P.Z,double(GetActorRotation().Yaw),
-            double(Stride),double(Weight),S.Voyage,S.Answer,int(S.HasRung),LastPacket,LastReset,
+        std::fprintf(File,"%.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.3f %.4f %.3f %.4f %.4f %d %d %d %.3f %d %.3f\n%s\n",
+            C.X,C.Y,C.Z,View.Rotation.Yaw,View.Rotation.Pitch,P.X,P.Y,P.Z,double(GetActorRotation().Yaw),
+            double(Stride),double(Weight),S.Voyage,S.Answer,int(S.HasRung),LastPacket,LastReset,double(Pitch),S.ReplyStage(),ChartView.Blend,
             TCHAR_TO_UTF8(*Words));
         if (!std::fclose(File)) std::rename(TCHAR_TO_UTF8(*Temp),TCHAR_TO_UTF8(*Dest));
     }

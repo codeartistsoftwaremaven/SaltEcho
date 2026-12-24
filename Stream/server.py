@@ -34,6 +34,9 @@ class Page(web.RequestHandler):
         elif name in {'proof/'+scene+'-'+version+'.jpg' for scene in ('harbor','bend','dock','rocks','bearers','kit') for version in ('old','new')}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'030'/name.split('/')[1]).read_bytes())
+        elif name in {'proof/'+s+'-'+v+'.jpg' for s in ('chart','signal') for v in ('old','new')}:
+            self.set_header('Content-Type','image/jpeg')
+            self.write((base.parent/'Docs'/'Proof'/'031'/name.split('/')[1]).read_bytes())
         elif name in ('game.js','compare.js'):
             self.set_header('Content-Type','application/javascript; charset=utf-8')
             self.write((base/name).read_bytes())
@@ -43,7 +46,9 @@ class Page(web.RequestHandler):
         else: raise web.HTTPError(404)
 
 player=None
-seq,keys,x,y,bell,reset=map(int,(root/'input').read_text().split())
+initial_input=list(map(int,(root/'input').read_text().split()))
+seq,keys,x,y,bell,reset=initial_input[:6]
+seen=initial_input[6] if len(initial_input)>6 else 0
 # An idle stream writes sequence 0. Resume from UE's last acknowledgement.
 initial=latest()
 if not seq and initial:
@@ -57,7 +62,7 @@ def input_frame(active):
     if active:
         seq=seq%2000000000+1
         look.record(seq,y)
-    tmp.write_text('%d %d %d %d %d %d\n'%(seq if active else 0,keys if active else 0,x,y,bell,reset))
+    tmp.write_text('%d %d %d %d %d %d %d\n'%(seq if active else 0,keys if active else 0,x,y,bell,reset,seen))
     os.replace(str(tmp),str(root/'input'))
 input_frame(False)
 
@@ -78,8 +83,12 @@ class Game(websocket.WebSocketHandler):
         self.last=time.monotonic()
         self.set_nodelay(True)
     def on_message(self,message):
-        global keys,x,y,bell,reset
+        global keys,x,y,bell,reset,seen
         if self!=player:return
+        if message=='shown %d %d'%(reset,seen+1) and seen<2 and self.active:
+            seen+=1
+            input_frame(True)
+            return
         if message=='ack':
             self.pending=max(0,self.pending-1)
             return
@@ -89,8 +98,9 @@ class Game(websocket.WebSocketHandler):
         except (ValueError,TypeError):return self.close(4002,'Input')
         self.last=time.monotonic()
         self.active=bool(a[0])
-        keys=a[1]&31 if self.active else 0
+        keys=a[1]&63 if self.active else 0
         if self.active:
+            if a[5]:seen=0
             x+=a[2]
             bell+=int(bool(a[4])); reset+=int(bool(a[5]))
             y=look.apply(y,a[3],reset,latest(),center=len(a)==7 and a[6]==1)

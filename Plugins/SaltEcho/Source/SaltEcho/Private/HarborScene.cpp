@@ -80,6 +80,19 @@ void Mesh::BuildHarbor()
         const double X=I*.328, Y=S*(1.44+.21*std::sin(2.*X));
         Rod({98.9+X,31+Y,1.09},{98.9+X+.11,31+Y,1.28+.58*Random()},.37,.068,Patina,6);
     }
+    // Engraved azimuth ring with a worn division at every fifth notch.
+    for (int I=0;I<100;++I)
+    {
+        const double T=I*Pi/50;
+        V Axis{std::cos(T),std::sin(T),0}, O{98.9,31,1.094};
+        Rod(O+Axis*(I%5?2.74:2.63),O+Axis*2.83,.013,.012,I%5?Patina:Bronze,5);
+        if (I%5==0) Rod(O+Axis*2.91,O+Axis*2.98,.023,.021,Patina,6);
+    }
+    for (int I=0;I<2;++I)
+    {
+        const auto P=SaltHarbor::Chart(I?SaltHarbor::Count-1:0);
+        Rod({P.X,P.Y,1.09},{P.X,P.Y,1.12},.146,.123,Bronze,16);
+    }
     #include "RuinDetail.inl"
     #include "Quay.inl"
     #include "Manifest.inl"

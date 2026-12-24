@@ -4,6 +4,7 @@
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
@@ -31,6 +32,22 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     Sun->SetLightColor(FLinearColor(1.f,.774f,.55f));
     Sun->SetAtmosphereSunLight(true);
     Sun->RegisterComponent();
+    // A cool bounce from the salt flat keeps the pack readable in deep shade.
+    auto* Bounce=NewObject<UDirectionalLightComponent>(Harbor);
+    Bounce->SetMobility(EComponentMobility::Movable);
+    Bounce->SetWorldRotation(FRotator(-46.,17.,0.));
+    Bounce->SetIntensity(1.46f);
+    Bounce->SetLightColor(FLinearColor(.57f,.74f,1.f));
+    Bounce->SetCastShadows(false);
+    Bounce->RegisterComponent();
+    auto* Well=NewObject<UPointLightComponent>(Harbor);
+    Well->SetMobility(EComponentMobility::Movable);
+    Well->SetWorldLocation(FVector(9280,3060,825));
+    Well->SetLightColor(FLinearColor(.51f,.78f,1.f));
+    Well->SetIntensity(24500.f);
+    Well->SetAttenuationRadius(1490);
+    Well->SetCastShadows(false);
+    Well->RegisterComponent();
     auto* Sky=NewObject<USkyAtmosphereComponent>(Harbor);
     Sky->RegisterComponent();
     auto* Dust=NewObject<UExponentialHeightFogComponent>(Harbor);

@@ -33,7 +33,9 @@ private:
     TWeakObjectPtr<ASaltEchoHarbor> Site;
     float Stride=0, Pitch=5, Yaw=float(SaltHarbor::StartYaw);
     SaltHarbor::FerryLook Guide;
-    float Shoulder=76, ArmFraction=1;
+    SaltHarbor::ChartLook ChartView;
+    static constexpr float ArmLength=400.f, Shoulder=76.f;
+    float ArmFraction=1;
     int32 LastPacket=0, LastX=0, LastY=0, LastBell=0, LastReset=0;
     double LastContact=-1.;
     int32 PollStream(float& DX, float& DY);

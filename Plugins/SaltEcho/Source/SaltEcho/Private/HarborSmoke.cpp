@@ -1,9 +1,12 @@
 #include "SaltEchoHarbor.h"
 
 #if WITH_EDITOR
-#include "Components/InstancedStaticMeshComponent.h"
 #include "GameFramework/Character.h"
 #include "Engine/World.h"
+#include "Camera/CameraTypes.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "UnrealClient.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/PlatformMisc.h"
 #include "ProceduralMeshComponent.h"
@@ -20,6 +23,7 @@ void ASaltEchoHarbor::FinishSmoke(bool Passed, const TCHAR* Detail)
 
 bool ASaltEchoHarbor::SmokeInput(APawn* Pawn)
 {
+    const bool Capture=FParse::Param(FCommandLine::Get(),TEXT("SaltEchoProof"));
     if (Age>45.)
     {
         FinishSmoke(false,TEXT("Timed out waiting for chapter"));
@@ -56,23 +60,44 @@ bool ASaltEchoHarbor::SmokeInput(APawn* Pawn)
             }
             UE_LOG(LogTemp,Display,TEXT("SaltEcho smoke: pier %d capsule stopped at %.2f cm"),I,Hit.Location.X);
         }
+        if (Capture) FScreenshotRequest::RequestScreenshot(TEXT("SaltHarbor.png"),false,false);
         SmokePhase=2;
         return Pawn->TeleportTo(FVector(2400,0,110),FRotator::ZeroRotator);
     }
     if (SmokePhase==2 && Story.Sailing() && Story.Voyage>=3.)
     {
-        if (!Ferry->IsVisible() || !Lake->IsVisible() || Traces->GetInstanceCount()==0)
+        if (!Ferry->IsVisible() || !Lake->IsVisible() || Traces->GetNumSections()==0)
         {
             FinishSmoke(false,TEXT("Ferry, water or wake missing"));
             return false;
         }
         UE_LOG(LogTemp,Display,TEXT("SaltEcho smoke: outer bell triggered ferry and wake"));
+        if (Capture) FScreenshotRequest::RequestScreenshot(TEXT("SaltFerry.png"),false,false);
         SmokePhase=3;
         return Pawn->TeleportTo(FVector(9100,3100,110),FRotator::ZeroRotator);
     }
-    if (SmokePhase==3 && Story.ChapterComplete())
+    if (SmokePhase==3 && Story.Answer>=SaltHarbor::FifthOn+.35)
     {
-        const bool Complete=MapDrawn && !Ferry->IsVisible() && Traces->GetInstanceCount()>0 &&
+        if (Capture) FScreenshotRequest::RequestScreenshot(TEXT("SaltFifth.png"),false,false);
+        SmokePhase=4;
+    }
+    if (SmokePhase==4 && Story.Answer>=SaltHarbor::ChartEnd+.8)
+    {
+        FMinimalViewInfo View;
+        Pawn->CalcCamera(0.f,View);
+        UE_LOG(LogTemp,Display,TEXT("SaltEcho chart: %.1f %.1f %.1f pitch %.2f"),
+            View.Location.X,View.Location.Y,View.Location.Z,View.Rotation.Pitch);
+        if (View.Rotation.Pitch>-85. || FMath::Abs(View.Location.X-9835.)>1.)
+        {
+            FinishSmoke(false,TEXT("Camera did not clear the inner bell"));
+            return false;
+        }
+        if (Capture) FScreenshotRequest::RequestScreenshot(TEXT("SaltChart.png"),false,false);
+        SmokePhase=5;
+    }
+    if (SmokePhase==5 && Story.ChapterComplete())
+    {
+        const bool Complete=MapDrawn && !Ferry->IsVisible() && Traces->GetNumSections()>0 &&
             SmokeFirst==1 && SmokeSecond==1;
         FinishSmoke(Complete,Complete?TEXT("Landing, voyage, two replies and chart"):TEXT("Unexpected ending"));
     }

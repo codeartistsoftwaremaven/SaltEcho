@@ -6,12 +6,10 @@
 
 class APawn;
 class UAudioComponent;
-class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UPointLightComponent;
 class UProceduralMeshComponent;
-class UStaticMesh;
 namespace SaltScene { struct Mesh; }
 
 UCLASS()
@@ -24,6 +22,7 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     const SaltHarbor::Sequence& State() const { return Story; }
     bool StreamPaused=false, StreamRing=false;
+    int StreamSeen=2;
     void StreamReset();
     FString Caption() const;
     FVector FerryPosition() const;
@@ -31,12 +30,14 @@ protected:
     virtual void BeginPlay() override;
 private:
     UPROPERTY() TObjectPtr<UMaterialInterface> Base;
-    UPROPERTY() TObjectPtr<UStaticMesh> Cube;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Swatches;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Ferry;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Lake;
     UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Glow;
-    UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> Traces;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Traces;
+    TArray<FVector> TraceVertices;
+    TArray<int32> TraceIndices;
+    void FlushStrokes();
     TWeakObjectPtr<UAudioComponent> Voices[3];
     TArray<uint8> BellPCM,ReplyPCM;
     float Life[3]={};
@@ -54,7 +55,7 @@ private:
     void MakePalette();
     UProceduralMeshComponent* MakeMesh(const SaltScene::Mesh& Data);
     void LoadBells();
-    void Strike(int32 Index, double LeadIn=0.);
+    void Strike(int32 Index);
     void ShowMemory();
     void ShowMap();
     void Stroke(FVector A,FVector B,double Radius);

@@ -30,7 +30,7 @@ void ASaltEchoHarbor::LoadBells()
     Read(TEXT("DistantReply.wav"),ReplyPCM);
 }
 
-void ASaltEchoHarbor::Strike(int32 Index, double LeadIn)
+void ASaltEchoHarbor::Strike(int32 Index)
 {
     const TArray<uint8>& PCM=Index?ReplyPCM:BellPCM;
     if (!PCM.Num()) return;
@@ -48,18 +48,13 @@ void ASaltEchoHarbor::Strike(int32 Index, double LeadIn)
     Att.FalloffDistance=Index?7200.f:4200.f;
     Voice->SetupAttachment(RootComponent);
     const auto P=Story.Answer>=0?SaltHarbor::Inner:SaltHarbor::Outer;
-    const FVector Source=Index?FVector(118,24,6):FVector(P.X,P.Y,2.8);
+    // Two successive returns arrive from opposite galleries.
+    const FVector Source=Index?FVector(118,Index==1?21.:41.,6):FVector(P.X,P.Y,2.8);
     Voice->SetRelativeLocation(Source*100.);
     auto* Wave=NewObject<USoundWaveProcedural>(Voice);
     Wave->SetSampleRate(44100);
     Wave->NumChannels=1;
-    Wave->Duration=PCM.Num()/88200.f+float(LeadIn);
-    if (LeadIn>0.)
-    {
-        TArray<uint8> Silence;
-        Silence.AddZeroed(2*FMath::RoundToInt(44100.*LeadIn));
-        Wave->QueueAudio(Silence.GetData(),Silence.Num());
-    }
+    Wave->Duration=PCM.Num()/88200.f;
     Wave->bLooping=false;
     Wave->QueueAudio(PCM.GetData(),PCM.Num());
     Voice->SetSound(Wave);

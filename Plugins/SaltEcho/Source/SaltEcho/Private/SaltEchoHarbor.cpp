@@ -1,10 +1,8 @@
 #include "SaltEchoHarbor.h"
 #include "HarborScene.h"
 #include "Components/AudioComponent.h"
-#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SceneComponent.h"
-#include "Engine/StaticMesh.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -21,9 +19,7 @@ ASaltEchoHarbor::ASaltEchoHarbor()
     PrimaryActorTick.bCanEverTick=true;
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Origin")));
     static ConstructorHelpers::FObjectFinder<UMaterialInterface> Mat(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Shape(TEXT("/Engine/BasicShapes/Cube.Cube"));
     Base=Mat.Object;
-    Cube=Shape.Object;
 }
 
 void ASaltEchoHarbor::BeginPlay()
@@ -37,9 +33,8 @@ void ASaltEchoHarbor::BeginPlay()
     Ferry->SetCastShadow(false);
     Lake->SetVisibility(false);
     Lake->SetCastShadow(false);
-    Traces=NewObject<UInstancedStaticMeshComponent>(this);
+    Traces=NewObject<UProceduralMeshComponent>(this);
     Traces->SetupAttachment(RootComponent);
-    Traces->SetStaticMesh(Cube);
     Traces->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Traces->SetCanEverAffectNavigation(false);
     Traces->SetMaterial(0,Swatches[SaltScene::Light]);
@@ -87,7 +82,7 @@ void ASaltEchoHarbor::Tick(float DeltaSeconds)
     Visitor={Here.X,Here.Y};
     InReach=FMath::Abs(Here.Z)<3.5;
     const bool Pressed=InReach && KeyPressed;
-    const SaltHarbor::Events Signals=Story.Step(DeltaSeconds,Visitor,Pressed);
+    const SaltHarbor::Events Signals=Story.Step(DeltaSeconds,Visitor,Pressed,StreamSeen);
 #if WITH_EDITOR
     if (SmokePhase!=0)
     {
@@ -99,7 +94,7 @@ void ASaltEchoHarbor::Tick(float DeltaSeconds)
     {
         if (Signals.Ring) Strike(0);
         if (Signals.ReplyA) Strike(1);
-        if (Signals.ReplyB) Strike(2,Signals.SecondDelay());
+        if (Signals.ReplyB) Strike(2);
     }
     if (Story.Sailing()) ShowMemory();
     else if (Ferry->IsVisible())
@@ -107,7 +102,7 @@ void ASaltEchoHarbor::Tick(float DeltaSeconds)
         Ferry->SetVisibility(false);
         Lake->SetVisibility(false);
         Glow->SetIntensity(0);
-        Traces->ClearInstances();
+        Traces->ClearAllMeshSections();
     }
     if (Story.Answer>=SaltHarbor::ReplyOne && !MapDrawn) ShowMap();
 }
@@ -115,24 +110,43 @@ void ASaltEchoHarbor::Tick(float DeltaSeconds)
 FString ASaltEchoHarbor::Caption() const
 {
     using namespace SaltHarbor;
-    if (Story.Answer>=0)
+    if (Story.Answer>=0 && Story.Answer<CreditsEnd)
     {
-        if (Story.Answer<ReplyOne) return TEXT("");
+        if (Story.Answer<ReplyOne) return TEXT("静候回声　·　移动或转向可取消俯视");
         if (Story.Answer<ReplyTwo) return TEXT("［ 山腹深处，第一声 ］");
-        if (Story.Answer<4.45) return TEXT("［ 第二声 ］");
+        if (Story.Answer<FifthOn) return TEXT("［ 第二声 ］");
+        if (Story.Answer<LiftAt+.6) return Story.Compared()?
+            TEXT("和货架上一样。亮的是空的那一格。"):TEXT("右岸，最末一格亮了。");
+        if (Story.Answer<Above) return TEXT("F　切换沙盘视角");
+        if (Story.Answer<DockAt) return TEXT("");
+        if (Story.Answer<Beyond+.58) return TEXT("这条航线，应该到这里为止。");
         if (Story.Answer<ChartEnd) return TEXT("");
-        if (Story.Answer<EndTitle) return TEXT("那里还有人。");
-        if (Story.Answer<EndTitle+5) return TEXT("第一章  ·  最后一班渡船     完");
-        return TEXT("");
+        if (Story.Answer<Question) return TEXT("那里还有人。");
+        if (Story.Answer<EndTitle) return TEXT("第五艘船，现在在哪里？");
+        return TEXT("第一章  ·  最后一班渡船     完");
     }
-    if (InReach && Story.Near(Visitor,Inner)) return TEXT("E     敲响船坞的钟");
-    if (Story.Sailing() && Story.Voyage<2.25) return TEXT("抬头看。");
-    if (InReach && Story.Near(Visitor,Outer) && !Story.Sailing())
+    if (Story.Answer<0 && InReach && Story.Near(Visitor,Inner))
+        return TEXT("E     敲响船坞的钟");
+    if (Story.Sailing() && Story.Voyage<3.5) return TEXT("头顶有船。按住 F 跟随");
+    if (Story.Answer<0 && InReach && Story.Near(Visitor,Outer) && !Story.Sailing())
         return Story.HasRung?TEXT("E     再敲一次"):TEXT("E     拉动钟绳");
-    if (InReach && !Story.Sailing() && Story.Near(Visitor,{15.4,-3.77}) && Visitor.X<16.7)
-        return TEXT("五个凹槽。只有最后一个没有嵌铜。");
-    if (InReach && Story.Near(Visitor,{51.2,24.43}) && Visitor.X<52.5)
-        return TEXT("船徽下的刻度，一直延伸到盐壳里。");
+    if (Story.Reading==Relief) return TEXT("两人抬着一枚船牌。架上五槽，只有四枚铜片。");
+    if (Story.Reading==Gauge) return (Story.Notes & Relief)?
+        TEXT("和铜片上同一个船徽。水位刻度一直伸进盐壳里。"):TEXT("船徽下的刻度，一直延伸到盐壳里。");
+    if (Story.Reading==Station) return Story.Compared()?
+        TEXT("从货架到船坞，空的始终是第五格。"):TEXT("四枚船牌。第五格里，连铜锈也没有。");
+    if (InReach)
+    {
+        switch (Inspectable(Visitor))
+        {
+        case Relief: return TEXT("E　观察搬运浮雕与货架");
+        case Gauge: return TEXT("E　辨认水位标上的船徽");
+        case Station: return TEXT("E　查看船坞的船牌");
+        default: break;
+        }
+    }
+    if (Story.Answer>=CreditsEnd && Distance(Visitor,Inner)<7.)
+        return TEXT("F　切换沙盘视角");
     if (Age<5) return TEXT("昆仑山北麓    /    退水后第 17 日");
     if (Age<11 && !Story.HasRung) return TEXT("测绘任务    ·    找到旧船坞");
     return TEXT("");
@@ -140,11 +154,12 @@ FString ASaltEchoHarbor::Caption() const
 
 void ASaltEchoHarbor::StreamReset()
 {
+    for (auto& Voice:Voices) if (Voice.IsValid()) Voice->Stop();
     Story=SaltHarbor::Sequence{};
     Age=0;
     StreamRing=InReach=MapDrawn=false;
     Ferry->SetVisibility(false);
     Lake->SetVisibility(false);
     Glow->SetIntensity(0);
-    Traces->ClearInstances();
+    Traces->ClearAllMeshSections();
 }

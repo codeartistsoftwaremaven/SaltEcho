@@ -2,8 +2,8 @@
 const $=id=>document.getElementById(id);
 const view=$('view'),ctx=view.getContext('2d',{alpha:false});
 const statusEl=$('status'),go=$('go'),caption=$('caption'),body=document.body;
-const keys=new Set(),buttons={KeyW:1,KeyS:2,KeyA:4,KeyD:8,ShiftLeft:16,ShiftRight:16};
-let socket,playing=false,resume=false,locked=false,dx=0,dy=0,last=null;
+const keys=new Set(),buttons={KeyW:1,KeyS:2,KeyA:4,KeyD:8,ShiftLeft:16,ShiftRight:16,KeyF:32};
+let socket,playing=false,resume=false,dx=0,dy=0,last=null;
 let ac,gain,muted=false,bell,reply;
 async function loadBell(name){
     const r=await fetch('/'+name+'.wav');
@@ -21,21 +21,39 @@ function audio(){
     }
     ac.resume().catch(()=>{});
 }
-function strike(buffer,delay=0){
-    if(!buffer||!playing)return;
+const voices=new Set();
+function strike(buffer,pan=0){
+    if(!buffer || !playing)return;
     const src=ac.createBufferSource();
-    src.buffer=buffer;src.connect(gain);src.start(ac.currentTime+delay);
+    src.buffer=buffer;
+    if(ac.createStereoPanner && pan){
+        const pos=ac.createStereoPanner();
+        pos.pan.value=pan;
+        src.connect(pos).connect(gain);
+    }else src.connect(gain);
+    voices.add(src);
+    src.onended=()=>voices.delete(src);
+    src.start();
 }
 function cue(f,text){
-    if(last && f[15]===last[15]){
+    const same=last && f[15]===last[15];
+    if(!same){
+        for(const voice of voices)voice.stop();
+        voices.clear();
+    }
+    if(playing && same){
         if((f[11]>=0 && (last[11]<0 || f[11]<last[11])) ||
            (f[12]>=0 && last[12]<0))strike(bell);
-        const first=f[12]>=1.60 && last[12]<1.60;
-        if(first)strike(reply);
-        if(f[12]>=2.45 && last[12]<2.45)strike(reply,first?.85:0);
+        if(f[17]>last[17])strike(reply,f[17]===1?-.42:.42);
     }
-    last=f;
-    caption.textContent=text||(f[12]>=13.3?'R　重新踏上盐滩':'');
+    // Never acknowledge an undecoded, superseded or paused frame.
+    if(playing && f[17] && (!same || f[17]!==last[17] || f[12]===last[12]))
+        socket.send('shown '+f[15]+' '+f[17]);
+    if(playing || !same)last=f;
+    caption.textContent=text;
+    $('help').textContent=f[12]>=0?
+        'F 切换沙盘　·　移动或转向退出　·　R 重来':
+        '左键拖动视角　·　E 观察 / 敲钟　·　按住 F 跟船　·　C 平视　·　Esc 暂停';
 }
 const round=n=>Math.max(-1400,Math.min(1400,Math.round(n)));
 function send(e=0,r=0,center=false){
@@ -51,7 +69,7 @@ function pause(){
     if(!playing)return;
     playing=false;
     keys.clear();dx=dy=0;send();
-    if(document.pointerLockElement)document.exitPointerLock();
+    endDrag();
     if(ac)ac.suspend().catch(()=>{});
     body.classList.remove('playing');
     go.textContent='继续探索';
@@ -62,12 +80,6 @@ function begin(){
     body.classList.add('playing');
     send();
     try{audio();}catch{$('mute').textContent='音效不可用';}
-    lockMouse();
-}
-function lockMouse(){
-    if(view.requestPointerLock&&!document.pointerLockElement){
-        try{view.requestPointerLock()?.catch(()=>{});}catch{}
-    }
 }
 go.onclick=begin;
 $('full').onclick=async()=>{
@@ -83,19 +95,42 @@ $('mute').onclick=()=>{
     muted=!muted;$('mute').textContent=muted?'声音　关':'声音　开';
     if(ac)gain.gain.value=muted?0:.82;
 };
-view.onclick=()=>{if(playing)lockMouse();};
-document.addEventListener('pointerlockchange',()=>{
-    const now=document.pointerLockElement===view;
-    if(locked&&!now)pause();
-    locked=now;
+// Only a fresh primary press on the canvas may turn the camera. Ignore
+// pointer-lock warps, hover, and gestures that started in another window.
+let drag=null;
+function endDrag(){
+    const old=drag;
+    drag=null;
+    if(old && view.hasPointerCapture(old.id))view.releasePointerCapture(old.id);
+}
+view.addEventListener('pointerdown',e=>{
+    if(!playing || drag || e.button!==0 || !e.isPrimary)return;
+    e.preventDefault();
+    view.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
 });
+view.addEventListener('pointermove',e=>{
+    if(!playing || !drag || e.pointerId!==drag.id)return;
+    if(!(e.buttons&1))return endDrag();
+    const x=e.clientX-drag.x,y=e.clientY-drag.y;
+    if(!drag.moved && x*x+y*y<9)return;
+    drag.x=e.clientX;drag.y=e.clientY;
+    // Rebase on a discontinuity (e.g. switching displays) without a jump.
+    if(Math.abs(x)>240 || Math.abs(y)>240)return;
+    drag.moved=true;
+    keys.delete('KeyF');
+    dx+=x*.84;dy-=y*.84;
+});
+for(const name of ['pointerup','pointercancel','lostpointercapture']){
+    view.addEventListener(name,e=>{
+        if(!drag || e.pointerId!==drag.id)return;
+        endDrag();
+        if(name==='pointerup' && playing)send();
+        else dx=dy=0;
+    });
+}
 window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
-document.addEventListener('mousemove',e=>{
-    if(playing&&(locked||e.buttons===1)){
-        dx+=e.movementX*.84;dy-=e.movementY*.84;
-    }
-});
 window.addEventListener('keydown',e=>{
     if(!playing){
         if(e.code==='Enter'&&!e.repeat&&document.activeElement.tagName!=='BUTTON')begin();
@@ -105,17 +140,23 @@ window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return;
     if(!(buttons[e.code]||e.code.startsWith('Arrow')||['KeyE','KeyR','KeyC'].includes(e.code)))return;
     e.preventDefault();
+    // Use actual key events for arrows. Losing keyup must never leave a
+    // synthetic rotation running on a timer.
+    if(e.code.startsWith('Arrow')){
+        keys.delete('KeyF');
+        dx+=((e.code==='ArrowRight')-(e.code==='ArrowLeft'))*15;
+        dy+=((e.code==='ArrowUp')-(e.code==='ArrowDown'))*11;
+        send();return;
+    }
     if(e.repeat)return;
-    if(e.code==='KeyC'){dx=dy=0;send(0,0,true);return;}
+    if(e.code==='KeyC'||e.code==='KeyR'){
+        keys.delete('KeyF');endDrag();dx=dy=0;
+        if(e.code==='KeyC'){send(0,0,true);return;}
+    }
     keys.add(e.code);send(+(e.code==='KeyE'),+(e.code==='KeyR'));
 });
 window.addEventListener('keyup',e=>{if(keys.delete(e.code))send();});
-setInterval(()=>{
-    if(!playing)return;
-    dx+=(keys.has('ArrowRight')-keys.has('ArrowLeft'))*15;
-    dy+=(keys.has('ArrowUp')-keys.has('ArrowDown'))*11;
-    send();
-},33);
+setInterval(()=>{if(playing)send();},33);
 setInterval(()=>{if(!playing)send();},1200);
 const decode=new TextDecoder();
 function connect(){

@@ -136,7 +136,12 @@
         for(double Z:{2.11,2.22,5.25,5.38})
             Brick({RegisterX,Y,Z},{.21,3.8,.078},Bronze);
         Mark(RegisterX-.017,Y,RegisterZ,1.42,Patina);
-        for(int J=0;J<5;++J)
-            Brick({RegisterX,Y-1.22+.61*J,1.49},{.174,.24,.41},J==4?Ink:Bronze);
+        for(int J=0;J<5;++J){
+            double U=Y+SlotY(J);
+            Brick({RegisterX,U,1.49},{.174,.30,.49},Ink);
+            if(J<4) Brick({RegisterX-.09,U,1.49},{.045,.20,.38},Bronze);
+            for(int K:{-1,1})
+                Brick({RegisterX-.08,U+.165*K,1.49},{.05,.027,.53},Patina);
+        }
     }
 }

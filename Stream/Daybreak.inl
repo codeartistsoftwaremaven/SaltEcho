@@ -67,6 +67,9 @@ V ground(V p,int i,double vis,double z,double hall){
         double edge=std::sqrt(b)-std::sqrt(a);
         crust=(.19*wash(.12,.015,edge)-.34*wash(.036,.004,edge))*Unit((31-z)*.07);
     }
+    // A raised, dry salt lip scatters light across the edges of pools.
+    double crystal=wash(.18,.49,noise(p*41.)) * wash(13.,3.,z);
+    crust+=crystal*(.056+.16*rim)*(1.-wet);
     double light=vis*(1-hall);
     V c=mixRGB({129,147,169},{250,235,213},light);
     c=c*(.956+.13*grain+.135*salt+.091*s+crust+.14*rim);
@@ -113,7 +116,9 @@ V radiance(int i,V ray){
                 double grain=noise(uv*13.)*Unit(43./z);
                 double stain=noise({uv.X*3.55,uv.Y*.118,0});
                 double d=noise(uv*1.56);
-                double seam=wash(.395,.497,strata+.108*d)*Unit(44./z);
+                double seam=wash(.36,.485,strata+.108*d)*Unit(44./z);
+                double chip=noise(uv*31.);
+                seam*=1.+.72*chip*wash(22.,4.,z);
                 double salt=wash(.69,.12,std::abs(p.Z-8.+.235*d));
                 double streak=wash(.26,.52,stain+.15*d)*wash(3.75,.55,std::abs(p.Z-7.12));
                 color=color*(.87+.30*strata+.25*grain+.33*stain+.17*d-.23*seam);
@@ -125,6 +130,8 @@ V radiance(int i,V ray){
             }else if(t==Bronze || t==Patina){
                 double copper=noise(uv*2.48)+.73*noise(uv*11.24);
                 color=mixRGB(color,{42,105,103},wash(.07,.56,copper));
+                double runs=noise({uv.X*13.,uv.Y*.89,0});
+                color=mixRGB(color,{35,128,121},.66*wash(.16,.49,runs+.18*copper));
                 color=color*(.95+.28*noise(uv*17.6));
             }else if(t==Salt){
                 color=color*(.87+.23*noise(uv*6.41));
@@ -135,7 +142,28 @@ V radiance(int i,V ray){
             }
             c={color.X*(.75*skylight+1.05*light),color.Y*(.92*skylight+.76*light),color.Z*(1.23*skylight+.49*light)};
             c=c+V{4,8,13};
-            if(t==Patina||t==Bronze)c=c+V{85,68,38}*(light*light)+V{12,25,25}*(1.-hall);
+            if(t==Patina||t==Bronze){
+                c=c+V{85,68,38}*(light*light)+V{12,25,25}*(1.-hall);
+                if(p.X>92 && p.Y>20 && p.Z<2.5){
+                    double face=Unit(.1+m.light+noise({p.X*9,p.Y*8,p.Z})*.22);
+                    c=c+(t==Bronze?V{126,80,38}:V{21,54,49})*(.29+.62*face);
+                }
+            }
+            // Recessed bronze inlays and salt deposits on the basalt chart.
+            // The underlying course always comes from RegisterAndChart.
+            if(t==Basalt && std::abs(p.Z-1.09)<.003 && std::abs(p.X-98.9)<2.9){
+                double a=p.X-98.9,b=p.Y-31.;
+                double r=sqrt(a*a+b*b);
+                if(r<2.88){
+                    double h=noise({a*.94,b*1.26,0})+.36*noise({a*2.4,b*3.6,0});
+                    double contour=wash(.16,.01,std::abs(std::remainder(6.*h+2.*std::abs(b),1.)));
+                    double compass=wash(.02,.002,std::abs(r-2.57))+wash(.017,.002,std::abs(r-2.51));
+                    double patina=noise({a*6.,b*6.,0});
+                    double rim=wash(2.85,2.6,r)*wash(2.45,2.58,r);
+                    c=c+V{14,31,28}*((.83+patina)*contour*wash(2.51,2.,r));
+                    c=c+V{110,73,34}*((.57+patina)*compass+.19*rim);
+                }
+            }
             if(t==Light)c={160,255,255};
             if(t==Hull)c=c*.55+V{7,68,89}*(.6+.48*tide);
             if(t==Silk)c=c*.57+V{145,199,173}*(.45+.59*tide);

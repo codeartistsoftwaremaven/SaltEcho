@@ -159,10 +159,13 @@ void memory(){
             live.Rod({x,y,z},{x,u,w},.065,.065,Light,8);
         });
         glow=.5+exp(-3*(reply-(reply<ReplyTwo?ReplyOne:ReplyTwo)));
-        double end=ChartProgress(reply)*(ChartCount-1);
-        for(int j=0;j<end;++j){
-            auto a=Chart(j),b=Mix(a,Chart(j+1),Unit(end-j));
-            live.Rod({a.X,a.Y,1.15},{b.X,b.Y,1.15},.031,.031,Light,6);
+        RegisterAndChart(reply,[](double x,double y,double z,double a,double b,double c,double w){
+            live.Rod({x,y,z},{a,b,c},w*.54,w*.54,Light,8);
+        });
+        if(reply>=FifthOn && reply<Above){
+            double t=Ease((reply-LiftAt)/(Above-LiftAt));
+            shine=V{101.6,39.98,1.5}*(1.-t)+shine*t;
+            glow+=.32*(1.-t);
         }
         for(double t:{ReplyOne,ReplyTwo}){
             double r=(reply-t)*1.8;

@@ -156,7 +156,7 @@ void Verify()
         Sequence S;
         Check(S.Step(0,Inner,true).Ring,"shortcut");
         int A=0,B=0;
-        for (int I=0;I<Fps*12;++I)
+        for (int I=0;I<Fps*22;++I)
         {
             auto E=S.Step(1./Fps,Outer,true);
             A+=E.ReplyA; B+=E.ReplyB;

@@ -39,4 +39,33 @@ inline void AnswerMarks(double T,Stroke Draw)
         });
     }
 }
+
+// Shared by the engine and the software preview.
+constexpr double SlotY(int J) { return -1.22+.61*J; }
+template<class Stroke>
+inline void RegisterAndChart(double T,Stroke Draw)
+{
+    if(T<=FifthOn) return;
+    const double X=RegisterX-.13, Y=31+RegisterY+SlotY(4);
+    const double H=Ease((T-FifthOn)/.23);
+    for(int J=-1;J<=1;++J)
+        Draw(X,Y+.066*J,1.30,X,Y+.066*J,1.30+.38*H,.074);
+    const double End=ChartProgress(T)*(ChartCount-1);
+    for(int I=0;I<ChartCount-1 && I<End;++I)
+    {
+        Point A=Chart(I), B=Mix(A,Chart(I+1),Unit(End-I));
+        Draw(A.X,A.Y,1.15,B.X,B.Y,1.15,I<Count-1?.046:.075);
+    }
+    for(int I:{0,Count-1,ChartCount-1})
+    {
+        if(End<I || End<=0.) continue;
+        Point P=Chart(I);
+        for(int S:{-1,1})
+        {
+            double W=I==ChartCount-1?.143:.083;
+            for(int K:{-1,1})
+                Draw(P.X+W*S,P.Y,1.17,P.X,P.Y+W*K,1.17,.032);
+        }
+    }
+}
 }

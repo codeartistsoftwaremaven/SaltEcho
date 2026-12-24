@@ -85,7 +85,11 @@ if(Kind<.5) {
     float rim=4.*pond*(1.-pond);
     tint=lerp(float3(1.,.99,.955),float3(.25,.34,.44),pond);
     tint*=.74+.17*a+.23*grit+.1*b+.22*rim;
-    rough=lerp(.93-.11*grit,.135,pond);
+    // Recrystallised rims dry before the pool. Fade the facets at distance.
+    float facet=S.sampleAt(p*53.+.08*b);
+    float ice=(1.-saturate(22.*length(fwidth(p))))*(1.-pond);
+    tint+=float3(.21,.24,.26)*ice*smoothstep(.67,.94,facet)*(.35+rim);
+    rough=lerp(.93-.11*grit-.18*ice*facet,.135,pond);
 } else if(Kind<1.5) {
     float seam=S.sampleAt(float2(p.x*.32, p.y*8.+.62*a));
     float runoff=S.sampleAt(p*float2(4.8,.17)+.23*b);
@@ -93,11 +97,16 @@ if(Kind<.5) {
     float stain=smoothstep(.74,.94,runoff+.12*g)*saturate(1.-abs(p.y-7.1)*.24);
     tint=float3(1,.92,.86)*(.41+.36*a+.21*seam+.27*grit+.17*runoff);
     tint=lerp(tint,float3(1.52,2.81,4.02),saturate(.84*salt+.5*stain));
-    rough=.68+.21*grit+.08*seam;
+    float split=smoothstep(.73,.93,seam+.16*(b-.5));
+    tint*=1.-.27*split*(1.-saturate(5.*length(fwidth(p))));
+    rough=.67+.16*grit+.08*seam+.08*split;
 } else if(Kind<2.5) {
     float oxide=smoothstep(.42,.75,.24*a+.36*b+.4*grit);
     tint=lerp(float3(1.38,.86,.51),float3(.24,1.07,1.34),oxide);
-    rough=.26+.42*oxide;
+    float run=S.sampleAt(p*float2(13.,.89)+.34*b);
+    float patina=smoothstep(.61,.88,run+.18*oxide);
+    tint=lerp(tint,float3(.21,1.14,1.22),patina*.68);
+    rough=.26+.42*oxide+.19*patina;
 } else {
     tint*=.77+.23*grit+.09*b;
 }

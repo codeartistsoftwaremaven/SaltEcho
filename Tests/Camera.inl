@@ -28,27 +28,38 @@ void CameraTest(const Mesh& Site)
     Check(CliffHits>=9,"decorative cliffs missing from camera shell");
     for(double Rate : {15.,24.,30.,60.,120.,144.})
     {
+        FerryLook Manual;
+        for(int I=0;I<=18*Rate;++I){
+            Check(!Manual.Track(I/Rate,1./Rate,0,0,I%2==0,false),"unrequested camera takeover");
+        }
+        Check(!Manual.Track(0,1./Rate,0,0,false,false),"manual replay moved camera");
+        Check(Manual.Track(4.3125,1./Rate,0,0,false,true),"hold mid-voyage");
+        Check(!Manual.Track(4.35,1./Rate,0,0,false,false),"release ignored");
+        Check(!Manual.Track(4.36,0.,0,0,false,false),"pause reacquired guide");
+        Check(Manual.Track(4.45,1./Rate,0,0,false,true),"hold again");
+        Check(!Manual.Track(4.5,1./Rate,0,0,true,true),"walk override ignored");
+        Check(!Manual.Track(4.6,1./Rate,0,0,false,true),"standing reacquired guide");
         FerryLook Look;
         for(int I=0;I<8.2*Rate;I++){
             const double T=I/Rate;
-            Check(Look.Track(T,1./Rate,I%2?-1:1,0,false),"small jitter cut ferry shot");
+            Check(Look.Track(T,1./Rate,I%2?-1:1,0,false,true),"small jitter cut ferry shot");
             if(T>6.1) {
                 const Point P=Sample(VoyageProgress(T));
                 const double Target=std::atan2(P.Y,P.X-24.)*180/Pi;
                 Check(std::abs(FerryLook::Pan(T,{24,0})-Target)<13.,"bend off centre");
             }
         }
-        Check(!Look.Track(8.24,1./Rate,16,0,false),"manual takeover");
-        Check(!Look.Track(8.26,1./Rate,0,0,false),"reacquired camera");
-        Look.Track(-1,1./Rate,0,0,false);
-        Check(Look.Track(0,1./Rate,0,0,false),"replay");
-        Check(!Look.Track(.1,1./Rate,0,0,true),"walking did not cancel");
-        Look.Track(-1,1./Rate,0,0,false);
-        for(int i=0;i<Rate;++i)Look.Track(i/Rate,1./Rate,120/Rate,0,false);
+        Check(!Look.Track(8.24,1./Rate,16,0,false,true),"manual takeover");
+        Check(!Look.Track(8.26,1./Rate,0,0,false,true),"reacquired camera");
+        Look.Track(-1,1./Rate,0,0,false,true);
+        Check(Look.Track(0,1./Rate,0,0,false,true),"replay");
+        Check(!Look.Track(.1,1./Rate,0,0,true,true),"walking did not cancel");
+        Look.Track(-1,1./Rate,0,0,false,true);
+        for(int i=0;i<Rate;++i)Look.Track(i/Rate,1./Rate,120/Rate,0,false,true);
         Check(!Look.Active,"deliberate slow pan ignored");
-        Look.Track(-1,1./Rate,0,0,false);
-        Look.Track(0,1./Rate,0,0,false);
-        Check(!Look.Track(9,1./Rate,0,0,false),"tracking continued past fork");
+        Look.Track(-1,1./Rate,0,0,false,true);
+        Look.Track(0,1./Rate,0,0,false,true);
+        Check(!Look.Track(9,1./Rate,0,0,false,true),"tracking continued past fork");
     }
     std::printf("PASS: %zu camera triangles, two bells, %d cliff cuts, six camera rates.\n",
         Guard.Site.Faces.size(),CliffHits);

@@ -37,9 +37,10 @@ class VerticalLook:
             return y
         # Several packets can arrive in one simulation tick. Include unconsumed
         # input, and let the next UE snapshot account for the scripted flyover.
-        pitch = float(state[4]) + (y-self.sent[ack])*DEGREES_PER_UNIT
-        if center or pitch < LOW-.25 or pitch > HIGH+.25:
-            # C levels just the pitch. Also recover old sessions beyond the new limits.
+        pitch = float(state[16] if len(state)>16 else state[4]) + (y-self.sent[ack])*DEGREES_PER_UNIT
+        if center:
+            # C is the only request to level the camera. Even a delayed,
+            # out-of-range estimate cannot recenter an idle client.
             self.fraction = 0.
             return y + round(-pitch/DEGREES_PER_UNIT)
         if not raw:

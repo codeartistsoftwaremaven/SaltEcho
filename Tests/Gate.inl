@@ -33,17 +33,17 @@ void GateAndReplay(const Mesh& Site)
         Sequence S;
         FerryLook Look;
         S.Step(0,Outer,true);
-        Look.Track(S.Voyage,Dt,0,0,false);
+        Look.Track(S.Voyage,Dt,0,0,false,true);
         for(int I=1; I<Rate*int(Playback); ++I)
         {
             // Sample exact clock positions even when dt doesn't divide evenly in binary.
             S.Step(I/double(Rate)-S.Voyage,Outer,false);
-            Look.Track(S.Voyage,Dt,0,0,false);
+            Look.Track(S.Voyage,Dt,0,0,false,true);
         }
         Check(!Look.Active,"guide should be idle");
         Check(S.Step(Playback-S.Voyage,Outer,true).Ring && S.Voyage==0,"boundary re-ring failed");
-        if(!Look.Track(S.Voyage,Dt,0,0,false)) ++Missed;
-        Check(!Look.Track(0,0,20,0,false) && !Look.Track(0,0,0,0,false),"pause reacquired control");
+        if(!Look.Track(S.Voyage,Dt,0,0,false,true)) ++Missed;
+        Check(!Look.Track(0,0,20,0,false,true) && !Look.Track(0,0,0,0,false,true),"pause reacquired control");
     }
     std::printf("Gate holes: %d/%d. Missed exact-frame camera restarts: %d/6.\n",Holes,Probes,Missed);
     Check(!Holes && !Missed,"gate or re-ring regression");

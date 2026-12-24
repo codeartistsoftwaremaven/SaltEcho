@@ -1,7 +1,6 @@
 #include "SaltEchoHarbor.h"
 #include "FerryMark.h"
 #include "HarborScene.h"
-#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
@@ -13,10 +12,34 @@ FVector ASaltEchoHarbor::FerryPosition() const
 
 void ASaltEchoHarbor::Stroke(FVector A,FVector B,double Radius)
 {
-    // Local metres. The component is a pool of one-metre cube instances.
+    // Build one unlit mesh section for the whole frame. This uses the same
+    // vertex factory as the ferry even in a cooked build without ISM shaders.
     const FVector D=B-A;
     if (D.SizeSquared()<.000001) return;
-    Traces->AddInstance(FTransform(D.Rotation(),(A+B)*50.,FVector(D.Size()+.008,Radius,Radius)));
+    FVector U,V;
+    D.GetSafeNormal().FindBestAxisVectors(U,V);
+    U*=Radius*50.;
+    V*=Radius*50.;
+    const int32 BaseIndex=TraceVertices.Num();
+    for (FVector P : {A*100.,B*100.})
+    {
+        TraceVertices.Add(P-U-V);
+        TraceVertices.Add(P+U-V);
+        TraceVertices.Add(P+U+V);
+        TraceVertices.Add(P-U+V);
+    }
+    static constexpr int32 Sides[]={0,1,5,0,5,4, 1,2,6,1,6,5, 2,3,7,2,7,6, 3,0,4,3,4,7,
+                                    0,2,1,0,3,2, 4,5,6,4,6,7};
+    for (int32 I:Sides) TraceIndices.Add(BaseIndex+I);
+}
+
+void ASaltEchoHarbor::FlushStrokes()
+{
+    if (TraceIndices.IsEmpty()) Traces->ClearAllMeshSections();
+    else Traces->CreateMeshSection(0,TraceVertices,TraceIndices,TArray<FVector>(),TArray<FVector2D>(),
+        TArray<FColor>(),TArray<FProcMeshTangent>(),false);
+    TraceVertices.Reset();
+    TraceIndices.Reset();
 }
 
 void ASaltEchoHarbor::ShowMemory()
@@ -35,7 +58,6 @@ void ASaltEchoHarbor::ShowMemory()
         Swatches[I]->SetScalarParameterValue(TEXT("Reveal"),float(Alpha));
     Glow->SetRelativeLocation(Location*100.-FVector(0,0,50));
     Glow->SetIntensity(19000.f*float(Alpha));
-    Traces->ClearInstances();
     // A short, broken wake records where the boat has been, never where it will go.
     for (int S : {-1,1})
     {
@@ -51,23 +73,23 @@ void ASaltEchoHarbor::ShowMemory()
             Last=Q;
         }
     }
+    FlushStrokes();
 }
 
 void ASaltEchoHarbor::ShowMap()
 {
     using namespace SaltHarbor;
     const double T=Story.Answer;
-    Traces->ClearInstances();
     Swatches[SaltScene::Light]->SetScalarParameterValue(TEXT("Reveal"),1.f);
-    Glow->SetRelativeLocation(FVector(9890,3100,217));
+    // Carry the glint from the missing insert to the chart.
+    const double Transfer=Ease((T-LiftAt)/(Above-LiftAt));
+    const bool Flash=T>=FifthOn && T<Above;
+    Glow->SetRelativeLocation(Flash?FMath::Lerp(FVector(10160,3998,150),FVector(9890,3100,217),Transfer):FVector(9890,3100,217));
     Glow->SetAttenuationRadius(850);
-    Glow->SetIntensity(float(850+1850*std::exp(-3*(T-(T<ReplyTwo?ReplyOne:ReplyTwo)))));
-    const double End=ChartProgress(T)*(ChartCount-1);
-    for (int I=0;I<ChartCount-1 && I<End;++I)
-    {
-        const Point A=Chart(I), B=Mix(A,Chart(I+1),Unit(End-I));
-        Stroke({A.X,A.Y,1.15},{B.X,B.Y,1.15},.052);
-    }
+    Glow->SetIntensity(float(850+(Flash?2100.:0.)+1850*std::exp(-3*(T-(T<ReplyTwo?ReplyOne:ReplyTwo)))));
+    RegisterAndChart(T,[this](double X,double Y,double Z,double A,double B,double C,double W){
+        Stroke({X,Y,Z},{A,B,C},W);
+    });
     for (double At : {ReplyOne,ReplyTwo})
     {
         const double R=(T-At)*1.8;
@@ -82,5 +104,6 @@ void ASaltEchoHarbor::ShowMap()
     AnswerMarks(T,[this](double X,double Y,double Z,double U,double W){
         Stroke({X,Y,Z},{X,U,W},.123);
     });
+    FlushStrokes();
     MapDrawn=T>=ChartEnd;
 }

@@ -1,4 +1,6 @@
 #include "FerryCamera.h"
+#include "FerryMark.h"
+#include "FieldKit.h"
 #include "../Tools/Sightline.h"
 #include <algorithm>
 #include <cstdio>
@@ -83,6 +85,7 @@ void Sightlines(const Mesh& Site)
 }
 #include "Camera.inl"
 #include "Gate.inl"
+#include "Field.inl"
 void Verify()
 {
     Mesh Site,Ship,Sea;
@@ -142,6 +145,7 @@ void Verify()
     Sightlines(Site);
     CameraTest(Site);
     GateAndReplay(Site);
+    KitAndMarks();
     const double Over=Rise+(Playback-Rise-Fade)*9/ArcLength();
     Check(Distance(Sample(VoyageProgress(Over)),Outer)<1e-6,"ferry never overhead");
     Check(Tide(0)==0 && Tide(Over)==1 && Tide(Playback)==0,"water envelope");

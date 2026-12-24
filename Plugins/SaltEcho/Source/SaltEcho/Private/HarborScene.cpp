@@ -1,4 +1,5 @@
 #include "HarborScene.h"
+#include "FerryMark.h"
 namespace SaltScene
 {
 void Mesh::BuildHarbor()
@@ -81,6 +82,8 @@ void Mesh::BuildHarbor()
     }
     #include "RuinDetail.inl"
     #include "Quay.inl"
+    #include "Manifest.inl"
+    #include "Talus.inl"
     // Mineral edges across the bed.
     for (int I=-34;I<75;++I) for (int J=-22;J<23;++J)
     {

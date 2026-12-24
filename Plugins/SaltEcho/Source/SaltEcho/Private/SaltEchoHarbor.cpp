@@ -129,6 +129,10 @@ FString ASaltEchoHarbor::Caption() const
     if (Story.Sailing() && Story.Voyage<2.25) return TEXT("抬头看。");
     if (InReach && Story.Near(Visitor,Outer) && !Story.Sailing())
         return Story.HasRung?TEXT("E     再敲一次"):TEXT("E     拉动钟绳");
+    if (InReach && !Story.Sailing() && Story.Near(Visitor,{15.4,-3.77}) && Visitor.X<16.7)
+        return TEXT("五个凹槽。只有最后一个没有嵌铜。");
+    if (InReach && Story.Near(Visitor,{51.2,24.43}) && Visitor.X<52.5)
+        return TEXT("船徽下的刻度，一直延伸到盐壳里。");
     if (Age<5) return TEXT("昆仑山北麓    /    退水后第 17 日");
     if (Age<11 && !Story.HasRung) return TEXT("测绘任务    ·    找到旧船坞");
     return TEXT("");

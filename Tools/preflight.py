@@ -12,6 +12,35 @@ def version(value):
     return tuple(int(p) for p in value.split('.')[:2])
 
 
+def check_vulkan(loader):
+    """Test a minimal instance and enumerate adapters, even without a display."""
+    class InstanceInfo(ctypes.Structure):
+        _fields_ = [('sType', ctypes.c_uint32), ('pNext', ctypes.c_void_p),
+                    ('flags', ctypes.c_uint32), ('app', ctypes.c_void_p),
+                    ('n_layers', ctypes.c_uint32), ('layers', ctypes.c_void_p),
+                    ('n_extensions', ctypes.c_uint32), ('extensions', ctypes.c_void_p)]
+
+    for name in ('vkCreateInstance', 'vkEnumeratePhysicalDevices', 'vkDestroyInstance'):
+        if not hasattr(loader, name):
+            return 'no ' + name
+    instance = ctypes.c_void_p()
+    # VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO. All optional fields stay null.
+    result = loader.vkCreateInstance(ctypes.byref(InstanceInfo(1)), None, ctypes.byref(instance))
+    if result:
+        return 'vkCreateInstance failed ({})'.format(result)
+    try:
+        count = ctypes.c_uint32()
+        result = loader.vkEnumeratePhysicalDevices(instance, ctypes.byref(count), None)
+        if result:
+            return 'vkEnumeratePhysicalDevices failed ({})'.format(result)
+        if not count.value:
+            return 'no physical Vulkan device'
+    finally:
+        loader.vkDestroyInstance.restype = None
+        loader.vkDestroyInstance(instance, None)
+    return None
+
+
 def diagnose(action):
     kernel = platform.release().split('-')[0]
     libc = os.confstr('CS_GNU_LIBC_VERSION').split()[-1]
@@ -48,8 +77,9 @@ def diagnose(action):
     graphics = []
     try:
         vulkan = ctypes.CDLL('libvulkan.so.1')
-        if not hasattr(vulkan, 'vkCreateInstance'):
-            graphics.append('no vkCreateInstance')
+        issue = check_vulkan(vulkan)
+        if issue:
+            graphics.append(issue)
     except OSError:
         graphics.append('Vulkan loader unavailable')
     if not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
@@ -67,7 +97,7 @@ def diagnose(action):
     if graphics:
         print('PLAY BLOCKED | ' + ', '.join(graphics))
     else:
-        print('PLAY | Loader and display present. Actual Vulkan device support untested.')
+        print('PLAY | Vulkan device and display present. UE feature support still untested.')
     if not base or errors or (action == 'play' and graphics):
         return 1
     print('BUILD | Preliminary checks passed. Engine binaries have not yet been launched.')

@@ -18,10 +18,14 @@ auto Outcrop=[&](double X,double Y,double RX,double RY,double H,int M)
         V Next[Sides];
         for (int J=0;J<Sides;++J)
         {
-            double A=Phase+J*2*Pi/Sides;
-            double L=Radii[J]*W*(.92+.08*Random());
+            double A=Phase+J*2*Pi/Sides+.091*std::sin(9*T+X+J*.66);
+            double Rift=std::sin(4*A+X*.21+Y*.32+.9*T);
+            double Scar=std::cos(15*T+Y*.34+1.8*std::sin(A));
+            double Cut=.088*Rift+.088*Scar-.18*std::pow(.5+.5*Rift,6.);
+            double Crown=std::pow(T,5.)*(.56+.44*std::sin(3*A+X));
+            double L=Radii[J]*W*(.92+.08*Random())*(1.+Cut*SaltHarbor::Ease(4*T));
             Next[J]={X+RX*(L*std::cos(A)+T*Lean),Y+RY*L*std::sin(A),
-                ((Slice==0)?-.36:2.32+(H-2.32)*T)+(.2+T)*std::cos(A+Phase)*.68};
+                ((Slice==0)?-.36:2.32+(H-2.32)*T)+(.2+T)*std::cos(A+Phase)*.68+T*(.325*Scar-.55*Rift)-Crown*H*.135};
         }
         if (Slice>0)
         {
@@ -30,7 +34,7 @@ auto Outcrop=[&](double X,double Y,double RX,double RY,double H,int M)
             {
                 int K=(J+1)%Sides;
                 Quad(Last[J],Last[K],Next[K],Next[J],Slice%3?M:Shale,Shade);
-                if (Slice==14) Tri(Next[J],Next[K],{X+RX*Lean,Y,H+.14},M);
+                if (Slice==14) Tri(Next[J],Next[K],{X+RX*Lean,Y,H*(.91+.041*std::sin(Y))},M);
             }
         }
         for (int J=0;J<Sides;++J) Last[J]=Next[J];

@@ -31,7 +31,8 @@ void ASaltEchoHarbor::MakePalette()
         MI->SetScalarParameterValue(TEXT("Surface"),Kind);
         MI->SetScalarParameterValue(TEXT("Metal"),Metal?.68f:0.f);
         MI->SetScalarParameterValue(TEXT("Rough"),Metal?.38f:.83f);
-        MI->SetScalarParameterValue(TEXT("Power"),I==Light?3.7f:(I==Hull?.34f:(I==Foam?.59f:1.3f)));
+        MI->SetScalarParameterValue(TEXT("Power"),I==Light?3.7f:(I==Hull?.34f:(I==Foam?.28f:(I==SaltScene::Lake?.72f:1.25f))));
+        if (I==SaltScene::Lake) MI->SetScalarParameterValue(TEXT("Density"),.16f);
         Swatches.Add(MI);
     }
 }

@@ -129,12 +129,16 @@ V radiance(int i,V ray){
             }else if(t==Salt){
                 color=color*(.87+.23*noise(uv*6.41));
             }
-            if(t>=SkinCount)skylight+=.18;
+            if(t>=SkinCount){
+                skylight+=.205;
+                color=color*(.98+.136*noise(uv*66.)+.085*noise(uv*16.));
+            }
             c={color.X*(.75*skylight+1.05*light),color.Y*(.92*skylight+.76*light),color.Z*(1.23*skylight+.49*light)};
             c=c+V{4,8,13};
             if(t==Patina||t==Bronze)c=c+V{85,68,38}*(light*light)+V{12,25,25}*(1.-hall);
             if(t==Light)c={160,255,255};
-            if(t==Hull||t==Silk)c=c*.48+V{9,127,171}*(.52+.77*tide);
+            if(t==Hull)c=c*.55+V{7,68,89}*(.6+.48*tide);
+            if(t==Silk)c=c*.57+V{145,199,173}*(.45+.59*tide);
         }
         if(p.X>72 && p.Y>16){
             // The opening in the roof is centred above the second bell.
@@ -152,7 +156,7 @@ V radiance(int i,V ray){
         }
         if(glow>0){
             V h=p-shine;
-            c=c+V{19,141,186}*(glow/(1+.092*Dot(h,h)));
+            c=c+V{13,76,103}*(glow/(1+.092*Dot(h,h)));
         }
         // Dry suspended dust, strongest at the ground and on the lit horizon.
         double dust=wash(9.,.2,p.Z)*wash(18.,92.,z)*(.18+.18*west);
@@ -174,16 +178,19 @@ V radiance(int i,V ray){
     }
     if(tide>0 && veil[i].d>g.d){
         auto& m=mats[veil[i].face];V p=eye+ray*(1./veil[i].d);
-        double roll=noise({p.X*.7+journey*.21,p.Y*3.2,0});
-        double ripples=noise({p.X*1.72,p.Y*7.82+journey*.56,0});
-        V wave=m.tone==Foam?V{172,255,255}:V{1,64,98}+m.rgb*(.38+.52*roll+.29*ripples);
-        double caustic=wash(.39,.55,roll+.47*ripples);
-        c=c*(1-.61*tide)+(wave+V{37,182,194}*caustic)*(.74*tide);
+        // Broad troughs: keep the sightline beneath the sail almost clear.
+        double roll=noise({p.X*.24+journey*.085,p.Y*.57,0});
+        double ripples=noise({p.X*.67,p.Y*2.18+journey*.2,0});
+        double lx=p.X-shine.X,ly=p.Y-shine.Y;
+        double clarity=.29+.71*wash(2.5,9.,lx*lx+ly*ly);
+        V wave=m.tone==Foam?V{63,135,145}:V{2,38,61}+m.rgb*(.29+.19*roll+.085*ripples);
+        double beam=wash(.39,.545,roll+.25*ripples);
+        c=mixRGB(c,wave+V{23,59,65}*beam,tide*clarity*.68);
     }
     if(glow>0){
         V h=shine-eye;double along=Dot(h,ray)/Dot(ray,ray);
         if(along>0 && along*g.d<1.3){
-            V r=h-ray*along;c=c+V{34,85,96}*(glow/(1+.59*Dot(r,r)));
+            V r=h-ray*along;c=c+V{18,50,58}*(glow/(1+.59*Dot(r,r)));
         }
     }
     return c;

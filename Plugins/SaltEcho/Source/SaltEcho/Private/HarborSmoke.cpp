@@ -3,6 +3,7 @@
 #if WITH_EDITOR
 #include "Components/InstancedStaticMeshComponent.h"
 #include "GameFramework/Character.h"
+#include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/PlatformMisc.h"
 #include "ProceduralMeshComponent.h"
@@ -40,6 +41,21 @@ bool ASaltEchoHarbor::SmokeInput(APawn* Pawn)
             return false;
         }
         UE_LOG(LogTemp,Display,TEXT("SaltEcho smoke: grounded, resources loaded"));
+        // Same radius and half-height as ASurveyor. Exercise Chaos after
+        // the runtime components have registered on the pawn channel.
+        for (int I=0;I<3;++I)
+        {
+            const double Y=-(1260.+I*424.);
+            FHitResult Hit;
+            bool Stops=GetWorld()->SweepSingleByChannel(Hit,FVector(6050,Y,94),
+                FVector(6580,Y,94),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(38.f,92.f));
+            if (!Stops || Hit.bStartPenetrating || FMath::Abs(Hit.Location.X-6334.)>2.)
+            {
+                FinishSmoke(false,TEXT("Pawn sweep missed fluted pier"));
+                return false;
+            }
+            UE_LOG(LogTemp,Display,TEXT("SaltEcho smoke: pier %d capsule stopped at %.2f cm"),I,Hit.Location.X);
+        }
         SmokePhase=2;
         return Pawn->TeleportTo(FVector(2400,0,110),FRotator::ZeroRotator);
     }

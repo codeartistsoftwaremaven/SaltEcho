@@ -31,9 +31,9 @@ class Page(web.RequestHandler):
         elif name=='compare':
             self.set_header('Content-Type','text/html; charset=utf-8')
             self.write((base/'compare.html').read_bytes())
-        elif name in {'proof/'+scene+'-'+version+'.jpg' for scene in ('harbor','bend','dock') for version in ('old','new')}:
+        elif name in {'proof/'+scene+'-'+version+'.jpg' for scene in ('harbor','bend','dock','rocks','bearers','kit') for version in ('old','new')}:
             self.set_header('Content-Type','image/jpeg')
-            self.write((base.parent/'Docs'/'Proof'/'022'/name.split('/')[1]).read_bytes())
+            self.write((base.parent/'Docs'/'Proof'/'030'/name.split('/')[1]).read_bytes())
         elif name in ('game.js','compare.js'):
             self.set_header('Content-Type','application/javascript; charset=utf-8')
             self.write((base/name).read_bytes())

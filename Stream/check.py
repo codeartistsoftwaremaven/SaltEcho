@@ -81,7 +81,10 @@ async def check():
         move(center=1)
         for _ in range(7):move();f=await read()
         assert f[5]-f[0]>3.6,('camera arm did not recover',f)
-        for x,y in [(48,0),(48,37),(62,37),(62,31),(92,31)]:
+        # Approach the exposed pillar at walking height, then keep pushing
+        # forward. Crossing its carved face used to hide the whole viewport.
+        for x,y in [(48,0),(48,-12.6),(63,-12.6),(48,-12.6),(48,0),
+                    (48,37),(62,37),(62,31),(92,31)]:
             deadline=time.monotonic()+18
             while time.monotonic()<deadline:
                 a=x-f[5];b=y-f[6]
@@ -91,6 +94,16 @@ async def check():
                 f=await read()
             else:raise AssertionError(('route',x,y,f))
             for _ in range(3):move();f=await read()
+            if x==63:
+                for _ in range(24):
+                    move(1)
+                    f=await read()
+                for _ in range(4):
+                    move()
+                    f=await read()
+                f=await read('pillar')
+                print('PIER:',f[5:8])
+                assert 63.24 < f[5] < 63.61,('pier stop',f)
         f=await read('dock')
         assert abs(f[5]-94)<3.8
         move(e=1)

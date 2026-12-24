@@ -1,4 +1,5 @@
 #include "SaltEchoHarbor.h"
+#include "FerryMark.h"
 #include "HarborScene.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -78,5 +79,8 @@ void ASaltEchoHarbor::ShowMap()
         };
         for (int I=0;I<36;++I) Stroke(Ripple(I),Ripple(I+1),.036-.011*R);
     }
+    AnswerMarks(T,[this](double X,double Y,double Z,double U,double W){
+        Stroke({X,Y,Z},{X,U,W},.123);
+    });
     MapDrawn=T>=ChartEnd;
 }

@@ -1,4 +1,5 @@
 // Private software viewport for a Linux UE host without a Vulkan device.
+#include "FerryMark.h"
 // The UE process owns camera collision, character movement and the story.
 #include "HarborScene.h"
 #include <algorithm>
@@ -51,8 +52,7 @@ inline Screen project(V p){
     double z=1/Dot(p,front);
     return {float(W*.5+F*z*Dot(p,rightV)),float(H*.411-F*z*Dot(p,up)),float(z)};
 }
-enum { Orange=SkinCount, Dark, Canvas, Reflect, Glass };
-constexpr V coat[]={ {231,84,24},{35,34,36},{80,83,70},{253,212,131},{32,103,123} };
+#include "FieldKit.h"
 void prepare(const Mesh& m){
     for(auto& f:m.Faces){
         V n=Normal(Cross(f.B-f.A,f.C-f.A));
@@ -60,7 +60,7 @@ void prepare(const Mesh& m){
         V albedo;
         if(t<SkinCount){
             V v=Colors[t]; albedo=V{sqrt(v.X),sqrt(v.Y),sqrt(v.Z)}*255;
-        }else albedo=coat[t-SkinCount];
+        }else albedo=SaltKit::Dyes[t-SkinCount];
         mats.push_back({albedo*f.Shade,float(max(0.,Dot(n,sun))),t});
     }
 }
@@ -109,54 +109,23 @@ void transform(Mesh& m,size_t first,double a,V t){
     }
 }
 void surveyor(Mesh& m){
-    double h=.031*cos(phase*2)*moving;
-    auto tube=[&](V a,V b,double r,double s,int color){m.Rod(a,b,r,s,color,12);};
-    auto box=[&](V p,V size,int t){ m.Brick(p,size,t); };
-    tube({0,0,.78+h},{0,0,1.06+h},.184,.164,Orange);
-    tube({0,0,1.06+h},{0,0,1.39+h},.164,.211,Orange);
-    tube({0,0,.99+h},{0,0,1.046+h},.19,.18,Dark);
-    tube({0,0,1.39+h},{0,0,1.49+h},.211,.12,Orange);
-    tube({0,0,1.46+h},{0,0,1.545+h},.16,.144,Dark);
-    tube({0,0,1.53+h},{0,0,1.69+h},.117,.146,Orange);
-    tube({0,0,1.69+h},{0,0,1.765+h},.146,.099,Orange);
-    tube({0,0,1.765+h},{0,0,1.79+h},.1,.04,Reflect);
-    box({.107,0,1.654+h},{.115,.212,.123},Glass);
-    box({-.14,0,1.45+h},{.157,.33,.128},Orange);
-    box({-.217,0,1.211+h},{.211,.325,.461},Dark);
-    box({-.305,0,1.247+h},{.101,.29,.31},Canvas);
-    box({-.33,0,1.128+h},{.087,.292,.158},Dark);
-    box({-.363,0,1.295+h},{.011,.18,.034},Reflect);
-    tube({-.24,.127,1.42+h},{-.24,.127,1.96+h},.012,.005,Dark);
-    tube({-.242,-.22,1.466+h},{-.242,.22,1.466+h},.075,.075,Canvas);
-    for(double s:{-1.,1.}){
-        double u=s*sin(phase)*moving, k=max(0.,s*cos(phase))*moving;
-        V hip{0,.1*s,.847+h}, knee{.19*u+.09*k,.113*s,.476+.038*fabs(u)};
-        V foot{.33*u-.146*k,.12*s,.129+.153*k};
-        tube(hip,knee,.118,.087,Canvas);
-        tube(knee,foot,.093,.07,Dark);
-        box(foot+V{.045,0,-.053},{.262,.152,.13},Dark);
-        tube(foot,foot+V{0,0,.131},.082,.093,Canvas);
-        V shoulder{0,.211*s,1.362+h},elbow{-.12*u-.028,.267*s,1.069+h};
-        V hand=elbow+V{.104-.123*u,.02*s,-.247+.087*fabs(u)};
-        tube(shoulder,elbow,.113,.079,Orange);
-        tube(shoulder*.55+elbow*.45,shoulder*.46+elbow*.54,.106,.105,Reflect);
-        tube(elbow,hand,.084,.065,Orange);
-        tube(hand,hand+V{.04,0,-.122},.075,.052,Dark);
-        box({-.36,.111*s,1.237+h},{.013,.028,.39},Dark);
-        box({-.2,.197*s,1.11+h},{.134,.086,.185},Canvas);
-    }
-    // Survey harness, rolled field map and stitched storm hood.
-    tube({0,0,1.76+h},{0,0,1.79+h},.109,.055,Orange);
-    tube({-.104,-.14,1.501+h},{-.104,.14,1.501+h},.063,.063,Orange);
-    tube({-.275,-.202,1.015+h},{-.275,-.202,1.405+h},.063,.063,Reflect);
-    for(double z:{1.042,1.323,1.406})
-        tube({-.275,-.202,z+h},{-.275,-.202,z+.027+h},.065,.065,Dark);
-    for(double side:{-1.,1.}){
-        double y=.11*side;
-        box({-.375,y,1.246+h},{.016,.042,.059},Reflect);
-        tube({-.378,y,1.339+h},{-.373,-y,1.147+h},.007,.007,Canvas);
-        tube({-.242,y,1.402+h},{-.242,y,1.533+h},.02,.02,Dark);
-        tube({-.162,.15*side,1.434+h},{-.068,.19*side,1.27+h},.033,.026,Canvas);
+    using namespace SaltKit;
+    static const Gear kit;
+    V origin[9]={{0,0,.014*cos(phase*2)*moving}};
+    double angle[9]={};
+    auto rotate=[](V p,double c,double s){
+        return V{c*p.X-s*p.Z,p.Y,s*p.X+c*p.Z};
+    };
+    for(int j=0;j<9;++j){
+        if(j){
+            int k=Parent[j];
+            angle[j]=angle[k]+Angle(j,phase,moving)*Pi/180.;
+            origin[j]=origin[k]+rotate(Pivot[j]-Pivot[k],cos(angle[k]),sin(angle[k]));
+        }
+        double c=cos(angle[j]),s=sin(angle[j]);
+        auto place=[&](V p){return origin[j]+rotate(p,c,s);};
+        for(const auto& f:kit.Pieces[j].Faces)
+            m.Faces.push_back({place(f.A),place(f.B),place(f.C),f.Tone,f.Shade});
     }
     transform(m,0,yaw*Pi/180.,person-V{0,0,.937});
 }
@@ -186,6 +155,9 @@ void memory(){
     }
     if(reply>=ReplyOne){
         shine={98.9,31,2.17};
+        AnswerMarks(reply,[](double x,double y,double z,double u,double w){
+            live.Rod({x,y,z},{x,u,w},.065,.065,Light,8);
+        });
         glow=.5+exp(-3*(reply-(reply<ReplyTwo?ReplyOne:ReplyTwo)));
         double end=ChartProgress(reply)*(ChartCount-1);
         for(int j=0;j<end;++j){

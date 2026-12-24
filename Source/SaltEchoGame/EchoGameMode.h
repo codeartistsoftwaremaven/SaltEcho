@@ -7,7 +7,6 @@
 #include "EchoGameMode.generated.h"
 
 class ASaltEchoHarbor;
-class UStaticMeshComponent;
 
 UCLASS()
 class AEchoGameMode : public AGameModeBase
@@ -30,7 +29,6 @@ public:
 protected:
     virtual void BeginPlay() override;
 private:
-    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Joints;
     TWeakObjectPtr<ASaltEchoHarbor> Site;
     float Stride=0, Pitch=5, Yaw=float(SaltHarbor::StartYaw);

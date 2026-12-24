@@ -3,7 +3,7 @@ import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from contextlib import redirect_stdout
 from io import StringIO
 
@@ -39,6 +39,22 @@ class Gates(unittest.TestCase):
     def test_incompatible_engine(self):
         self.ver.write_text('{"MajorVersion":5,"MinorVersion":5}')
         self.assertEqual(self.run_gate("build"), 1)
+
+    def test_vulkan_discovery(self):
+        vk = Mock()
+        vk.vkCreateInstance.return_value = -9
+        self.assertIn('-9', module.check_vulkan(vk))
+        vk.vkDestroyInstance.assert_not_called()
+        vk.vkCreateInstance.return_value = 0
+        vk.vkEnumeratePhysicalDevices.return_value = 0
+        self.assertEqual(module.check_vulkan(vk), 'no physical Vulkan device')
+        vk.vkDestroyInstance.assert_called_once()
+        def two_devices(instance, count, devices):
+            module.ctypes.cast(count, module.ctypes.POINTER(module.ctypes.c_uint32))[0] = 2
+            return 0
+        vk.vkEnumeratePhysicalDevices.side_effect = two_devices
+        self.assertIsNone(module.check_vulkan(vk))
+        self.assertEqual(vk.vkDestroyInstance.call_count, 2)
 
     def test_requirements(self):
         self.assertEqual(self.run_gate("check", uid=0), 1)

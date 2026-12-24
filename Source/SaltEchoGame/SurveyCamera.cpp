@@ -1,4 +1,5 @@
 #include "EchoGameMode.h"
+#include "FieldKit.h"
 #include "SaltEchoHarbor.h"
 #include "Camera/CameraTypes.h"
 #include "Components/SceneComponent.h"
@@ -46,16 +47,8 @@ void ASurveyor::Tick(float DeltaSeconds)
     const float Speed=GetVelocity().Size2D();
     const float Weight=FMath::Clamp(Speed/310.f,0.f,1.f);
     Stride=FMath::Fmod(Stride+DeltaSeconds*Speed*.03f,2*UE_PI);
-    for (int I=0;I<8;I+=4)
-    {
-        const float S=(I==0?1.f:-1.f)*Weight;
-        const float Swing=FMath::Sin(Stride)*S;
-        const float Bend=FMath::Max(0.f,FMath::Cos(Stride)*S);
-        Joints[I]->SetRelativeRotation(FRotator(29*Swing+8*Bend,0,0));
-        Joints[I+1]->SetRelativeRotation(FRotator(-37*Bend,0,0));
-        Joints[I+2]->SetRelativeRotation(FRotator(-21*Swing-6,0,0));
-        Joints[I+3]->SetRelativeRotation(FRotator(17+9*Weight,0,0));
-    }
+    for (int I=1;I<9;++I)
+        Joints[I]->SetRelativeRotation(FRotator(SaltKit::Angle(I,Stride,Weight),0,0));
     if (Cloud) ReportStream(DeltaSeconds,Weight);
 }
 

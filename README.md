@@ -1,4 +1,4 @@
-# 盐海回声 · Salt Echo 0.2.2
+# 盐海回声 · Salt Echo 0.3.0-preview.1
 
 **第一章《最后一班渡船》** · Unreal Engine 5.4.4 · Linux x86_64 · 第三人称科幻考古探索原型
 
@@ -6,9 +6,9 @@
 
 盐壳上的铜钟还能响。试着拉动钟绳，抬头看看船从哪里经过。
 
-![古港的旧水位线](Docs/Proof/022/harbor-new.jpg)
+![货架旁的搬运浮雕](Docs/Proof/030/bearers-new.jpg)
 
-[本轮改动、同机位对照与验证记录](Docs/Proof/022/README.md)
+[本轮改动、同机位对照与验证记录](Docs/Proof/030/README.md)
 
 *上图由独立预览程序根据关卡网格生成。角色、建筑和材质仍在原型阶段。另见[美术概念图](Docs/ArtDirection.png)。*
 

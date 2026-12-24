@@ -38,13 +38,13 @@ void Mesh::BuildLake()
 {
     auto Wave=[](double X,double Y)
     {
-        return V{X,Y,.048*std::sin(X*.84+Y*1.43)+.033*std::cos(X*1.88-Y*.76)};
+        return V{X,Y,.036*std::sin(X*.38+Y*.58)+.016*std::cos(X*.93-Y*.41)};
     };
     for (int I=0;I<84;++I) for (int J=-35;J<43;++J)
     {
         double X=I+4;
         Quad(Wave(X,J),Wave(X+1,J),Wave(X+1,J+1),Wave(X,J+1),Lake,.72+.22*Random());
-        if (Random()>.075) continue;
+        if (Random()>.026) continue;
         V A=Wave(X,J), B=Wave(X+.6+Random(),J+.18), W{0,.019,0};
         Quad(A-W,B-W,B+W,A+W,Foam,.25+.6*Random());
     }

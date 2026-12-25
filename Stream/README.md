@@ -16,7 +16,7 @@ SALT_ECHO_VIEWPORT=1 SALT_ECHO_PORT=17960 python3 -u Stream/server.py
 
 使用打包后的 Development 程序时，将项目中的 `Stream`、`Docs/Proof/030`、`Docs/Proof/031` 和 `Docs/Proof/040` 按相对路径复制到 `Linux/SaltEchoGame`。以这个目录作为项目根目录，使用相同的命令。GPU 模式无需编译或启动软件渲染器。UE 以 1280 × 720 离屏绘制，帧率上限 30，实际帧率取决于主机和连接。硬件负责场景绘制，画面仍以 JPEG 传输。
 
-使用 SSH 转发 `127.0.0.1:17960` 后访问 [GPU 试玩入口](http://127.0.0.1:17960/)。[状态页](http://127.0.0.1:17960/health) 应显示 `viewport` 为 `UE5`，`ue` 和 `renderer` 均为 true。安装 Pillow 后可运行 `python3 -B Stream/check_viewport.py` 检查画面新鲜度、尺寸、像素和状态字段（本版共 32 项）。下文的路线测试在此模式下需设置 `SALT_ECHO_PORT=17960`。
+使用 SSH 转发 `127.0.0.1:17960` 后访问 [GPU 试玩入口](http://127.0.0.1:17960/)。[状态页](http://127.0.0.1:17960/health) 应显示 `viewport` 为 `UE5`，`ue` 和 `renderer` 均为 true。安装 Pillow 后可运行 `python3 -B Stream/check_viewport.py` 检查画面新鲜度、尺寸、像素和状态字段（本版共 40 项）。下文的路线测试在此模式下需设置 `SALT_ECHO_PORT=17960`。
 
 ## 软件预览模式
 
@@ -94,3 +94,11 @@ python3 -B Stream/check_faults.py
 python3 -B Stream/check_city.py
 python3 -B Stream/check.py
 ```
+
+## 沉没的街区
+
+在菜单选「街区实景」或打开 `/quarter`。保留 [060 目录](../Docs/Proof/060) 的相对路径。读簿面板由浏览器根据 UE 页码显示，UE 独立运行时由 HUD 字幕传达记录内容。
+
+串流服务将按下 V 的瞬间和 E 事件依次写入输入文件。前七个数字仍可供旧客户端读取，第八项是本轮事件总数，第九项保存最近 128 次操作。UE 每个活动帧按序取一项，重玩时清空。超过 128 个未处理操作时保留最近的 128 个。第 33 至 40 个状态字段依次为已消费事件序号、预览、石刻识读、返航簿页码、开门进度、断渠翻越进度、目标水位、门锁状态。
+
+使用空闲测试实例执行 `SALT_ECHO_PORT=17960 python3 -B Stream/check_quarter.py`。它会重玩并自动依次检查手电观察、连按、断渠双向翻越、住宅、读簿、开锁与返回。主线复测 `check.py` 另会在同一轮游戏先完成 V 预览，再到内钟验证正式状态独立及再次进入保留进度。

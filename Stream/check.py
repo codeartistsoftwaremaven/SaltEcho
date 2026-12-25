@@ -31,6 +31,30 @@ async def check():
         f=await read('start')
         move(r=1)
         await gen.sleep(.26)
+        if len(f)>=40:
+            # Solve the trial, return to the salt flat, and play through the
+            # first chapter without resetting. The lift must still be dark.
+            async def light():
+                move(128)
+                move()
+                for _ in range(9):move();await read()
+                v=await read()
+                assert v[27] and v[33] and v[29]<0.,v
+                limit=time.monotonic()+18
+                while v[5]<30.4:
+                    move(1);v=await read()
+                    assert time.monotonic()<limit,v
+                for _ in range(6):move();v=await read()
+                move(e=1);move(e=1);move()
+                limit=time.monotonic()+6
+                while v[29]<0.:
+                    move(32);v=await read()
+                    assert time.monotonic()<limit and '水压' not in cue,v
+                move(128);move()
+                for _ in range(8):move();v=await read()
+                assert v[27]==0 and v[29]<0 and v[5]<-24.,v
+                print('PASS: trial solved before chapter, no reset')
+            await light()
         record=False
         noted=False
         deadline=time.monotonic()+22
@@ -258,6 +282,25 @@ async def check():
             move(e=1)
             for _ in range(10):move();f=await read()
             assert f[27]==1 and f[7]<-143.,('lift',f)
+            if len(f)>=40:
+                assert not f[33] and f[29]<0 and f[28]==0 and f[35]==0,f
+                limit=time.monotonic()+20
+                while f[5]<30.4:
+                    move(1);f=await read()
+                    assert time.monotonic()<limit,f
+                for _ in range(6):move();f=await read()
+                move(e=1);move(e=1);move()
+                limit=time.monotonic()+7
+                while f[29]<0:
+                    move(32);f=await read()
+                    assert time.monotonic()<limit,f
+                move(128);move()
+                for _ in range(10):move();f=await read()
+                assert not f[27],f
+                move(e=1)
+                for _ in range(10):move();f=await read()
+                assert f[27] and f[29]>=0 and f[28]==2 and not f[33],f
+                print('PASS: trial isolated, chapter puzzle solved, kept on second visit')
             move(128)
             for _ in range(6):move(128);f=await read()
             for _ in range(6):move();f=await read()

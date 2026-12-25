@@ -42,10 +42,15 @@ private:
     void SetNearVisibility(float Amount);
     float BodyAlpha=-1.f,PanelTime=0.f;
     bool FacingPlates=false,ReadPlates=false;
-    bool VaultHeld=false;
+    bool VaultHeld=false,StreamVault=false,FacingRunes=false;
+    int32 ActionCursor=0;
+    float Haul=-1.f;
+    FVector GrabFrom=FVector::ZeroVector;
+    bool ClimbingUp=true;
+    void CanalStep(float Dt,bool Use);
     FVector ReturnTo=FVector::ZeroVector;
     FRotator ReturnLook=FRotator::ZeroRotator;
-    void SwitchDepth(bool Enter);
+    void SwitchDepth(bool Enter,bool Preview=false);
     float StepSide=0;
     bool SurveyPress=false;
     FVector LastFoot=FVector::ZeroVector;

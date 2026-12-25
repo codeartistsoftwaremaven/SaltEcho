@@ -34,6 +34,10 @@ for mat in Site Echo Lake Weathered; do
         exit 1
     fi
 done
+if [[ ! -s Content/Harbor/Quarter/M_Quay.uasset || ! -s Content/Harbor/Quarter/M_Boards.uasset ]]; then
+    "$cmd" "$project" -run=pythonscript -script="$PWD/Tools/QuarterMaterials.py" "${headless[@]}"
+    test -s Content/Harbor/Quarter/M_Quay.uasset && test -s Content/Harbor/Quarter/M_Boards.uasset || exit 1
+fi
 case "$action" in
     smoke)
         log="$PWD/Saved/Logs/SaltEchoSmoke-$(date -u +%Y%m%d-%H%M%S)-$$.txt"

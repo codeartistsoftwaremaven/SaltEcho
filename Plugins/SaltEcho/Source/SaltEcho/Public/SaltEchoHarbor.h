@@ -6,6 +6,7 @@
 #include "SaltEchoHarbor.generated.h"
 
 class APawn;
+class UBoxComponent;
 class UAudioComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
@@ -24,7 +25,7 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     const SaltHarbor::Sequence& State() const { return Story; }
-    SaltBasin::Control Basin;
+    SaltBasin::Control Basin,StoryBasin;
     void Lighting(const FVector& Eye,const FRotator& Direction,float Narrow);
     bool Sighted=false;
     bool StreamPaused=false, StreamRing=false;
@@ -38,6 +39,10 @@ private:
     void BuildBasin();
     TMap<TWeakObjectPtr<UDirectionalLightComponent>,float> Daylight;
     bool Below=false;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> StairGrille;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> WaterGate;
+    UPROPERTY(Transient) TObjectPtr<UBoxComponent> StairStop;
+    UPROPERTY(Transient) TObjectPtr<UBoxComponent> SealStop;
     UPROPERTY(Transient) TArray<TObjectPtr<UProceduralMeshComponent>> DepthParts;
     UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Pools;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Lines;

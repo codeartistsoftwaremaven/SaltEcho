@@ -55,6 +55,13 @@ void Waterworks()
     Vault City;
     City.Build();
     size_t Faces=City.Stone.Faces.size()+City.Tide.Faces.size()+City.Dial.Faces.size()+City.Float.Faces.size();
+    Faces+=City.Street.Faces.size()+City.Door.Faces.size()+City.Entry.Faces.size();
+    bool Closed=false;
+    for(const auto& F:City.Stone.Faces)
+        if(F.A.X==-6. && F.B.X==-6. && F.C.X==-6. && std::abs(F.A.Y)>=109. &&
+            std::abs(F.B.Y)>=109. && std::abs(F.C.Y)>=109. && std::abs(F.A.Z-Floor)>72.)
+            Closed=true;
+    Require(Closed,"west endcap");
     for(auto& D:City.Lamps){
         Require(!D.Faces.empty(),"empty district");
         Faces+=D.Faces.size();
@@ -92,6 +99,33 @@ void Waterworks()
             for(int I=1;I<Districts;I++)Require(C.Lights(I)<=C.Lights(I-1),"light ordering");
         }
         Require(C.Lights(Districts-1)==1.,"last lights");
+        Control Saved{};
+        C.Preview=true;
+        C.Step(Dt,83.4,4.,true,false);
+        Require(!C.Unsealed,"premature gate");
+        C.Step(Dt,80.,3.7,true,false);
+        Require(C.Page==1,"register");
+        C.Step(Dt,80.,3.7,true,false);
+        C.Step(Dt,83.4,4.,true,false);
+        Hold(3.,false);
+        Require(C.Page==2 && C.Gate==1.,"tomorrow");
+        Transfer(C,Saved,false,false);Transfer(C,Saved,true,false);
+        Require(C.Inside && !C.Online() && C.Page==0 && !C.Unsealed && C.Detent==0,"preview leaks");
+        C.Step(Dt,31.,0.,true,false);C.Step(Dt,31.,0.,true,false);
+        Hold(.31,true);
+        Require(!C.Ready() && C.Feedback==0. && C.Held==0.,"settling feedback");
+        Hold(3.,true);
+        Require(C.Online(),"early hold");
+        Hold(10.,false);
+        double Elapsed=C.Age;
+        Transfer(C,Saved,false,false);Transfer(C,Saved,true,true);
+        Require(!C.Online(),"trial leaks");
+        Transfer(C,Saved,false,false);Transfer(C,Saved,true,false);
+        Require(C.Online() && C.Age==Elapsed && C.StairOpen(),"formal progress");
+        C.Observe(true,.1);C.Observe(false,.1);
+        Require(!C.Inscribed && C.Study==0.,"accidental glance");
+        for(int J=0;J<Fps;J++)C.Observe(true,Dt);
+        Require(C.Inscribed,"inscription");
     }
     std::printf("PASS: %zu vault triangles, 9 districts, water lock and pause at six rates\n",Faces);
 }

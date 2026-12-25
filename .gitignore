@@ -10,3 +10,4 @@ DerivedDataCache/
 *.xcworkspace/
 __pycache__/
 Content/Harbor/*.uasset
+Content/Harbor/Quarter/*.uasset

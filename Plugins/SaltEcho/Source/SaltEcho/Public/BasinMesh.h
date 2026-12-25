@@ -2,19 +2,22 @@
 #include "HarborScene.h"
 #include "LostBasin.h"
 #include "FerryMark.h"
+#include "SunkenStreet.h"
 #include <algorithm>
 
-// Build the cavern in local metres below the old dock. Only the ledge and
-// entrance can be walked. Separate mesh sections carry the travelling lights.
+// Build the cavern in local metres below the old dock. The street extends
+// along the near bank. Separate mesh sections carry the travelling lights.
 namespace SaltBasin
 {
 struct Vault
 {
     SaltScene::Mesh Stone, Lamps[Districts], Tide, Float, Dial;
+    SaltScene::Mesh Street,Entry,Door;
     void Build()
     {
         using namespace SaltScene;
         auto& M=Stone;
+        Quarter(Street,Entry,Door);
         M.Seed=55319;
         auto Rand=[&](){return M.Random();};
         auto Block=[&](double X,double Y,double Z,double W,double D,double H,int Tone,bool Solid=false,double Bright=1.){
@@ -29,8 +32,9 @@ struct Vault
         Block(-7.,0.,3.,2.,12.,6.,Shale,true);
         Block(5.,0.,4.95,27.,12.,1.5,Shale,true);
         Block(25.,0.,-27.,17.9,12.,49.9,Shale);
-        Block(33.6,0.,.56,.8,12.,1.12,Basalt,true);
-        Block(33.54,0.,1.136,.92,12.,.06,Patina);
+        Block(33.6,-1.96,.56,.8,8.08,1.12,Basalt,true);
+        Block(33.54,-1.96,1.136,.92,8.08,.06,Patina);
+        Block(33.6,5.61,.56,.8,.78,1.12,Basalt,true);
         Block(33.,0.,1.38,.31,3.4,.56,Patina,true);
         for(int S:{-1,1}){
             Block(-1.,S*3.75,2.4,14.,3.,5.,Shale,true);
@@ -72,6 +76,7 @@ struct Vault
             // Descending faces of the cliff, and suspended guide chains.
             for(int I=0;I<22;I++){
                 double X=32.+Rand()*2.,Y=S*Rand()*6.;
+                if(Y>0. && X>30.)continue;
                 V A{X,Y,Floor-63.};
                 double Radius=.7+Rand()*1.31;
                 M.Rod(A,{X,Y,Floor-1.-Rand()*2.},Radius*1.6,Radius,Shale,7);
@@ -91,18 +96,33 @@ struct Vault
             for(int K=0;K<=I;++K)Block(32.77,Y+(K-I*.5)*.072,1.377,.024,.037,.169,Bronze);
         }
         Float.Brick({32.71,-.96,Floor+1.63},{.093,.23,.092},Light);
-        // Broken reflection bands in the flooded canyon. Fine transverse
-        // glints pick out the ancient channels when the sluice moves.
+        // Thin broken caustics. Preserve the old random sequence for the skyline.
+        auto Ripple=[&](double X,double Y,double W,double Thick,int Tone){
+            const double Z=Floor-21.883+.012*std::sin(X*4.);
+            V A{X,Y,Z},C{X+.064*std::sin(Y*1.8+X),Y+W,Z};
+            V Mid=(A+C)*.5+V{.026*std::cos(Y*7.),0.,.002};
+            Tide.Quad(A,Mid+V{Thick,0,0},C,Mid-V{Thick,0,0},Tone,.66);
+        };
         for(int I=0;I<1190;I++){
             double X=38.+Rand()*108.,Y=(Rand()-.5)*111.;
             double W=.32+Rand()*3.2;
-            Tide.Quad({X,Y,Floor-21.78},{X+.24,Y+.17,Floor-21.78},
-                {X+.20,Y+W,Floor-21.78},{X,Y+W,Floor-21.78},Foam);
+            Ripple(X,Y,W*.67,.012+.015*std::abs(std::sin(X)),Foam);
+        }
+        // Shallow, uneven specular surface beneath the transparent water.
+        auto Wave=[](int I,int J){
+            const double X=49.+I*.16,Y=-1.+J*.31;
+            const double Z=.009*std::sin(9.*X+2.4*Y)+.009*std::cos(3.1*X-3.*Y)
+                +.007*std::cos(14.*X+1.7*Y+.75*std::sin(2.5*Y));
+            return V{X,Y,Floor-21.976+Z};
+        };
+        for(int I=0;I<185;I++)for(int J=0;J<32;J++){
+            Tide.Quad(Wave(I,J),Wave(I+1,J),Wave(I+1,J+1),Wave(I,J+1),Ink);
+            if((I*7+J*31)%9==0)Ripple(49.+I*.16,-1.+J*.31,.16+.19*std::sin(I*.24+J),.009,Foam);
         }
         for(int S:{-1,1}){
             for(int J=0;J<3;++J){
                 double Y=S*(7.+J*.39);
-                Tide.Brick({83.,Y,Floor-21.88},{90.,.102,.076},Silk);
+                for(int N=0;N<80;++N)Ripple(38.+N*1.13,Y+.32*std::sin(N*.41),.29,.026,Silk);
             }
             for(int I=0;I<6;I++){
                 double X=38.+I*4.52,Y=S*(10.+I*3.27);
@@ -119,11 +139,17 @@ struct Vault
             const double Y=std::sin(I*3.2)*1.2;
             for(int S:{-1,1}){
                 const double R=Y+S*(.35+std::abs(std::cos(I*.24))*5.8);
-                Tide.Brick({X,R,Floor-21.72},{.37,.43+1.75*U,.028},I%8?Foam:Silk);
+                if(X>77. || R<0.)Ripple(X,R,.37+1.39*U,.041,I%8?Foam:Silk);
             }
         }
         // Four intake lines fall towards the lower basin.
         Block(96.,0.,-62.,207.,222.,6.,Basalt);
+        Block(-9.,0.,3.,6.,240.,164.,Shale);
+        for(int I=-14;I<=14;I++){
+            if(std::abs(I)<2)continue;
+            double R=3.+2.*Rand();
+            M.Rod({-4.,I*7.,Floor-65.},{-1.+Rand()*8.,I*7.,Floor+76.},R,R*1.29,Granite,7);
+        }
         Tide.Brick({107.,0.,Floor-22.},{183.,218.,.16},Lake);
         for(int S:{-1,1}){
             Block(108.,S*109.,1.,200.,9.,162.,Basalt);
@@ -155,14 +181,18 @@ struct Vault
             const double Y=I*13.1+(Rand()-.5)*4.;
             const double A=std::abs(Y);
             if((Row<3 && (A<15. || A>53.)) || (A<26. && Row>=3 && Row<=4)) continue;
-            double H=-13.+Row*2.75+A*.24+Rand()*14.;
+            const bool Lost=(I<0 && Row<2) || (I==3 && Row==2);
+            const double Tilt=Lost?.19:((Row+I)%5==1?-.09:0.);
+            const size_t First=M.Faces.size();
+            double H=(Lost?-16.:-13.)+Row*2.75+A*.24+Rand()*14.;
             if(A<18.)H-=12.;
             if(Row==0)H-=7.;
             double D=6.+Rand()*4.4;
             int Zone=std::min(7,Row+int(I%3==0));
             auto& Fire=Lamps[Zone];
             Block(X,Y,(H-56.)*.5,D,D,H+56.,(I+Row)%3?Basalt:Granite);
-            const int Tiers=2+int(Rand()*4.);
+            const size_t StartLights=Fire.Faces.size();
+            const int Tiers=Lost?2:2+int(Rand()*4.);
             for(int K=0;K<Tiers;K++){
                 const int Surface=(K+I)%2?Shale:Basalt;
                 Block(X,Y,H+1.76,D,D,3.52,Surface);
@@ -174,12 +204,12 @@ struct Vault
                 }
                 for(int Window=-2;Window<=2;Window++){
                     double B=D*Window*.155;
-                    if(Rand()>.14){
+                    if(!Lost && Rand()>.25){
                         Fire.Brick({X-D*.5-.03,Y+B,Floor+H+1.62},{.061,D*.066,1.31},Light);
                         Fire.Brick({X+B,Y+(Y>0?-1:1)*(D*.5+.03),Floor+H+1.59},{D*.051,.0601,1.21},Silk);
                     }
                 }
-                if(K%2==0)Fire.Brick({X-D*.5-.07,Y,Floor+H+3.21},{.16,D*.84,.09},Silk);
+                if(!Lost && K%2==0)Fire.Brick({X-D*.5-.07,Y,Floor+H+3.21},{.16,D*.84,.09},Silk);
                 H+=3.43;
                 D*=.891;
             }
@@ -187,7 +217,12 @@ struct Vault
             Block(X,Y,H+.42,D+.6,D+.6,.29,Bronze);
             double Needle=2.+Rand()*6.;
             const int Kind=(Row*13+I+6)%4;
-            if(Kind==0){
+            if(Lost){
+                for(int K=0;K<12;K++){
+                    double W=Rand()*4.;
+                    Block(X+Rand()*D-D*.5,Y+Rand()*D-D*.5,H+W*.5,.77,1.2,W,Granite);
+                }
+            }else if(Kind==0){
                 M.Rod({X,Y,Floor+H+.43},{X,Y,Floor+H+Needle*.59},D*.59,.66,Patina,8);
                 Bar(M,{X,Y,H},{X,Y,H+Needle},.17,Bronze);
             }else if(Kind==1){
@@ -217,14 +252,21 @@ struct Vault
                 M.Rod({X,Y-W,Floor+H+.6+Rise},{X,Y+W,Floor+H+.6+Rise},.21,.21,Bronze,7);
                 Needle=.68+Rise;
             }
-            Fire.Rod({X,Y,Floor+H+Needle},{X,Y,Floor+H+Needle+1.17},.29,.19,Silk,6);
+            if(!Lost)Fire.Rod({X,Y,Floor+H+Needle},{X,Y,Floor+H+Needle+1.17},.29,.19,Silk,6);
+            auto List=[&](Mesh& Part,size_t Begin){
+                auto Lean=[&](V& Pt){Pt.Y+=Tilt*(Pt.Z-Floor+9.);};
+                for(size_t F=Begin;F<Part.Faces.size();++F){
+                    Face& T=Part.Faces[F];Lean(T.A);Lean(T.B);Lean(T.C);
+                }
+            };
+            if(Tilt!=0.){List(M,First);List(Fire,StartLights);}
         }
         // Aqueducts span the void. Each arch is assembled as radial stones.
         for(int L=0;L<3;L++){
             const double X=60.+L*38.,Z=-10.+L*4.5;
             for(int J=-4;J<=4;J++){
                 double Y=J*20.;
-                if(J==0 && L==1)continue;
+                if(J==0 && L<=1)continue;
                 Block(X,Y,Z-26.,4.43,3.6,52.,Basalt);
                 for(int K=0;K<4;K++)Block(X,Y,Z-4.-K*8.,5.16,4.44,.66,K%2?Patina:Shale);
                 Block(X,Y,Z+.55,5.,20.1,1.29,Shale);

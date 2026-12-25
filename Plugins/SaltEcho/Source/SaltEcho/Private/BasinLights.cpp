@@ -1,5 +1,6 @@
 #include "SaltEchoHarbor.h"
 #include "BasinMesh.h"
+#include "Components/BoxComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -29,11 +30,39 @@ void ASaltEchoHarbor::BuildBasin()
     };
     auto* Stone=Add(City.Stone);
     Lamp(Stone,SaltScene::Light,FLinearColor(.19,.77,.92),1.2f);
+    auto* Lane=Add(City.Street);
+    if(auto* Wall=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/Quarter/M_Quay.M_Quay")))
+        Lane->SetMaterial(SaltScene::Shale,Wall);
+    if(auto* Wood=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/Quarter/M_Boards.M_Boards")))
+        Lane->SetMaterial(SaltScene::Rope,Wood);
+    Lamp(Lane,SaltScene::Light,FLinearColor(.138,.815,.963),2.1f);
+    StairGrille=Add(City.Entry);
+    WaterGate=Add(City.Door);
+    auto Stop=[&](double X,double Z,FVector Extent){
+        auto* Box=NewObject<UBoxComponent>(this);
+        Box->SetupAttachment(RootComponent);
+        Box->InitBoxExtent(Extent);
+        Box->SetRelativeLocation(FVector(X,3.65,SaltBasin::Floor+Z)*100.);
+        Box->SetCollisionProfileName(TEXT("BlockAll"));
+        Box->SetGenerateOverlapEvents(false);
+        Box->SetCanEverAffectNavigation(false);
+        Box->RegisterComponent();
+        return Box;
+    };
+    StairStop=Stop(33.59,.54,FVector(39.,157.,54.));
+    SealStop=Stop(86.58,-7.89,FVector(28.,140.,147.));
     TidePane=Add(City.Tide);
     TidePane->SetCastShadow(false);
-    Lamp(TidePane,SaltScene::Foam,FLinearColor(.068,.37,.45),.89f);
+    Lamp(TidePane,SaltScene::Foam,FLinearColor(.068,.37,.45),.39f)->SetScalarParameterValue(TEXT("Reveal"),.48f);
+    if(auto* Wet=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/M_Weathered.M_Weathered"))){
+        auto* Skin=UMaterialInstanceDynamic::Create(Wet,this);
+        Skin->SetVectorParameterValue(TEXT("Color"),FLinearColor(.039f,.136f,.157f));
+        Skin->SetScalarParameterValue(TEXT("Surface"),3.f);
+        Skin->SetScalarParameterValue(TEXT("Metal"),.27f);
+        TidePane->SetMaterial(SaltScene::Ink,Skin);
+    }
     Lamp(TidePane,SaltScene::Silk,FLinearColor(.047,.44,.55),1.15f);
-    Lamp(TidePane,SaltScene::Lake,FLinearColor(.012,.089,.103),.34f);
+    Lamp(TidePane,SaltScene::Lake,FLinearColor(.009,.071,.086),.29f)->SetScalarParameterValue(TEXT("Reveal"),.39f);
     Meter=Add(City.Float);
     Lamp(Meter,SaltScene::Light,FLinearColor(.14,.85,1.),2.1f);
     Wheel=Add(City.Dial);
@@ -63,6 +92,15 @@ void ASaltEchoHarbor::BuildBasin()
     Pool(5.,-1.,2.8,FLinearColor(.53,.64,1.),8.);
     Pool(31.2,1.6,2.84,FLinearColor(1.f,.69f,.39f),5.8);
     Pool(30.,-3.,3.65,FLinearColor(.23f,.76f,1.f),9.2);
+    Pool(40.,5.,.5,FLinearColor(.27,.84,1.),16.);
+    Pool(51.,2.,-4.,FLinearColor(.95,.51,.23),13.);
+    Pool(59.,5.,-3.5,FLinearColor(.22,.64,1.),16.);
+    Pool(68.,1.,-6.2,FLinearColor(1.,.48,.21),8.8);
+    Pool(73.,5.,-7.,FLinearColor(.23,.79,.91),8.);
+    Pool(80.,2.,-5.9,FLinearColor(1.,.58,.29),10.);
+    Pool(83.,6.,-6.,FLinearColor(.21,.68,1.),8.);
+    Pool(92.,1.,-1.5,FLinearColor(.28,.83,1.),15.);
+    Pool(51.,7.,3.,FLinearColor(.39,.69,.83),15.);
     Torch=NewObject<USpotLightComponent>(this);
     Torch->SetupAttachment(RootComponent);
     Torch->SetLightColor(FLinearColor(1.f,.873f,.65f));
@@ -116,7 +154,17 @@ void ASaltEchoHarbor::Lighting(const FVector& Eye,const FRotator& Direction,floa
     Pools[4]->SetIntensity(1320.f);
     Pools[5]->SetIntensity(1620.f);
     Pools[6]->SetIntensity(1350.f+float(Basin.Lights(0))*3020.f);
-    TidePane->SetRelativeLocation(FVector(0,0,600.*Basin.Level));
+    const float Rise=float(SaltHarbor::Ease((Basin.Age-6.9)/1.2));
+    StairGrille->SetRelativeLocation(FVector(0.,0.,-124.*Rise));
+    StairStop->SetCollisionEnabled(Basin.StairOpen()?ECollisionEnabled::NoCollision:ECollisionEnabled::QueryOnly);
+    const float Lift=float(SaltHarbor::Ease(Basin.Gate));
+    WaterGate->SetRelativeLocation(FVector(0.,0.,Lift*312.));
+    SealStop->SetCollisionEnabled(Basin.Gate>=.98?ECollisionEnabled::NoCollision:ECollisionEnabled::QueryOnly);
+    static const float Lux[]={10400,8400,11400,3080,2730,4600,2800,13800,16100};
+    for(int I=0;I<9;++I) Pools[I+7]->SetIntensity(Lux[I]*(I==7?Lift:Rise));
+    const double Clock=FMath::Max(0.,Basin.Age);
+    TidePane->SetRelativeLocation(FVector(5.1*std::sin(Clock*.91),3.6*std::cos(Clock*.72),
+        600.*Basin.Level+.9*std::sin(Clock*1.73)));
     Meter->SetRelativeLocation(FVector(0,64.*Basin.Level,0));
     const FRotator Rot(0.,0.,Basin.Level*15.+SaltHarbor::Ease(Basin.Age/8.)*120.);
     const FVector Axis(10300.,0.,(SaltBasin::Floor+8.)*100.);

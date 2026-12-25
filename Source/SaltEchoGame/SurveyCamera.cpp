@@ -33,13 +33,18 @@ void ASurveyor::Tick(float DeltaSeconds)
         const bool Lift=Site->State().Answer>=SaltHarbor::CreditsEnd &&
             SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Inner)<6.5 && ChartView.Blend<=0.;
         const bool Preview=SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Start)<6. && !Site->State().Sailing();
-        const bool Hot=VaultKey && !VaultHeld;
+        const bool Hot=StreamVault || (VaultKey && !VaultHeld);
         if(Site->Basin.Inside){
             if(Hot)SwitchDepth(false);
-            else Site->Basin.Step(Dt,Here.X,Here.Y,Pressed,Held);
+            else {
+                Site->Basin.Observe(FacingRunes,Dt);
+                Site->Basin.Step(Dt,Here.X,Here.Y,Pressed && Haul<0,Held);
+                CanalStep(Dt,Pressed);
+                Site->StreamRing=false;
+            }
             Pressed=false;
         }else if((Hot && Preview && Site->State().Answer<0.) || (Lift && Pressed)){
-            SwitchDepth(true);
+            SwitchDepth(true,!Lift);
             Pressed=false;
         }
         VaultHeld=VaultKey;
@@ -78,7 +83,9 @@ void ASurveyor::Tick(float DeltaSeconds)
     GetCharacterMovement()->MaxWalkSpeed=(Cloud ? bool(Keys&16) : PC->IsInputKeyDown(EKeys::LeftShift))?520.f:310.f;
     auto* Walk=GetCharacterMovement();
     Walk->MaxWalkSpeed=FMath::Lerp(Walk->MaxWalkSpeed,105.f,StepSide);
-    if(!Bow.Mounted() && Dt>0){
+    if(Deep && GetActorLocation().X>3300.)
+        Walk->MaxWalkSpeed=GetActorLocation().Z<(SaltBasin::Floor-9.1)*100.?164.f:293.f;
+    if(!Bow.Mounted() && Haul<0.f && Dt>0){
         AddMovementInput(FRotator(0,Yaw,0).Vector(),Forward);
         AddMovementInput(FRotator(0,Yaw+90,0).Vector(),Right);
     }
@@ -92,7 +99,7 @@ void ASurveyor::Tick(float DeltaSeconds)
     const float Weight=Approach?float(FMath::Min(1.,Travel/(.001+Dt*2.4))):WalkWeight;
     if(Weight>.01f && Dt>0 && Travel<2.)
         Stride=float(std::fmod(Stride+Travel*2.*SaltKit::Pi/SaltKit::Cycle(Weight,Run),2.*SaltKit::Pi));
-    const double U=Bow.T;
+    const double U=Haul>=0.f?double(Haul):Bow.T;
     const double Lift=SaltHarbor::Ease(U/.114)*SaltHarbor::Ease((1.-U)/.14);
     const auto Sway=SaltKit::Sway(Stride,Weight,Run);
     const double Load=Lift*SaltHarbor::Ease((U-.40)/.38);
@@ -121,7 +128,7 @@ void ASurveyor::Tick(float DeltaSeconds)
 void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
 {
     const FRotator Flat(0,Yaw,0);
-    FacingPlates=false;
+    FacingPlates=FacingRunes=false;
     if(Bow.Glass){
         SetNearVisibility(0.f);
         const auto P=SaltSurvey::Eye;
@@ -157,7 +164,21 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
         const float Narrow=StepSide*float(SaltHarbor::Ease((180.-DistanceXY)/105.));
         Site->Lighting(OutResult.Location,OutResult.Rotation,Deep?Narrow:StepSide);
     }
-    if(Deep) return;
+    if(Deep){
+        const auto Eye=OutResult.Location*.01;
+        if(StepSide>.8f && BodyAlpha<.08f && Eye.X>5. && Eye.X<15.){
+            // The lamp is coaxial with the lens. A complete tally must be
+            // inside its cone, not merely in the corridor trigger.
+            for(int J=0;J<9;++J)for(int Side:{-1,1}){
+                auto Lit=[&](double Z){
+                    auto D=OutResult.Rotation.UnrotateVector(FVector(6.47+J*.89,Side*.59,SaltBasin::Floor+Z)-Eye);
+                    return D.X>.18 && D.X<2.2 && FMath::Abs(D.Y)<D.X*.65 && FMath::Abs(D.Z)<D.X*.48;
+                };
+                if(Lit(1.04) && Lit(1.4)) FacingRunes=true;
+            }
+        }
+        return;
+    }
     // Ask for the centre and the empty recess in the rendered frustum.
     // Walking through or just turning towards the first piece is insufficient.
     if(StepSide>.75f && BodyAlpha<.04f && FMath::Abs(GetActorLocation().X-7441.)<90.){

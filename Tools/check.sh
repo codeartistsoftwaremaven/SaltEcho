@@ -37,3 +37,5 @@ mkdir -p "$out"
 "$cxx" "${flags[@]}" Tests/Basin.cpp "$P/Private/HarborScene.cpp" -o "$out/basin"
 "$out/basin"
 python3 Tests/Package.py
+python3 -B Stream/test_actions.py
+python3 -B Stream/test_vertical_look.py

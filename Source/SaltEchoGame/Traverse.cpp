@@ -8,7 +8,7 @@ void ASurveyor::LeaveStation()
     Bow=SaltSurvey::Station{};
     StepSide=0;
     LastFoot=FVector::ZeroVector;
-    SurveyPress=false;
+    SurveyPress=false;Haul=-1.f;FacingRunes=false;
     PanelTime=0.f;
     FacingPlates=ReadPlates=false;
     SetNearVisibility(1.f);
@@ -77,15 +77,42 @@ FString ASurveyor::FieldCaption() const
     if(Site.IsValid() && Site->Basin.Inside){
         const auto& Basin=Site->Basin;
         if(Here.X<4.3) return TEXT("昆仑山腹　 /　 盐面以下 145 米");
-        if(Here.X<14.6) return TEXT("石刻上的三道水纹，最上面一道结了盐。");
+        if(Here.X<14.6){
+            if(Basin.Inscribed && FacingRunes) return TEXT("石刻上的三道水纹，最上面一道结了盐。");
+            return FacingRunes?TEXT(""):TEXT("侧过身，转动手电查看岩壁");
+        }
         if(Here.X<23.) return TEXT("");
         if(Basin.Online()){
-            if(Basin.Age<9.) return TEXT("");
-            if(Basin.Age<15.) return TEXT("整座城，还在等最后一班渡船。");
+            if(Basin.Age<8.1) return TEXT("");
+            if(Here.X<34.){
+                if(Basin.Age<13.)return TEXT("整座城，还在等最后一班渡船。");
+                return TEXT("闸台右侧的石梯通向下层水道");
+            }
+            if(Haul>=0.f)return TEXT("");
+            if(Here.X<40.)return TEXT("沉没的街区　 /　 东岸旧渠");
+            if(Here.X>=52.5 && Here.X<=56.4)return Here.X<54.45?
+                TEXT("E　抓住铜箍，翻上断渠"):TEXT("E　沿断渠退回石梯");
+            if(Here.X>66. && Here.X<72.)return TEXT("门槛上刻着一排身高记号。最后一笔只到腰间。");
+            if(Basin.Unsealed){
+                if(Basin.Gate<1.)return TEXT("第五泊位　 /　 水门开启");
+                return Here.X>88.?TEXT("第五艘船的预计返航时间，是明天。"):TEXT("沿石阶进入第五泊位");
+            }
+            if(Basin.AtSeal(Here.X,Here.Y)){
+                if(Basin.Page==2)return TEXT("E　将第五枚船牌嵌入闸锁");
+                if(Basin.HoldNote>0. && !Basin.Page)return TEXT("锁眼是船牌的形状。左侧还有一册铜简。");
+            }
+            if(Basin.AtDesk(Here.X,Here.Y) || (Basin.Page && Basin.HoldNote>0.)){
+                if(!Basin.Page)return TEXT("E　展开船舶登记所的返航簿");
+                if(Basin.Page==1)return TEXT("一至四号船　 /　 已返航，距今六千余年　　 E　翻到末页");
+                if(Basin.HoldNote>2.)return TEXT("第五艘船　 /　 预计返航时间：明天");
+                return TEXT("带上第五枚船牌，到门前右侧的闸锁");
+            }
+            if(Here.X>75.)return TEXT("船舶登记所　 /　 左侧案台上有字迹");
             return TEXT("");
         }
         if(Here.X<29. || FMath::Abs(Here.Y)>=4.2) return TEXT("崖边的青铜闸台还连着下方的水道。");
         if(Basin.Held>0.) return TEXT("保持 F　·　齿轮正在咬合");
+        if(Basin.Detent==SaltBasin::Target && !Basin.Ready()) return TEXT("浮标还在移动，等水面平稳");
         if(Basin.Feedback>0.) return TEXT("水压不对。再看看裂缝里的水纹。");
         return FString::Printf(TEXT("水位　%d / 4　　 E　调整　　 按住 F　合闸"),Basin.Detent+1);
     }
@@ -117,7 +144,7 @@ FString ASurveyor::FieldCaption() const
     return Site.IsValid()?Site->Caption():FString();
 }
 
-void ASurveyor::SwitchDepth(bool Enter)
+void ASurveyor::SwitchDepth(bool Enter,bool Preview)
 {
     if(!Site.IsValid()) return;
     auto& Basin=Site->Basin;
@@ -131,7 +158,8 @@ void ASurveyor::SwitchDepth(bool Enter)
     }else{
         Yaw=float(ReturnLook.Yaw);Pitch=float(ReturnLook.Pitch);
     }
-    Basin.Inside=Enter;
+    SaltBasin::Transfer(Basin,Site->StoryBasin,Enter,Preview);
+    Haul=-1.f;FacingRunes=false;
     Site->StreamRing=false;
     Basin.Held=0.;
     StepSide=0;
@@ -144,4 +172,45 @@ void ASurveyor::SwitchDepth(bool Enter)
     SetActorLocationAndRotation(Enter?FVector(0,0,(SaltBasin::Floor+.98)*100.):ReturnTo,
         FRotator(0,Yaw,0),false,nullptr,ETeleportType::TeleportPhysics);
     Move->SetMovementMode(MOVE_Falling);
+}
+
+// A single broken reach of the aqueduct, with a grip, a vertical pull and
+// a roll onto dry stone. Both directions use the same swept path.
+void ASurveyor::CanalStep(float Dt,bool Use)
+{
+    auto* Move=GetCharacterMovement();
+    if(Haul<0.f){
+        const FVector P=GetActorLocation()*.01;
+        if(!Use || !Site->Basin.StairOpen() || !Move->IsMovingOnGround() ||
+           P.X<52.5 || P.X>56.4 || FMath::Abs(P.Y-3.65)>1.51) return;
+        ClimbingUp=P.X<54.45;
+        GrabFrom=GetActorLocation();
+        Move->StopMovementImmediately();
+        ConsumeMovementInputVector();
+        Move->DisableMovement();
+        SetActorRotation(FRotator(0.,0.,0.));
+        Haul=ClimbingUp?0.f:1.f;
+    }
+    double Left=Dt;
+    while(Left>0.){
+        const double Slice=FMath::Min(1./90.,Left);
+        Left-=Slice;
+        Haul=FMath::Clamp(Haul+float(Slice*(ClimbingUp?1.:-1.)/1.7),0.f,1.f);
+        const double T=Haul;
+        const double Low=ClimbingUp?GrabFrom.X:5350.;
+        const double High=ClimbingUp?5560.:GrabFrom.X;
+        const double X=FMath::Lerp(Low,5397.,SaltHarbor::Ease(T/.27))+
+            (High-5397.)*SaltHarbor::Ease((T-.65)/.35);
+        const double Z=100.*(SaltBasin::Floor-10.92+.948+
+            1.66*SaltHarbor::Ease((T-.16)/.49)+.08*FMath::Sin(PI*float(T)));
+        FHitResult Hit;
+        SetActorLocation(FVector(X,GrabFrom.Y,Z),true,&Hit);
+        if(Hit.bBlockingHit || T==0. || T==1.){
+            if(Hit.bBlockingHit)UE_LOG(LogTemp,Warning,TEXT("Canal sweep stopped at %.2f"),T);
+            Move->SetMovementMode(MOVE_Falling);
+            Haul=-1.f;
+            LastFoot=FVector::ZeroVector;
+            break;
+        }
+    }
 }

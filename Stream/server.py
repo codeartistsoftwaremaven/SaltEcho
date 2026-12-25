@@ -2,6 +2,7 @@
 import json, os, re, struct, time
 from pathlib import Path
 from vertical_look import VerticalLook
+from actions import Actions
 from tornado import ioloop, web, websocket, process, iostream
 
 base=Path(__file__).resolve().parent
@@ -54,14 +55,19 @@ class Page(web.RequestHandler):
         elif name in {'proof/'+s+'-'+v+'.jpg' for s in ('shore','pass','hall') for v in ('old','new')}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'040'/name.split('/')[1]).read_bytes())
-        elif name in ('route','city'):
+        elif name in ('route','city','quarter'):
             self.set_header('Content-Type','text/html; charset=utf-8')
             page=(base/'route.html').read_text(encoding='utf-8')
             info=('失落之城','盐面以下一百四十五米','050/opening','走出裂缝','0.5.0') if name=='city' else (
                 '船头测绘','从搁浅船到隐秘航道','041/bow','船头远望','0.4.1')
+            if name=='quarter':
+                info=('沉没的街区','从石梯到第五泊位','060/steps','沿水道下降','0.6.0')
             for key,value in zip(('name','title','first','alt','version'),info):
                 page=page.replace('@'+key+'@',value)
             self.write(page)
+        elif name in {'proof/060/'+key+'.jpg' for key in 'lettering basin steps pull house ledger seal tomorrow'.split()}:
+            self.set_header('Content-Type','image/jpeg')
+            self.write((base.parent/'Docs'/'Proof'/'060'/name.split('/')[-1]).read_bytes())
         elif name in {'proof/050/'+key+'.jpg' for key in 'corner fixlow plates1 runes opening gate wave city'.split()}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'050'/name.split('/')[-1]).read_bytes())
@@ -80,7 +86,9 @@ class Page(web.RequestHandler):
         else: raise web.HTTPError(404)
 
 player=None
-initial_input=list(map(int,(root/'input').read_text().split()))
+fields=(root/'input').read_text().split()
+actions=Actions(fields)
+initial_input=list(map(int,fields[:7]))
 seq,keys,x,y,bell,reset=initial_input[:6]
 seen=initial_input[6] if len(initial_input)>6 else 0
 # An idle stream writes sequence 0. Resume from UE's last acknowledgement.
@@ -92,11 +100,12 @@ look=VerticalLook()
 keys=0
 def input_frame(active):
     global seq
+    if not active:actions.sample(0,0,0,False)
     tmp=root/'input.tmp'
     if active:
         seq=seq%2000000000+1
         look.record(seq,y)
-    tmp.write_text('%d %d %d %d %d %d %d\n'%(seq if active else 0,keys if active else 0,x,y,bell,reset,seen))
+    tmp.write_text('%d %d %d %d %d %d %d %s\n'%(seq if active else 0,keys if active else 0,x,y,bell,reset,seen,actions.suffix()))
     os.replace(str(tmp),str(root/'input'))
 input_frame(False)
 
@@ -138,6 +147,7 @@ class Game(websocket.WebSocketHandler):
         self.active=bool(a[0])
         keys=a[1]&255 if self.active else 0
         if self.active:
+            actions.sample(keys,a[4],a[5])
             if a[5]:seen=0
             x+=a[2]
             bell+=int(bool(a[4])); reset+=int(bool(a[5]))

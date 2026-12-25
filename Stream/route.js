@@ -1,5 +1,15 @@
 const deep=location.pathname==='/city';
-const sites=deep?[
+const quarter=location.pathname==='/quarter';
+const sites=quarter?[
+['lettering','手电下的石刻','侧身时转向岩壁，稍稍压低光束，等视野里出现完整的水纹。直行穿过裂缝也可以。'],
+['basin','停在黑暗里的城区','调整水位，按住 F 合闸。近岸的灯依次亮起，倾斜的楼群却没有回应。'],
+['steps','退水石梯','等最后一圈灯亮，闸台右侧的铜栏会沉入地下。沿石梯向水面走。'],
+['pull','翻越断渠','走到白色的盐痕前按 E，测绘员会抓住铜箍翻上引水渠。站到另一侧也能沿原路退回。'],
+['house','水中的家','水已经没过门槛。桌子上的陶器散落着，门框上还留着身高的刻痕。'],
+['ledger','返航簿','来到登记所左侧的案台。按 E 阅读前四枚船牌，再按一次翻到末页。'],
+['seal','铜闸锁','到门右侧寻找船徽。读完末页，按 E 把船牌放进锁眼。'],
+['tomorrow','第五泊位','穿过水门走到泊位尽头。抬起头，从这里看清那枚最初在盐湖见过的船徽。']
+]:deep?[
 ['corner','断板外沿','从踏木边靠近铜边，按 E。测绘员会先错开踏木，再抓住船沿。'],
 ['fixlow','校准测绘镜','按住 Q，把船徽移入十字线。即使上船前一直低头，也可以继续向下微调。'],
 ['plates1','铜片上的盐痕','在旧闸裂缝转向左墙。光线打在铜面上，最右边那一格却没有反光。'],
@@ -19,7 +29,7 @@ const sites=deep?[
 ['reveal','船坞深处','第二口钟就在前方。走近，拉一次钟绳，然后等一等。']
 ];
 const el=id=>document.getElementById(id);
-const imagePath=name=>'/proof/'+(deep?'050/':'041/')+name+'.jpg';
+const imagePath=name=>'/proof/'+(quarter?'060/':deep?'050/':'041/')+name+'.jpg';
 const nav=document.querySelector('nav');
 const items=sites.map(([name,label])=>{
     const a=document.createElement('a'),img=new Image();

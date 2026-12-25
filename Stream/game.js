@@ -73,7 +73,15 @@ function cue(f,text){
         socket.send('shown '+f[15]+' '+f[17]);
     if(playing || !same)last=f;
     caption.textContent=text;
-    $('help').textContent=f[27]?'E 调水位　·　按住 F 合闸　·　V 返回　·　Esc 暂停':f[19]===12?'移动鼠标校准　·　松开 Q 收镜':
+    const reading=f[27] && f[35]>0 && !f[39] && f[5]>=78 && f[5]<83.7 && f[6]<4.6;
+    $('book').hidden=!reading;
+    if(reading){
+        $('lastSlip').classList.toggle('veil',f[35]===1);
+        $('eta').textContent=f[35]===1?'封存':'明天';
+    }
+    $('help').textContent=f[27]?(f[29]>=8.1?
+        'E 攀爬 / 查阅 / 开闸　·　V 返回地表　·　Esc 暂停':
+        'E 调水位　·　按住 F 合闸　·　V 返回　·　Esc 暂停'):f[19]===12?'移动鼠标校准　·　松开 Q 收镜':
         f[20]===2?'按住 Q 测绘　·　E 下船':
         f[23]>.05?'沿裂缝移动　·　可原路返回':
         f[12]>=0?

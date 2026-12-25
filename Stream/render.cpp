@@ -149,6 +149,9 @@ void cavern(){
         }
     };
     add(city.Stone,{});
+    add(city.Street,{});
+    add(city.Entry,{0.,0.,-1.24*Ease((basin.Age-6.9)/1.2)});
+    add(city.Door,{0.,0.,3.12*Ease(basin.Gate)});
     add(city.Tide,{0.,0.,6.*basin.Level});
     add(city.Float,{0.,.64*basin.Level,0.});
     add(city.Dial,{},.42);
@@ -301,6 +304,8 @@ int main(int argc,char**){
         }
         basin=SaltBasin::Control{};
         input>>unused>>unused>>basin.Inside>>basin.Level>>basin.Age;
+        for(int i=30;i<36;i++) input>>unused;
+        input>>basin.Gate;
         F=W*.5/tan(field*Pi/360.);
         render(angle,elev);sendFrame(argc>1);
     }

@@ -173,7 +173,7 @@ void ASaltEchoHarbor::StreamReset()
 {
     for (auto& Voice:Voices) if (Voice.IsValid()) Voice->Stop();
     Story=SaltHarbor::Sequence{};
-    Basin=SaltBasin::Control{};
+    Basin=StoryBasin=SaltBasin::Control{};
     Sighted=false;
     Age=0;
     StreamRing=InReach=MapDrawn=false;

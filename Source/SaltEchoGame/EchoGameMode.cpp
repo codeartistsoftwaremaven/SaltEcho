@@ -37,7 +37,7 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     auto* Bounce=NewObject<UDirectionalLightComponent>(Harbor);
     Bounce->SetMobility(EComponentMobility::Movable);
     Bounce->SetWorldRotation(FRotator(-46.,17.,0.));
-    Bounce->SetIntensity(2.09f);
+    Bounce->SetIntensity(1.95f);
     Bounce->SetLightColor(FLinearColor(.57f,.74f,1.f));
     Bounce->SetCastShadows(false);
     Bounce->RegisterComponent();

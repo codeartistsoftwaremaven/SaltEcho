@@ -153,12 +153,22 @@ async def check():
         # Position the boom directly under the clapper before ringing the
         # inner bell. A straight vertical lift would pass through the bronze.
         deadline=time.monotonic()+4
-        while f[5]>90.72 and time.monotonic()<deadline:
+        while f[5]>90.82 and time.monotonic()<deadline:
             move(2)
             f=await read()
         for _ in range(6):
             move()
             f=await read()
+        # A delayed stop can leave the camera below the bell but the
+        # player's capsule just outside its 3.8 m interaction radius.
+        for _ in range(5):
+            if f[5]>=90.46: break
+            move(1)
+            f=await read()
+            for _ in range(6):
+                move()
+                f=await read()
+        assert (f[5]-94)**2+(f[6]-31)**2<=3.8**2,('cannot reach bell',f)
         back=round((180-f[3])/.155)
         move(x=back)
         for _ in range(5):
@@ -239,6 +249,20 @@ async def check():
         move(1)
         for _ in range(5):move(1);f=await read()
         assert not f[18] and f[4]>-18,('walk exit',f)
+        if len(f)>=32:
+            deadline=time.monotonic()+12
+            while f[12]<20.85 and time.monotonic()<deadline:
+                move();f=await read()
+            assert '升降台' in cue and f[27]==0,(cue,f)
+            old=f[5:7]
+            move(e=1)
+            for _ in range(10):move();f=await read()
+            assert f[27]==1 and f[7]<-143.,('lift',f)
+            move(128)
+            for _ in range(6):move(128);f=await read()
+            for _ in range(6):move();f=await read()
+            assert not f[27] and max(abs(a-b) for a,b in zip(old,f[5:7]))<.2
+            print('PASS: post-credits lift to the cistern and return to bell')
         move(r=1)
         for _ in range(6):move();f=await read()
         assert abs(f[5]+25)<.2 and abs(f[6]-13)<.2 and f[11]==f[12]==-1

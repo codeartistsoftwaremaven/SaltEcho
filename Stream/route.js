@@ -1,4 +1,14 @@
-const sites=[
+const deep=location.pathname==='/city';
+const sites=deep?[
+['corner','断板外沿','从踏木边靠近铜边，按 E。测绘员会先错开踏木，再抓住船沿。'],
+['fixlow','校准测绘镜','按住 Q，把船徽移入十字线。即使上船前一直低头，也可以继续向下微调。'],
+['plates1','铜片上的盐痕','在旧闸裂缝转向左墙。光线打在铜面上，最右边那一格却没有反光。'],
+['runes','山腹石刻','开场按 V 进入山腹，也可以等第一章字幕结束，在内钟旁按 E 下行。侧身时转向左壁，数一数水纹。'],
+['opening','走出裂缝','沿着青色微光往前走。越过最后一道岩壁，镜头会缓缓拉远，你可以随时转头。'],
+['gate','崖边的青铜闸','走到闸台前。按 E 逐档调水位，等浮标停稳后，按住 F 尝试合闸。'],
+['wave','近岸亮起','最靠近崖边的窗先亮了。沿着水面往深处看，灯火正一排排向前传。'],
+['city','失落之城','水面尽头的巨环上，出现了和水位标一样的船徽。按 V 可以回到下行前的位置。']
+]:[
 ['flat','退水后的盐湖','从雪山下的巨门往右看。那几根露出盐壳的木头，曾是货船的肋骨。'],
 ['boards','三道白痕','绕到靠近铜钟的一侧，走近带有三道白痕的断板。按 E 抓住船沿。'],
 ['mantle','翻上断板','测绘员会沿踏木攀上高出湖床 2.2 米的船头。途中可以转动视角。'],
@@ -9,7 +19,7 @@ const sites=[
 ['reveal','船坞深处','第二口钟就在前方。走近，拉一次钟绳，然后等一等。']
 ];
 const el=id=>document.getElementById(id);
-const imagePath=name=>'/proof/041/'+name+'.jpg';
+const imagePath=name=>'/proof/'+(deep?'050/':'041/')+name+'.jpg';
 const nav=document.querySelector('nav');
 const items=sites.map(([name,label])=>{
     const a=document.createElement('a'),img=new Image();

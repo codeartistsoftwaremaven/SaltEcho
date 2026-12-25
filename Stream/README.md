@@ -16,7 +16,7 @@ SALT_ECHO_VIEWPORT=1 SALT_ECHO_PORT=17960 python3 -u Stream/server.py
 
 使用打包后的 Development 程序时，将项目中的 `Stream`、`Docs/Proof/030`、`Docs/Proof/031` 和 `Docs/Proof/040` 按相对路径复制到 `Linux/SaltEchoGame`。以这个目录作为项目根目录，使用相同的命令。GPU 模式无需编译或启动软件渲染器。UE 以 1280 × 720 离屏绘制，帧率上限 30，实际帧率取决于主机和连接。硬件负责场景绘制，画面仍以 JPEG 传输。
 
-使用 SSH 转发 `127.0.0.1:17960` 后访问 [GPU 试玩入口](http://127.0.0.1:17960/)。[状态页](http://127.0.0.1:17960/health) 应显示 `viewport` 为 `UE5`，`ue` 和 `renderer` 均为 true。安装 Pillow 后可运行 `python3 -B Stream/check_viewport.py` 检查画面新鲜度、尺寸、像素和 19 个状态字段。下文的路线测试在此模式下需设置 `SALT_ECHO_PORT=17960`。
+使用 SSH 转发 `127.0.0.1:17960` 后访问 [GPU 试玩入口](http://127.0.0.1:17960/)。[状态页](http://127.0.0.1:17960/health) 应显示 `viewport` 为 `UE5`，`ue` 和 `renderer` 均为 true。安装 Pillow 后可运行 `python3 -B Stream/check_viewport.py` 检查画面新鲜度、尺寸、像素和状态字段（本版共 32 项）。下文的路线测试在此模式下需设置 `SALT_ECHO_PORT=17960`。
 
 ## 软件预览模式
 
@@ -79,3 +79,18 @@ SALT_ECHO_PORT=17954 python3 -B Stream/check_lookout.py
 ```
 
 按住 Q 时使用输入掩码的第 7 位（64）。串流帧保留前 19 项，随后是水平视野、攀爬阶段、是否记录船徽、校准进度、侧身程度和翻越进度。阶段 0 至 3 分别对应平地、登船、观察位、下船。GPU 版的测绘镜刻度由游戏绘制，CPU 预览提供简化十字线。以 UE 原生视口判断光照、姿态和船徽发光效果。
+
+## 失落之城预览
+
+保留 [050 实机图](../Docs/Proof/050) 目录后，浏览器菜单中的「山腹实景」会打开 `/city#opening`。查看图集不占用游戏连接。V 使用按键掩码 128。在出生点附近按 V 直达，或等第一章片尾结束后在内钟旁按 E。山腹内用 E 调水位，按住 F 合闸，按 V 返回地表。
+
+第 26 至 32 项依次为角色可见度、已读铜片、是否在山腹、实际水位档位（从零起算）、合闸后的时间（未合闸为负）、镜头拉远程度、持续合闸时间。CPU 预览可查看地形与灯区状态，仅近似表现光照和近距隐藏。灯光、机械旋转和角色渐隐以 UE5 原生画面为准。
+
+以下测试会控制角色并重置进度，请在独立的空闲串流实例上依次执行。根据启动端口修改环境变量。
+
+```sh
+export SALT_ECHO_PORT=17960
+python3 -B Stream/check_faults.py
+python3 -B Stream/check_city.py
+python3 -B Stream/check.py
+```

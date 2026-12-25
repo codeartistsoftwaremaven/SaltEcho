@@ -45,6 +45,7 @@ int32 ASurveyor::PollStream(float& DX,float& DY)
         {
             Site->StreamReset();
             LeaveStation();
+            VaultHeld=false;
             GetCharacterMovement()->StopMovementImmediately();
             SetActorLocationAndRotation(FVector(SaltHarbor::Start.X*100.,SaltHarbor::Start.Y*100.,99),FRotator(0,SaltHarbor::StartYaw,0),false,nullptr,ETeleportType::TeleportPhysics);
             Yaw=float(SaltHarbor::StartYaw); Stride=0;
@@ -104,10 +105,11 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
     const FString Words=FieldCaption();
     if (auto* File=std::fopen(TCHAR_TO_UTF8(*Temp),"wb"))
     {
-        std::fprintf(File,"%.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.3f %.4f %.3f %.4f %.4f %d %d %d %.3f %d %.3f %.1f %d %d %.3f %.3f %.3f\n%s\n",
+        std::fprintf(File,"%.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.3f %.4f %.3f %.4f %.4f %d %d %d %.3f %d %.3f %.1f %d %d %.3f %.3f %.3f %.3f %d %d %.3f %.3f %.3f %.3f\n%s\n",
             C.X,C.Y,C.Z,View.Rotation.Yaw,View.Rotation.Pitch,P.X,P.Y,P.Z,double(GetActorRotation().Yaw),
             double(Stride),double(Weight),S.Voyage,S.Answer,int(S.HasRung),LastPacket,LastReset,double(Pitch),S.ReplyStage(),ChartView.Blend,
-            double(View.FOV),int(Bow.State),int(Bow.Logged),Bow.Fix,double(StepSide),Bow.T,
+            double(View.FOV),int(Bow.State),int(Bow.Logged),Bow.Fix,double(StepSide),Bow.T,double(BodyAlpha),int(ReadPlates),
+            int(Site->Basin.Inside),Site->Basin.Level,Site->Basin.Age,Site->Basin.Reveal,Site->Basin.Held,
             TCHAR_TO_UTF8(*Words));
         if (!std::fclose(File) && !std::rename(TCHAR_TO_UTF8(*Temp),TCHAR_TO_UTF8(*Dest)))
             SaltViewport::Capture(Site->StreamPaused);

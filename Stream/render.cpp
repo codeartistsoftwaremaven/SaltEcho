@@ -2,6 +2,8 @@
 #include "FerryMark.h"
 // The UE process owns camera collision, character movement and the story.
 #include "HarborScene.h"
+#include "BasinMesh.h"
+#include <sstream>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -131,9 +133,35 @@ void surveyor(Mesh& m){
     }
     transform(m,0,yaw*Pi/180.,person-V{0,0,.937});
 }
+// The legacy viewport receives the same level and district clock as UE.
+// Its lighting is approximate, but V never leaves the player in an empty map.
+SaltBasin::Control basin;
+void cavern(){
+    static const SaltBasin::Vault city=[](){
+        SaltBasin::Vault v;v.Build();return v;
+    }();
+    auto add=[](const Mesh& mesh,V delta,double brightness=1.){
+        if(brightness<=0.)return;
+        for(auto f:mesh.Faces){
+            f.A=f.A+delta;f.B=f.B+delta;f.C=f.C+delta;
+            f.Shade*=brightness;
+            live.Faces.push_back(f);
+        }
+    };
+    add(city.Stone,{});
+    add(city.Tide,{0.,0.,6.*basin.Level});
+    add(city.Float,{0.,.64*basin.Level,0.});
+    add(city.Dial,{},.42);
+    for(int i=0;i<SaltBasin::Districts;i++)add(city.Lamps[i],{},basin.Lights(i));
+}
 void memory(){
     live.Faces.clear(); water.Faces.clear();
-    if(Dot(eye-person,eye-person)>1.3)surveyor(live);
+    if(std::hypot(eye.X-person.X,eye.Y-person.Y)>.90)surveyor(live);
+    if(basin.Inside){
+        tide=glow=0.;
+        cavern();
+        return;
+    }
     tide=Tide(journey);glow=0;
     if(tide>0){
         double p=VoyageProgress(journey);auto b=Sample(p);
@@ -209,6 +237,7 @@ void render(double angle,double elev){
         auto& out=bins[job]; out.clear();
         int j=job%Chunks, size=int(harbor.Faces.size());
         int lo=j*size/Chunks,end=(j+1)*size/Chunks;
+        if(basin.Inside && job<2*Chunks)continue;
         if(job<Chunks) draw(harbor,0,out,lo,end);
         else if(job<2*Chunks) reflectSite(out,lo,end);
         else if(job==2*Chunks) draw(live,size,out,0,int(live.Faces.size()));
@@ -262,13 +291,16 @@ int main(int argc,char**){
     char line[1024];
     double angle,elev;
     while(fgets(line,sizeof(line),stdin)){
-        if(sscanf(line,"%lf%lf%lf%lf%lf%lf%lf%lf%lf%lf%lf%lf%lf",
-            &eye.X,&eye.Y,&eye.Z,&angle,&elev,&person.X,&person.Y,&person.Z,
-            &yaw,&phase,&moving,&journey,&reply)!=13)return 2;
-        double stage,logged,progress,side;
-        field=86.;mantle=0.;
-        if(sscanf(line,"%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%*f%lf%lf%lf%lf%lf%lf",
-                  &field,&stage,&logged,&progress,&side,&mantle)!=6)field=86.;
+        std::istringstream input(line);
+        double unused;
+        if(!(input>>eye.X>>eye.Y>>eye.Z>>angle>>elev>>person.X>>person.Y>>person.Z
+             >>yaw>>phase>>moving>>journey>>reply))return 2;
+        for(int i=13;i<19;i++) input>>unused;
+        if(!(input>>field>>unused>>unused>>unused>>unused>>mantle)){
+            field=86.;mantle=0.;
+        }
+        basin=SaltBasin::Control{};
+        input>>unused>>unused>>basin.Inside>>basin.Level>>basin.Age;
         F=W*.5/tan(field*Pi/360.);
         render(angle,elev);sendFrame(argc>1);
     }

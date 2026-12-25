@@ -90,6 +90,20 @@ V ground(V p,int i,double vis,double z,double hall){
 }
 V radiance(int i,V ray){
     Pixel g=view[i];
+    if(basin.Inside){
+        const V air{8,22,32};
+        if(g.d<=0)return air;
+        const Mat& m=mats[g.face];
+        const double distance=1./g.d;
+        V c;
+        if(m.tone==Lake)c={7,52,61};
+        else if(m.tone==Light||m.tone==Foam||m.tone==Silk)c=m.rgb*1.4;
+        else {
+            double torch=Unit(1.-distance*.095)*Unit(3.*Dot(Normal(ray),front)-2.);
+            c=m.rgb*(.23+.28*m.light+.85*torch)+V{0.,6.,11.};
+        }
+        return mixRGB(c,air,1.-std::exp(-.006*distance));
+    }
     V c;
     double west=Unit(.39*ray.X-.78*ray.Y);
     V air=mixRGB({171,186,204},{255,205,151},west);

@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const view=$('view'),ctx=view.getContext('2d',{alpha:false});
 const statusEl=$('status'),go=$('go'),caption=$('caption'),body=document.body;
-const keys=new Set(),buttons={KeyW:1,KeyS:2,KeyA:4,KeyD:8,ShiftLeft:16,ShiftRight:16,KeyF:32,KeyQ:64};
+const keys=new Set(),buttons={KeyW:1,KeyS:2,KeyA:4,KeyD:8,ShiftLeft:16,ShiftRight:16,KeyF:32,KeyQ:64,KeyV:128};
 let socket,playing=false,resume=false,dx=0,dy=0,last=null;
 let ac,gain,muted=false,bell,reply;
 async function loadBell(name){
@@ -73,7 +73,7 @@ function cue(f,text){
         socket.send('shown '+f[15]+' '+f[17]);
     if(playing || !same)last=f;
     caption.textContent=text;
-    $('help').textContent=f[19]===12?'移动鼠标校准　·　松开 Q 收镜':
+    $('help').textContent=f[27]?'E 调水位　·　按住 F 合闸　·　V 返回　·　Esc 暂停':f[19]===12?'移动鼠标校准　·　松开 Q 收镜':
         f[20]===2?'按住 Q 测绘　·　E 下船':
         f[23]>.05?'沿裂缝移动　·　可原路返回':
         f[12]>=0?

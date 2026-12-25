@@ -16,7 +16,7 @@ async def inspect():
         n=struct.unpack('<H',packet[:2])[0]
         fields,cue=packet[2:n+2].decode().split('|')
         f=list(map(float,fields.split()))
-        assert len(f)==25,fields
+        assert len(f)>=25,fields
         picture=packet[n+2:]
         ws.write_message('ack')
     def snap(name):

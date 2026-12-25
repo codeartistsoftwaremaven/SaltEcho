@@ -87,6 +87,7 @@ void ASurveyor::BeginPlay()
         Contact->CreateMeshSection(0,Ground,Index,TArray<FVector>(),TArray<FVector2D>(),TArray<FColor>(),TArray<FProcMeshTangent>(),false);
         Contact->RegisterComponent();
     }
+    auto* FadeBase=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/M_Echo.M_Echo"));
     const Gear Kit;
     int32 Total=0;
     auto Vec=[](V A){return FVector(A.X,A.Y,A.Z);};
@@ -129,7 +130,40 @@ void ASurveyor::BeginPlay()
             if(Points.IsEmpty()) continue;
             Part->CreateMeshSection(Section,Points,Indices,Normals,UV,TArray<FColor>(),Tangents,false);
             Part->SetMaterial(Section++,Fabric[Dye-Ochre]);
+            OpaqueKit.Add(Fabric[Dye-Ochre]);
+            if(FadeBase){
+                auto* Veil=UMaterialInstanceDynamic::Create(FadeBase,this);
+                const V C=Dyes[Dye-Ochre]*(1./255.);
+                Veil->SetVectorParameterValue(TEXT("Color"),FLinearColor(C.X*C.X,C.Y*C.Y,C.Z*C.Z));
+                Veil->SetScalarParameterValue(TEXT("Power"),.38f);
+                Veils.Add(Veil);
+            }
         }
     }
     UE_LOG(LogTemp,Display,TEXT("Salt Echo: field kit %d triangles on %d joints"),Total,Joints.Num());
+}
+
+// Fade only the local field kit when the camera is squeezed against it.
+// The optical view and the cliff walk use the same visibility decision.
+void ASurveyor::SetNearVisibility(float Amount)
+{
+    Amount=FMath::Clamp(Amount,0.f,1.f);
+    if(FMath::Abs(Amount-BodyAlpha)<.003f && Amount>0.f && Amount<1.f) return;
+    if(BodyAlpha==Amount) return;
+    if(Veils.Num()!=OpaqueKit.Num()) Amount=Amount<.5f?0.f:1.f;
+    const bool Blended=Amount>0.f && Amount<1.f;
+    const bool WasBlended=BodyAlpha>0.f && BodyAlpha<1.f;
+    if(Blended) for(auto& Veil:Veils)
+        Veil->SetScalarParameterValue(TEXT("Reveal"),Amount*Amount*.67f);
+    if(Blended!=WasBlended){
+        int Index=0;
+        for(auto& Joint:Joints){
+            auto* Part=CastChecked<UProceduralMeshComponent>(Joint.Get());
+            for(int J=0;J<Part->GetNumSections();J++,Index++)
+                Part->SetMaterial(J,Blended?Veils[Index].Get():OpaqueKit[Index].Get());
+        }
+    }
+    if(Amount==0.f || BodyAlpha<=0.f)
+        for(auto& Joint:Joints) Joint->SetVisibility(Amount>0.f);
+    BodyAlpha=Amount;
 }

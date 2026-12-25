@@ -47,6 +47,10 @@ void LookoutChecks(const Mesh& Site,const Proof::Tree& T)
         Check(S.Logged && S.Fix==1.,"no record");
         S.Lower(); Sweep();
         Check(!S.Mounted() && S.Logged && !S.Glass,"dismount loses notes");
+        Check(S.Begin({-14.,16.85,Capsule}),"missed edge approach");
+        Sweep();
+        Check(S.Perched() && S.Logged,"edge approach failed");
+        S.Lower(); Sweep();
         Check(SideStep({74.,Throat,Capsule})==1. && SideStep({74.,31.,Capsule})==0.,"main route changed");
     }
     // Reconstruct a stance in world space from the joint angles. Test

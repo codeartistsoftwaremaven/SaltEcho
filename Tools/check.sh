@@ -34,4 +34,6 @@ mkdir -p "$out"
 "$out/check"
 "$cxx" "${flags[@]}" Tests/Scene.cpp "$P/Private/HarborScene.cpp" "$P/Private/Ferry.cpp" -o "$out/scene"
 "$out/scene"
+"$cxx" "${flags[@]}" Tests/Basin.cpp "$P/Private/HarborScene.cpp" -o "$out/basin"
+"$out/basin"
 python3 Tests/Package.py

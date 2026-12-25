@@ -25,15 +25,34 @@ void ASurveyor::Tick(float DeltaSeconds)
     const float Dt=(Cloud && Site.IsValid() && Site->StreamPaused)?0.f:DeltaSeconds;
     const bool Scope=Cloud?bool(Keys&64):PC->IsInputKeyDown(EKeys::Q);
     const bool HadGlass=Bow.Glass;
-    Traverse(Dt,Cloud?SurveyPress:PC->WasInputKeyJustPressed(EKeys::E),Scope,DX,DY);
+    bool Pressed=Cloud?SurveyPress:PC->WasInputKeyJustPressed(EKeys::E);
+    const bool VaultKey=Cloud?bool(Keys&128):PC->IsInputKeyDown(EKeys::V);
+    const bool Held=Cloud ? (Keys&32)!=0 : PC->IsInputKeyDown(EKeys::F);
+    if(Site.IsValid() && Dt>0.){
+        const auto Here=GetActorLocation()*.01;
+        const bool Lift=Site->State().Answer>=SaltHarbor::CreditsEnd &&
+            SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Inner)<6.5 && ChartView.Blend<=0.;
+        const bool Preview=SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Start)<6. && !Site->State().Sailing();
+        const bool Hot=VaultKey && !VaultHeld;
+        if(Site->Basin.Inside){
+            if(Hot)SwitchDepth(false);
+            else Site->Basin.Step(Dt,Here.X,Here.Y,Pressed,Held);
+            Pressed=false;
+        }else if((Hot && Preview && Site->State().Answer<0.) || (Lift && Pressed)){
+            SwitchDepth(true);
+            Pressed=false;
+        }
+        VaultHeld=VaultKey;
+    }
+    const bool Deep=Site.IsValid() && Site->Basin.Inside;
+    Traverse(Dt,Pressed,Scope,DX,DY);
     SurveyPress=false;
     if(Bow.Glass || HadGlass || Dt==0) DX=DY=0;
     // Holding F explicitly lends the camera to the ferry. Release preserves
     // the current world-space view, even while the ferry is moving.
-    const bool Held=Cloud ? (Keys&32)!=0 : PC->IsInputKeyDown(EKeys::F);
-    if(Site.IsValid() && !ChartView.AcceptLook(Site->State().Answer,Dt,DX,DY))
+    if(!Deep && Site.IsValid() && !ChartView.AcceptLook(Site->State().Answer,Dt,DX,DY))
         DX=DY=0;
-    const bool Tracking=Guide.Track(T,Dt,DX,DY,Forward!=0 || Right!=0,Held);
+    const bool Tracking=!Deep && Guide.Track(T,Dt,DX,DY,Forward!=0 || Right!=0,Held);
     if (Tracking)
     {
         const FVector At=GetActorLocation();
@@ -49,7 +68,7 @@ void ASurveyor::Tick(float DeltaSeconds)
         Yaw=FRotator::NormalizeAxis(Yaw+DX*.155f);
         Pitch=FMath::Clamp(Pitch+DY*.145f,-18.f,66.f);
     }
-    if (Site.IsValid() && Dt>0)
+    if (!Deep && Site.IsValid() && Dt>0)
     {
         const auto Here=GetActorLocation();
         const bool Near=SaltHarbor::Distance({Here.X*.01,Here.Y*.01},SaltHarbor::Inner)<7.;
@@ -102,7 +121,9 @@ void ASurveyor::Tick(float DeltaSeconds)
 void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
 {
     const FRotator Flat(0,Yaw,0);
+    FacingPlates=false;
     if(Bow.Glass){
+        SetNearVisibility(0.f);
         const auto P=SaltSurvey::Eye;
         OutResult.Location=FVector(P.X,P.Y,P.Z)*100.;
         OutResult.Rotation=FRotator(Bow.Tilt,Bow.Bore,0);
@@ -112,12 +133,14 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     const FVector Pivot=GetActorLocation()+FVector(0,0,70);
     const float Down=FMath::Max(-Pitch,0.f);
     // No location-driven zoom or shoulder shift while crossing the flats.
+    const bool Deep=Site.IsValid() && Site->Basin.Inside;
+    const float Reveal=Deep?float(Site->Basin.Reveal):0.f;
     const float Braced=float(SaltHarbor::Ease((Bow.T-.54)/.46));
-    const float Across=FMath::Lerp(Shoulder,128.f,Braced)*(1.f-StepSide);
-    const float Boom=FMath::Lerp(ArmLength-68.f*Braced,215.f,StepSide);
+    const float Across=FMath::Lerp(Shoulder+Reveal*132.f,128.f,Braced)*(1.f-StepSide);
+    const float Boom=FMath::Lerp(ArmLength-68.f*Braced+Reveal*266.f,215.f,StepSide);
     const float Reach=Boom*FMath::Cos(FMath::DegreesToRadians(Down));
     const float Height=23+Boom*FMath::Sin(FMath::DegreesToRadians(Down));
-    const FVector Target=Pivot+Flat.RotateVector(FVector(-Reach,Across,Height+16.f*Braced));
+    const FVector Target=Pivot+Flat.RotateVector(FVector(-Reach,Across,Height+16.f*Braced+Reveal*168.f));
     FHitResult Hit;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(SaltCamera),false,this);
     const bool Blocked=GetWorld()->SweepSingleByChannel(Hit,Pivot,Target,FQuat::Identity,
@@ -127,7 +150,23 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     ArmFraction=FMath::Min(Limit,FMath::FInterpTo(ArmFraction,Limit,DeltaTime,9.f));
     OutResult.Location=Pivot+(Target-Pivot)*ArmFraction;
     OutResult.Rotation=FRotator(Pitch,Yaw,0);
-    OutResult.FOV=86.f-8.f*Braced;
+    OutResult.FOV=86.f-8.f*Braced+5.f*Reveal;
+    const double DistanceXY=FVector::Dist2D(OutResult.Location,GetActorLocation());
+    SetNearVisibility(ChartView.Blend>.30?1.f:float(SaltHarbor::Ease((DistanceXY-73.)/60.)));
+    if(Site.IsValid()){
+        const float Narrow=StepSide*float(SaltHarbor::Ease((180.-DistanceXY)/105.));
+        Site->Lighting(OutResult.Location,OutResult.Rotation,Deep?Narrow:StepSide);
+    }
+    if(Deep) return;
+    // Ask for the centre and the empty recess in the rendered frustum.
+    // Walking through or just turning towards the first piece is insufficient.
+    if(StepSide>.75f && BodyAlpha<.04f && FMath::Abs(GetActorLocation().X-7441.)<90.){
+        auto InFrame=[&](double X){
+            const FVector Ray=OutResult.Rotation.UnrotateVector(FVector(X,2609.,161.)-OutResult.Location);
+            return Ray.X>0. && FMath::Abs(Ray.Y)<Ray.X*.91 && FMath::Abs(Ray.Z)<Ray.X*.49;
+        };
+        FacingPlates=InFrame(7441.) && InFrame(7503.) && InFrame(7410.);
+    }
     if (ChartView.Blend<=0.) return;
 
     // Clear the 4.52 m bell frame before crossing it. Keep the chart centred

@@ -58,6 +58,29 @@ class LookTest(unittest.TestCase):
         self.assertEqual(self.filter.apply(900,50,6,None),900)
         self.assertEqual(self.filter.apply(900,50,6,[b'0 '*15+b'5']),900)
 
+    def test_bow_optic_uses_its_own_tilt(self):
+        def move(raw, free, tilt, fov=12., stage=2, held=True, center=False):
+            state=[0]*25
+            state[4],state[14],state[15],state[16]=tilt,self.ack,5,free
+            state[19],state[20]=fov,stage
+            snap=[' '.join(map(str,state)).encode()]
+            return self.filter.apply(self.y,raw,5,snap,center=center,scope=held)-self.y
+        for free, raw in [(-17.91,-86),(65.94,86)]:
+            expected=-BURST if raw<0 else BURST
+            self.assertEqual(move(raw,free,free,fov=78.),expected)
+            self.assertEqual(move(raw,free,-.62),expected)
+            self.assertEqual(move(raw,free,free,fov=86.,stage=0),0)
+            self.assertEqual(move(raw,free,free,fov=78.,held=False),0)
+        self.assertEqual(move(-200,5.,-16.),0)
+        self.assertEqual(move(200,5.,22.),0)
+        self.assertEqual(move(4,5.,-16.),2)
+        self.assertEqual(move(-4,5.,22.),-2)
+        self.assertEqual(move(0,52.,-1.5,center=True),60)
+        # Unacknowledged optical input must count against the optical stop.
+        self.y=self.base-20
+        self.assertEqual(move(-180,5.,-15.5),0)
+        self.assertEqual(move(4,5.,-15.5),2)
+
     def test_delayed_frames_do_not_drift(self):
         for _ in range(600):
             self.send(-3,False)

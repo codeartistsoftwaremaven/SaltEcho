@@ -40,6 +40,18 @@
     Brick({X,Y-.076,Z-.043},{1.53,.042,.068},Bronze);
     for(int I=-2;I<=2;I++)
         Brick({X+.18*I,Y-.101,Z-.043},{.068,.025,.074},I==2?Patina:Salt);
+    // Salt packed in the ends of split planks. Vary the length across
+    // each joint and leave the light-coloured climbing marks clear.
+    for(int I=0;I<12;I++){
+        double U=X-1.31+.246*I;
+        for(int J=0;J<7;J++){
+            double U0=U+.029*J;
+            double H=.02+.043*std::abs(std::sin(I*17.+J));
+            Tri({U0,Y-.001,Z+.005},{U0+.025,Y-.001,Z+.003},
+                {U0+.008,Y+.14+H,Z+.005},J%3?Sandstone:Salt,.69);
+            if(I<2 || I>8)Rod({U0,Y-.009,Z},{U0,Y-.008,Z-H},.014,.004,Salt,5);
+        }
+    }
     // Tarnished cleat and abandoned cable coiled beside the perch.
     V P{X-.87,Y+1.94,Z};
     Rod(P,P+V{0,0,.52},.13,.088,Patina,12);
@@ -87,5 +99,18 @@
         double X=73.79+J*.31;
         Brick({X,26.06,1.61},{.222,.041,.357},J<4?Bronze:Ink);
         Brick({X,26.088,1.77},{.23,.018,.029},Patina);
+        if(J==4) continue;
+        // Only the plates present at the old water line collected gypsum.
+        for(int K=0;K<22;++K){
+            double A=X-.105+.00955*K;
+            double Z=1.521+.005*std::sin(1.08*K+J)+.006*std::sin(.74*K+J*3.);
+            double D=.007+.031*std::pow(.5+.5*std::cos(1.61*K+J),3.);
+            Rod({A,26.083,Z},{A+.001,26.084,Z-D},.0069,.002,Salt,5);
+            if(K%4==J)Rod({A,26.082,1.74},{A-.003,26.083,1.71-D},.009,.002,Patina,5);
+        }
+        for(double A:{X-.084,X+.084}){
+            Rod({A,26.078,1.717},{A,26.091,1.717},.011,.008,Patina,10);
+            Rod({A,26.078,1.46},{A,26.093,1.46},.011,.008,Bronze,10);
+        }
     }
 }

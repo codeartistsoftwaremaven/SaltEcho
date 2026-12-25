@@ -8,6 +8,7 @@
 #include "EchoGameMode.generated.h"
 
 class ASaltEchoHarbor;
+class UMaterialInstanceDynamic;
 
 UCLASS()
 class AEchoGameMode : public AGameModeBase
@@ -36,6 +37,15 @@ private:
     TWeakObjectPtr<ASaltEchoHarbor> Site;
     float Stride=0, Pitch=5, Yaw=float(SaltHarbor::StartYaw);
     SaltSurvey::Station Bow;
+    UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> OpaqueKit;
+    UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Veils;
+    void SetNearVisibility(float Amount);
+    float BodyAlpha=-1.f,PanelTime=0.f;
+    bool FacingPlates=false,ReadPlates=false;
+    bool VaultHeld=false;
+    FVector ReturnTo=FVector::ZeroVector;
+    FRotator ReturnLook=FRotator::ZeroRotator;
+    void SwitchDepth(bool Enter);
     float StepSide=0;
     bool SurveyPress=false;
     FVector LastFoot=FVector::ZeroVector;

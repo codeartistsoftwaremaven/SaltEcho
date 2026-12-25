@@ -32,7 +32,7 @@ struct Station
 {
     Stage State=Stage::Flats;
     Pose From{};
-    double T=0.,Align=.3,Bore=8.,Tilt=-.62,Fix=0.;
+    double T=0.,Align=.3,Bore=8.,Tilt=-.62,Fix=0.,Backstep=0.;
     bool Glass=false,Logged=false;
     bool Mounted() const { return State!=Stage::Flats; }
     bool Perched() const { return State==Stage::Perched; }
@@ -41,9 +41,12 @@ struct Station
     {
         if(Mounted() || !CanClimb(P)) return false;
         From=P;
-        Align=.23+std::hypot(P.X-Eye.X,P.Y-Landing)/2.85;
+        // A diagonal from beside the ladder can clip a batten. First clear
+        // its front face at the original X, then approach the centre.
+        Backstep=P.Y>Landing+.14 ? .18+(P.Y-Landing)/2.85 : 0.;
+        Align=.23+std::hypot(P.X-Eye.X,Backstep>0.?0.:P.Y-Landing)/2.85;
         State=Stage::Climbing;
-        T=-Align;
+        T=-Align-Backstep;
         return true;
     }
     void Lower()
@@ -58,9 +61,14 @@ struct Station
     // the same path in reverse so there is no jump back to the trigger.
     Pose Position() const
     {
+        if(T < -Align && Backstep>0.){
+            const double U=Ease(1.+(T+Align)/Backstep);
+            return {From.X,From.Y+(Landing-From.Y)*U,From.Z};
+        }
         if(T<0.){
             double U=Ease(1.+T/Align);
-            return {From.X+(Eye.X-From.X)*U,From.Y+(Landing-From.Y)*U,From.Z+(Capsule-From.Z)*U};
+            const double Y=Backstep>0.?Landing:From.Y+(Landing-From.Y)*U;
+            return {From.X+(Eye.X-From.X)*U,Y,From.Z+(Capsule-From.Z)*U};
         }
         double Z=.39*Ease(T/.25)+.77*Ease((T-.19)/.32)+1.085*Ease((T-.46)/.29)-.045*Ease((T-.88)/.12);
         return {Eye.X,Landing+.105*Ease(T/.28)+(Eye.Y-Landing-.105)*Ease((T-.705)/.275),Capsule+Z};

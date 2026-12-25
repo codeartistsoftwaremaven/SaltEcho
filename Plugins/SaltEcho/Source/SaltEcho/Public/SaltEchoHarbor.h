@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "HarborLogic.h"
+#include "LostBasin.h"
 #include "SaltEchoHarbor.generated.h"
 
 class APawn;
@@ -9,6 +10,8 @@ class UAudioComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UPointLightComponent;
+class USpotLightComponent;
+class UDirectionalLightComponent;
 class UProceduralMeshComponent;
 namespace SaltScene { struct Mesh; }
 
@@ -21,6 +24,8 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     const SaltHarbor::Sequence& State() const { return Story; }
+    SaltBasin::Control Basin;
+    void Lighting(const FVector& Eye,const FRotator& Direction,float Narrow);
     bool Sighted=false;
     bool StreamPaused=false, StreamRing=false;
     int StreamSeen=2;
@@ -30,6 +35,16 @@ public:
 protected:
     virtual void BeginPlay() override;
 private:
+    void BuildBasin();
+    TMap<TWeakObjectPtr<UDirectionalLightComponent>,float> Daylight;
+    bool Below=false;
+    UPROPERTY(Transient) TArray<TObjectPtr<UProceduralMeshComponent>> DepthParts;
+    UPROPERTY(Transient) TArray<TObjectPtr<UPointLightComponent>> Pools;
+    UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Lines;
+    UPROPERTY(Transient) TObjectPtr<USpotLightComponent> Torch;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Meter;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Wheel;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> TidePane;
     UPROPERTY() TObjectPtr<UMaterialInterface> Base;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Swatches;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Ferry;

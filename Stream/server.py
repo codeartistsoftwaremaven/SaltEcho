@@ -54,9 +54,17 @@ class Page(web.RequestHandler):
         elif name in {'proof/'+s+'-'+v+'.jpg' for s in ('shore','pass','hall') for v in ('old','new')}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'040'/name.split('/')[1]).read_bytes())
-        elif name=='route':
+        elif name in ('route','city'):
             self.set_header('Content-Type','text/html; charset=utf-8')
-            self.write((base/'route.html').read_bytes())
+            page=(base/'route.html').read_text(encoding='utf-8')
+            info=('失落之城','盐面以下一百四十五米','050/opening','走出裂缝','0.5.0') if name=='city' else (
+                '船头测绘','从搁浅船到隐秘航道','041/bow','船头远望','0.4.1')
+            for key,value in zip(('name','title','first','alt','version'),info):
+                page=page.replace('@'+key+'@',value)
+            self.write(page)
+        elif name in {'proof/050/'+key+'.jpg' for key in 'corner fixlow plates1 runes opening gate wave city'.split()}:
+            self.set_header('Content-Type','image/jpeg')
+            self.write((base.parent/'Docs'/'Proof'/'050'/name.split('/')[-1]).read_bytes())
         elif name in {'proof/041/'+key+'.jpg' for key in ('flat','boards','mantle','bow','fix','glint','split','reveal')}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'041'/name.split('/')[-1]).read_bytes())
@@ -128,12 +136,13 @@ class Game(websocket.WebSocketHandler):
         except (ValueError,TypeError):return self.close(4002,'Input')
         self.last=time.monotonic()
         self.active=bool(a[0])
-        keys=a[1]&127 if self.active else 0
+        keys=a[1]&255 if self.active else 0
         if self.active:
             if a[5]:seen=0
             x+=a[2]
             bell+=int(bool(a[4])); reset+=int(bool(a[5]))
-            y=look.apply(y,a[3],reset,latest(),center=len(a)==7 and a[6]==1)
+            y=look.apply(y,a[3],reset,latest(),center=len(a)==7 and a[6]==1,
+                         scope=bool(keys & 64))
         input_frame(self.active)
     def on_close(self):
         global player,keys

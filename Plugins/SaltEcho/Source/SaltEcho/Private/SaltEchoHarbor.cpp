@@ -62,6 +62,7 @@ void ASaltEchoHarbor::BeginPlay()
         SaltDrift->RegisterComponent();
         Drift();
     }
+    BuildBasin();
     LoadBells();
 #if WITH_EDITOR
     if (FParse::Param(FCommandLine::Get(),TEXT("SaltEchoSmoke"))) SmokePhase=1;
@@ -77,7 +78,7 @@ void ASaltEchoHarbor::EndPlay(const EEndPlayReason::Type Reason)
 void ASaltEchoHarbor::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    if (StreamPaused) return;
+    if (StreamPaused || Basin.Inside) { StreamRing=false; return; }
     Age+=DeltaSeconds;
     for (int32 I=0;I<3;++I)
     {
@@ -172,6 +173,7 @@ void ASaltEchoHarbor::StreamReset()
 {
     for (auto& Voice:Voices) if (Voice.IsValid()) Voice->Stop();
     Story=SaltHarbor::Sequence{};
+    Basin=SaltBasin::Control{};
     Sighted=false;
     Age=0;
     StreamRing=InReach=MapDrawn=false;

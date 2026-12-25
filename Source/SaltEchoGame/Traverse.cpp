@@ -6,7 +6,7 @@
 void ASurveyor::LeaveStation()
 {
     Bow=SaltSurvey::Station{};
-    Journal=false;SavedField=-1;RetryFieldAt=0.;PackTilt=PackRate=0.f;Pace=Exertion=0.;SoundCount=SoundType=0;
+    Journal=false;FieldQueue.Written=-1;DripTime=0.;LastBeat=-1;PackTilt=PackRate=0.f;Pace=Exertion=0.;SoundCount=SoundType=0;
     StepSide=0;
     LastFoot=FVector::ZeroVector;
     SurveyPress=false;Haul=-1.f;FacingRunes=false;
@@ -89,9 +89,13 @@ FString ASurveyor::FieldCaption() const
                 if(Basin.Age<13.)return TEXT("整座城，还在等最后一班渡船。");
                 return TEXT("闸台右侧的石梯通向下层水道");
             }
-            if(Haul>=0.f)return TEXT("按住 A 或 D　悬挂横移　·　松手翻上断渠");
+            if(Haul>=0.f){
+                if(!ClimbingUp)return TEXT("沿铜箍退回石梯……");
+                if(Haul>=.355f)return TEXT("翻上断渠……");
+                return TEXT("按住 A 或 D　悬挂横移　·　松手翻上断渠");
+            }
             if(Here.X<40.)return TEXT("沉没的街区　 /　 东岸旧渠");
-            if(Here.X>=52.5 && Here.X<=56.4)return Here.X<54.45?
+            if(Here.X>=52.5 && Here.X<=56.4 && FMath::Abs(Here.Y-3.65)<=1.51 && Basin.StairOpen() && GetCharacterMovement()->IsMovingOnGround())return Here.X<54.45?
                 TEXT("E　抓住铜箍，翻上断渠"):TEXT("E　沿断渠退回石梯");
             const auto& Finds=Basin.Finds;
             if(Finds.Reconstruct)return TEXT("测绘复原　 /　 窗下曾经有一架织机。松开 Q 返回。");
@@ -101,7 +105,7 @@ FString ASurveyor::FieldCaption() const
             if(Finds.Active==4)return TEXT("取一小片靛蓝色的沉积物……");
             if(Finds.Active==5)return TEXT("比对铜轮上折断的齿槽……");
             if(Finds.Active==6)return TEXT("描下停在半梭的菱形纹……");
-            if(Finds.Running)return TEXT("工坊回响　 /　 织机又走了一梭。两排菱纹，一大一小。");
+            if(Finds.Running)return TEXT("工坊回响　 /　 织机又走了一梭。两枚菱纹，一大一小。");
             const double X=Here.X,Y=Here.Y;
             switch(Finds.Pending(X,Y)){
             case 1:return TEXT("E　查看左侧门框上的身高刻痕");
@@ -112,26 +116,31 @@ FString ASurveyor::FieldCaption() const
             case 6:return TEXT("E　记录巨型织机上的半幅布");
             default:break;
             }
+            if(const int Id=Finds.Discovery(X,Y)){
+                const TCHAR* Lines[]={TEXT(""),
+                    TEXT("九道身高刻痕，最浅的那道旁边刻着一只小手。"),
+                    TEXT("陶纺轮。孔里还缠着一截褪色的蓝线。"),
+                    TEXT("「织完这匹布，就带你去看船。」"),
+                    TEXT("池底还留着蓝靛。水退下去后，颜色更深了。"),
+                    TEXT("断口向外。有人用力扳停过这架织机。"),
+                    TEXT("最后一排小菱纹，只织了一半。")};
+                FString Line(Lines[Id]);
+                if(Finds.CanRestore(X,Y))Line+=TEXT("　 按住 Q 复原织机");
+                if(Finds.CanRun(X,Y))Line+=TEXT("　 按住 Q 复原传动");
+                return Line;
+            }
             if(Finds.CanRestore(X,Y)){
                 if(Finds.Restored)return TEXT("右墙蓝线通往织造工坊　　 Q　复原旧居　·　J　日志");
-                if(Finds.Last==3 && Finds.Message>0.)return TEXT("「织完这匹布，就带你去看船。」　 按住 Q 复原织机");
                 return TEXT("按住 Q　复原旧居织机　　 按住 J　查看考古日志");
             }
             if(Finds.CanRun(X,Y))return TEXT("按住 Q　复原传动装置　　 J　工坊记录　　 沿蓝线返回旧居");
-            if(Finds.Message>0. && SaltBasin::Research::Nearby(X,Y)==Finds.Last){
-                if(Finds.Last==1)return TEXT("九道身高刻痕，最浅的那道旁边刻着一只小手。");
-                if(Finds.Last==2)return TEXT("收录　 /　 陶纺轮。孔里还缠着一截褪色的蓝线。");
-                if(Finds.Last==3)return TEXT("拓片　 /　 「织完这匹布，就带你去看船。」");
-                if(Finds.Last==4)return TEXT("池底还留着蓝靛。水退下去后，颜色更深了。");
-                if(Finds.Last==5)return TEXT("断口向外。有人用力扳停过这架织机。");
-                if(Finds.Last==6)return TEXT("最后一排小菱纹，只织了一半。");
-            }
             if(Finds.Workshop(X,Y))return TEXT("东岸织造工坊　 /　 两侧有染池和铜轮，正前方是织机。　J　日志");
             if(Finds.House(X,Y) && X>=65.)return TEXT("右墙有一条蓝线，通往织造工坊。　J　查看日志");
             if(Basin.Unsealed){
                 if(Basin.Gate<1.)return TEXT("第五泊位　 /　 水门开启");
                 const auto& Signal=Basin.Signal;
-                if(Finds.Epilogue(Signal.End)>=7.)return TEXT("第五泊位　 /　 本章完　　 V　返回地表");
+                if(Finds.Detail(Signal.End))return TEXT("第九枚菱纹，只织了一半。和工坊里留下的那一排，完全一样。");
+                if(Finds.Epilogue(Signal.End)>=7.)return TEXT("第五泊位　 /　 本章完　　 J　日志　　 V　返回地表");
                 if(Finds.Restored && Signal.End>=1.55 && Signal.End<3.7)return TEXT("织物纹样匹配成功。　 /　 来源　东岸住宅区");
                 if(Finds.Restored && Signal.End>=3.7 && Signal.End<6.4)return TEXT("登船人员　 /　 一名成人，一名儿童。");
                 if(Finds.Epilogue(Signal.End)>=1.6)return TEXT("距离靠岸还有 23 小时 59 分。");
@@ -178,7 +187,7 @@ FString ASurveyor::FieldCaption() const
         TEXT("将十字线对准船徽中心，保持片刻");
     if(Bow.Perched()) return Bow.Logged?TEXT("E　下船　·　去听铜钟，留意渡船经过的水位标"):
         TEXT("按住 Q　架起测绘镜　　 E　沿断板下船");
-    if(HasField && SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Start)<3.)
+    if(CanResume() && SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Start)<3.)
         return TEXT("L　继续山腹考察　　 V　独立预览　　 W　从盐滩出发");
     if(CanClimb({Here.X,Here.Y,Here.Z})) return Bow.Logged?
         TEXT("E　再次登船　　　旧港铜钟在巨门前"):TEXT("E　抓住铜边，翻上船头");

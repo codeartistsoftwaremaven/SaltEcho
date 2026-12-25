@@ -1,3 +1,4 @@
+#include "../Source/SaltEchoGame/CheckpointQueue.h"
 #include "BasinMesh.h"
 #include "WeavingHall.h"
 #include <algorithm>

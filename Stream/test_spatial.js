@@ -41,28 +41,35 @@ assert(Math.abs(placement(sample(100,93.6,3.65),91.5,15.9,14).pan)<.02);
 console.log('PASS: one horn across delayed frames, right-side arrival and turn to face it');
 
 // Duplicate decoded frames must not replay a footfall, clasp or exhalation.
-const steps=[];
+const steps=[],sources=[];
 client.fakeMixer={
+    createStereoPanner(){
+        const p={pan:{},connect(n){return n;},disconnect(){}};
+        sources.push(p);
+        return p;
+    },
     createBufferSource(){return {playbackRate:{},connect(n){return n;},start(){steps.push(this.buffer);}};},
     createGain(){return {gain:{},connect(){},disconnect(){}};}
 };
-vm.runInNewContext('ac=fakeMixer;fieldSounds.push(null,1,2,3,4)',client);
+vm.runInNewContext('ac=fakeMixer;fieldSounds.push(null,1,2,3,4,5,6)',client);
 const motion=Array(54).fill(0);
-motion[41]=-1;
+motion[0]=68.75;motion[1]=11;motion[3]=90;motion[41]=-1;
 client.cue(motion.slice(),'');
-for(let id=1;id<=4;++id){
+for(let id=1;id<=6;++id){
     motion[50]=motion[51]=id;
     client.cue(motion.slice(),'');
     client.cue(motion.slice(),'');
 }
-assert.deepEqual(steps,[1,2,3,4]);
-console.log('PASS: single playback of all four field sounds on repeated frames');
+assert.deepEqual(steps,[1,2,3,4,5,6]);
+assert.equal(sources.length,2);
+assert(Math.abs(sources[0].pan.value)<.001 && sources[1].pan.value<-.8);
+console.log('PASS: single playback of all six field sounds on repeated frames');
 
 // The notebook follows the current stream, including a return to the surface.
 // A page from the register must not cover the notebook or leak into preview.
 const overlays={};
 document.getElementById=id=>overlays[id]??={classList:{toggle(){}}};
-const pages=Array(61).fill(0);
+const pages=Array(62).fill(0);
 pages[27]=1;pages[40]=1;pages[35]=2;pages[44]=-1;pages[45]=7;pages[49]=1;
 client.cue(pages.slice(),'');
 assert.equal(overlays.fieldnotes.hidden,false);
@@ -73,7 +80,15 @@ pages[54]=7;pages[55]=1;pages[57]=1;pages[58]=1;
 client.cue(pages.slice(),'');
 assert.match(overlays.record.textContent,/一名成人和一名儿童/);
 assert.match(overlays.record.textContent,/◆ 半幅布/);
-pages[49]=0;
+assert.doesNotMatch(overlays.record.textContent,/第九枚/);
+pages[61]=1;pages[44]=7;
+client.cue(pages.slice(),'');
+assert.equal(overlays.fieldnotes.hidden,true);
+pages[44]=15.2;
+client.cue(pages.slice(),'');
+assert.equal(overlays.fieldnotes.hidden,false);
+assert.match(overlays.record.textContent,/第九枚菱纹，只织了一半。\n和工坊里留下的那一排，完全一样。/);
+pages[44]=-1;pages[49]=0;
 client.cue(pages.slice(),'');
 assert.equal(overlays.fieldnotes.hidden,true);
 assert.equal(overlays.book.hidden,false);

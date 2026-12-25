@@ -5,6 +5,7 @@
 #include "GameFramework/HUD.h"
 #include "FerryCamera.h"
 #include "BowSurvey.h"
+#include "CheckpointQueue.h"
 #include "EchoGameMode.generated.h"
 
 class ASaltEchoHarbor;
@@ -56,8 +57,11 @@ private:
     bool VaultHeld=false,StreamVault=false,FacingRunes=false;
     int32 ActionCursor=0;
     bool Journal=false,HasField=false;
-    int SavedField=-1;
-    double RetryFieldAt=0.;
+    TCheckpointQueue<FString> FieldQueue;
+    bool CanResume() const {return HasField || FieldQueue.Dirty();}
+    void FlushField();
+    double DripTime=0.;
+    int LastBeat=-1;
     float PackTilt=0.f,PackRate=0.f;
     void RecordField();
     bool ResumeField();

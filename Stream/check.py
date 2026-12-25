@@ -327,8 +327,8 @@ async def check():
             move(512);move()  # key-up can reach the mailbox before a single UE tick
             for _ in range(7):move();f=await read()
             assert f[27] and not f[33] and f[45]==7 and f[36]==1 and 87.<f[5]<90.,f
-            assert f[54:59]==[7,1,0,1,1],f
-            print('PASS: quick L restores the ledger, six finds, both reconstructions and manifest')
+            assert f[54:59]==[7,1,0,1,1] and f[61],f
+            print('PASS: quick L restores ledger, six finds, both reconstructions, manifest and ninth motif')
             move(r=1)
             for _ in range(6):move();f=await read()
         print('PASS: keyboard route, both bells, two replies, chapter end, reset')

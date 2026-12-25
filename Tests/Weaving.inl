@@ -1,5 +1,38 @@
 void EvidenceRoutes(){
     using namespace SaltBasin;
+    // Cross each pair of restorations with disk state and a second failed attempt.
+    int Faults=0;
+    for(int Mask=0;Mask<16;++Mask){
+        Control C,Saved;
+        C.Inside=true;
+        C.Finds.Notes=C.Finds.Mill=7;
+        C.Finds.Restored=(Mask&1)!=0;
+        C.Finds.Woven=(Mask&2)!=0;
+        Require(!C.Finds.Ninth && !C.Finds.Matched,"no passenger record before lock");
+        C.Finds.Identify();
+        Require(C.Finds.Matched==bool(Mask&1) && C.Finds.Ninth==((Mask&3)==3),"lens reward");
+        Require(C.Finds.Detail(7.)==C.Finds.Ninth && !C.Finds.Detail(9.6),"insert timing");
+        Require(C.Finds.Epilogue(18.)>7.,"credits reachable");
+        TCheckpointQueue<int> Q;
+        int Disk=(Mask&4)?1:-1, Attempts=0;
+        auto Fail=[&](int){++Attempts;return false;};
+        Q.Stage(2,2);Q.Flush(0.,Fail);
+        int Latest=3+(Mask&3);
+        Require(Q.Needs(Latest),"advance while blocked");
+        Q.Stage(Latest,Latest);
+        Transfer(C,Saved,false,false);
+        Q.Flush(.4,Fail);
+        Require(Attempts==1 && (Q.Dirty()?Q.Data:Disk)==Latest,"surface L stale or retry too fast");
+        if(Mask&8){
+            Transfer(C,Saved,true,true);
+            Q.Flush(1.,Fail);
+            Require(C.Preview && !C.Finds.Ninth && Q.Data==Latest,"preview replaced pending save");
+        }
+        Q.Flush(2.,[&](int Data){Disk=Data;return true;});
+        Require(!Q.Needs(Latest) && !Q.Dirty() && Disk==Latest,"recovered checkpoint");
+        ++Faults;
+    }
+    std::printf("PASS: %d checkpoint faults and provenance combinations\n",Faults);
     int Orders=0,Repeat=0;
     const double Sites[][2]={{63.,3.6},{69.,3.5},{71.9,4.5},{71.3,11.4},{66.,11.4},{68.7,14.6}};
     for(int Rate:{15,24,30,60,120,144})for(int Set:{0,3}){
@@ -12,12 +45,17 @@ void EvidenceRoutes(){
                 Require(R.Pending(X,Y)==I+1,"prompt is not actionable");
                 for(int J=0;J<Rate*2.1;++J)R.Step(Dt,X,Y,J==0,false,false);
                 Require(R.Found(I+1) && !R.Active && R.Message>4.,"evidence completion");
+                Require(R.Discovery(X,Y)==I+1,"last clue swallowed");
+                for(int J=Set;J<Set+3;++J)if(!R.Found(J+1))
+                    Require(!R.Discovery(Sites[J][0],Sites[J][1]),"old subtitle masked E");
                 R.Step(Dt,X,Y,true,false,false);
                 Require(!R.Active && !R.Pending(X,Y),"duplicate animation");
                 ++Repeat;
             }
             Require(!R.Restored && !R.Woven,"evidence is not reconstruction");
             const double X=Sites[Order[2]][0],Y=Sites[Order[2]][1];
+            Require(R.Discovery(68.75,Set?12.:5.)==Order[2]+1,"line lost on walk");
+            Require(!R.Discovery(68.75,Set?5.:12.),"line crossed threshold");
             if(Set==0){
                 Require(R.CanRestore(X,Y),"prompt before leaving home");
                 Require(R.CanRestore(74.9,3.5) && !R.CanRestore(75.,3.5),"exit");
@@ -33,8 +71,38 @@ void EvidenceRoutes(){
             ++Orders;
         }while(std::next_permutation(Order,Order+3));
     }
+    int Routes=0;
+    int Sequence[]={0,1,2,3,4,5};
+    do{
+        for(int Rate:{15,24,30,60,120,144})for(int Lens=0;Lens<4;++Lens){
+            Research R;
+            const double Dt=1./Rate;
+            for(int I:Sequence){
+                const auto& Place=Sites[I];
+                const double X=Place[0],Y=Place[1];
+                for(int J=0;J<Rate*2.1;++J)R.Step(Dt,X,Y,J==0,false,false);
+                Require(R.Discovery(X,Y)==I+1,"lost last line after crossing rooms");
+                if((I<3 && R.CanRestore(X,Y) && (Lens&1)) ||
+                   (I>=3 && R.CanRun(X,Y) && (Lens&2))){
+                    R.Step(Dt,X,Y,false,false,true);
+                    R.Step(Dt,X,Y,false,false,false);
+                }
+            }
+            Require(!R.Ninth && !R.Matched && R.Notes==7 && R.Mill==7,"premature manifest");
+            R.Identify();
+            Require(R.Matched==bool(Lens&1) && R.Ninth==(Lens==3),"wrong reward after room swap");
+            ++Routes;
+        }
+    }while(std::next_permutation(Sequence,Sequence+6));
+    std::printf("PASS: %d six-clue routes, both restoration orders and all four lens choices\n",Routes);
     WeavingHall Hall;
     Require(!Hall.Pennant.Faces.empty() && !Hall.Textile.Faces.empty() && !Hall.Shuttle.Faces.empty(),"cloth missing");
+    Require(!Hall.Repair.Faces.empty() && !Hall.Drive.Faces.empty() && !Hall.Reed.Faces.empty(),"missing linkage");
+    for(int Rate:{15,24,30,60,120,144})for(int T=0;T<=12*Rate;++T){
+        const double Time=T/double(Rate);
+        Require(std::abs(WeavingHall::Stroke(Time)-1.68*std::cos(WeavingHall::Turn(Time)))<1.e-6,"pick phase");
+        if(T%Rate==0)Require(WeavingHall::Beat(Time)>.99,"beater missed shuttle box");
+    }
     Require(WeavingHall::Stroke(0)>1.6 && WeavingHall::Stroke(1)<-1.6,"shuttle stroke");
     Vault V;V.Build();
     for(auto* Mesh:{&Hall.Stone,&V.Street})for(const auto& Box:Mesh->Blocks){
@@ -64,8 +132,9 @@ void GloveSweep(){
         Z-=.294*std::cos(A)+.273*std::cos(B);
         const double S=std::sin(C),D=std::cos(C);
         bool Hit=false;
-        for(int Bone:{12,13})for(const auto& F:Kit.Pieces[Bone].Faces)
+        for(int Bone:{12,13,15,16})for(const auto& F:Kit.Pieces[Bone].Faces)
             for(auto V:{F.A,F.B,F.C}){
+                if(Bone>=15)V=V+(Pivot[Bone]-Pivot[Parent[Bone]]);
                 double U=X+D*V.X-S*V.Z,H=Z+S*V.X+D*V.Z;
                 Hit|=U>54.45 && H< -9.26;
                 for(int I=0;I<3 && U>54.34;++I)Hit|=U<54.46 && std::abs(H+9.35+.28*I)<.0525;

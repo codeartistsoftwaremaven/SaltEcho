@@ -11,6 +11,8 @@ public class SaltEcho : ModuleRules
         RuntimeDependencies.Add("$(PluginDir)/Resources/Wade.wav", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(PluginDir)/Resources/Clasp.wav", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(PluginDir)/Resources/Breath.wav", StagedFileType.NonUFS);
+        RuntimeDependencies.Add("$(PluginDir)/Resources/Batten.wav", StagedFileType.NonUFS);
+        RuntimeDependencies.Add("$(PluginDir)/Resources/Cistern.wav", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(PluginDir)/Resources/Inbound.wav", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(PluginDir)/Resources/HarborBell.wav", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(PluginDir)/Resources/DistantReply.wav", StagedFileType.NonUFS);

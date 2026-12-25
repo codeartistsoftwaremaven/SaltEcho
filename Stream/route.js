@@ -3,7 +3,17 @@ const quarter=location.pathname==='/quarter';
 const berth=location.pathname==='/berth';
 const field=location.pathname==='/field';
 const mill=location.pathname==='/mill';
-const sites=mill?[
+const shuttle=location.pathname==='/shuttle';
+const sites=shuttle?[
+['revive','最后一梭','在工坊按住 Q。先看铜轮，再顺着亮起的传动带找到织机上的梭子。'],
+['hall','一线靛蓝','穿过旧居侧门。地上的蓝线穿过水洼，一直伸到织机脚下。'],
+['indigo','染池','两口池子里只剩下一口还积着蓝水。'],
+['drive','断齿','齿轮的断口朝外。它是怎样停下来的？'],
+['textile','布边','找到那两枚大小不同的菱纹，再看它们下方的金线。'],
+['beat','打纬','梭子抵达另一端，筘往前一拍。听声音，下一梭就要来了。'],
+['manifest','东岸的乘客','复原过旧居，再去第五泊位锁定船徽，仪器能读出两条登船记录。'],
+['ninth','第九枚菱纹','两处织机都亲自复原过，仪器就能比对布边。按住 J 翻看这次发现。']
+]:mill?[
 ['hall','东岸织造工坊','织机停了，水面上还飘着一截蓝线。'],
 ['passage','旧居的侧门','在陶罐架对面找一扇镶着铜条的窄门。调查完旧居的三条线索，记得先按住 Q。'],
 ['indigo','池沿的蓝靛','进入工坊往左看。两口染池，只有一口还留着颜色。'],
@@ -59,7 +69,7 @@ const sites=mill?[
 ['reveal','船坞深处','第二口钟就在前方。走近，拉一次钟绳，然后等一等。']
 ];
 const el=id=>document.getElementById(id);
-const imagePath=name=>'/proof/'+(mill?'090/':field?'080/':berth?'070/':quarter?'060/':deep?'050/':'041/')+name+'.jpg';
+const imagePath=name=>'/proof/'+(shuttle?'091/':mill?'090/':field?'080/':berth?'070/':quarter?'060/':deep?'050/':'041/')+name+'.jpg';
 const nav=document.querySelector('nav');
 const items=sites.map(([name,label])=>{
     const a=document.createElement('a'),img=new Image();

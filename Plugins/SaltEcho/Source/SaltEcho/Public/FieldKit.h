@@ -13,8 +13,9 @@ constexpr V Dyes[]={{195,81,36},{43,42,41},{102,99,76},{237,205,146},
 constexpr V Pivot[]={{0,0,0},{0,-.103,.906},{0,-.103,.506},{0,-.215,1.405},{0,-.215,1.111},
                              {0, .103,.906},{0, .103,.506},{0, .215,1.405},{0, .215,1.111},
                              {0,-.103,.125},{0,.103,.125},
-                             {.025,0,1.504},{0,-.215,.838},{0,.215,.838},{-.224,0,1.36}};
-constexpr int Parent[]={-1,0,1,0,3,0,5,0,7,2,6,0,4,8,0};
+                             {.025,0,1.504},{0,-.215,.838},{0,.215,.838},{-.224,0,1.36},
+                             {0,-.229,.754},{0,.229,.754}};
+constexpr int Parent[]={-1,0,1,0,3,0,5,0,7,2,6,0,4,8,0,12,13};
 constexpr int JointCount=sizeof(Parent)/sizeof(Parent[0]);
 static_assert(JointCount==sizeof(Pivot)/sizeof(Pivot[0]),"rig mismatch");
 struct Gear
@@ -236,7 +237,7 @@ struct Gear
             Tailor(Hand,Webbing,.215*S,{{.825,0,.079,.068},{.866,0,.082,.072}},.81,.01);
             for(int I=0;I<4;++I){
                 double X=-.033+I*.024;
-                Pieces[S<0?12:13].Rod({X,.229*S,.754},{X+.022,.227*S,.686+.006*std::abs(I-2)},.014,.011,Boot,7);
+                Pieces[S<0?15:16].Rod({X,.229*S,.754},{X+.022,.227*S,.686+.006*std::abs(I-2)},.014,.011,Boot,7);
             }
         }
         M.Rod({-.223,-.199,1.27},{-.223,-.199,1.838},.013,.009,Webbing,9);
@@ -332,10 +333,13 @@ inline V Sway(double Phase,double Weight,double Run=0.)
 }
 inline double Angle(int I,double Phase,double Weight,double Run=0.)
 {
+    if(I==15 || I==16)return 8.+Weight*(9.+5.*std::sin(Phase+(I==15?0.:Pi)-.32));
+    if(I==12 || I==13)return Weight*(4.+6.*std::sin(Phase+(I==12?0.:Pi)-.64));
     if(I>=11)return 0.;
     const bool Right=I==10 || (I>=5 && I<=8);
     const double T=Right?Phase+Pi:Phase;
-    if(I==3 || I==7) return -(24+10*Run)*std::sin(T-.21)*Weight-8-17*Run;
+    if(I==3 || I==7) return -(21.+12.*Run)*std::sin(T-.19)*Weight-8.-17.*Run+
+        Weight*(2.1*std::sin(2.*T-.7)+(Right?1.7:-1.7));
     if(I==4 || I==8) return 15+Weight*(13-9*std::sin(T-.51)+44*Run);
     const double Swing=Raise(T,Run);
     const double X=Reach(T,Weight,Run);
@@ -374,9 +378,29 @@ inline double MatchStep(double Phase,double Distance,double PreviousRun,double R
     }
     return std::fmod(Best,2.*Pi);
 }
+// High tracing, low sampling and a lateral palm wipe have different reach
+// and recovery. All angles are relative to the parent joint.
+inline double Inspect(int I,int Item,double Seconds){
+    const bool Trace=Item==1 || Item==5 || Item==6;
+    const bool Wipe=Item==3;
+    const double Arc=std::sin(Seconds*(Wipe?12.:6.));
+    const double RaiseHand=SaltHarbor::Ease((Seconds-.68)/.55);
+    if(I==1 || I==5)return Trace?38.:I==1?92.:74.;
+    if(I==2 || I==6)return Trace?-57.:I==2?-116.:-126.;
+    if(I==9 || I==10)return Trace?28.:I==9?50.:66.;
+    if(I==7)return Trace?76.+18.*RaiseHand:Wipe?51.+8.*Arc:23.+26.*RaiseHand;
+    if(I==8)return Trace?32.+5.*Arc:Wipe?43.:28.+39.*RaiseHand;
+    if(I==15)return 12.;
+    if(I==16)return Wipe?2.:Trace?4.+3.*Arc:6.+27.*RaiseHand;
+    if(I==13)return (Wipe?15.:6.)*Arc-12.*RaiseHand;
+    if(I==3)return Trace?19.:34.;
+    if(I==4)return Trace?34.:56.;
+    return 0.;
+}
 // Hand over hand on the exposed battens, then tuck a knee over the edge.
 inline double Mantle(int I,double U)
 {
+    if(I==15 || I==16)return 22.*SaltHarbor::Ease((U-.37)/.12)*SaltHarbor::Ease((.78-U)/.16);
     if(I>=11)return 0.;
     const bool Right=I==10 || (I>=5 && I<=8);
     double A=Right?U-.105:U;
@@ -389,7 +413,8 @@ inline double Mantle(int I,double U)
     if(I==9 || I==10) return 9-16*Knee;
     // During the pull both hands stay close to the copper rail.
     const double Pull=SaltHarbor::Ease((U-.29)/.54);
-    const double Alternate=Bump(A,.17,.22)*24.;
+    // Unload one shoulder before the trailing hand releases the ledge.
+    const double Alternate=Bump(A,.17,.22)*24.+(Right?1.:-1.)*Bump(U,.69,.18)*13.;
     if(I==3 || I==7) return 124-132*Pull-Alternate;
     return 18+50*Bump(U,.53,.23)+Alternate*.41;
 }

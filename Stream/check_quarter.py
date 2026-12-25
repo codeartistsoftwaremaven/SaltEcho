@@ -139,6 +139,8 @@ async def inspect(berth=False,chapter=None,field=False):
             snap('marks')
             assert '身高' in cue,(f,cue)
         async def examine(bit,name):
+            index=45 if bit<=3 else 54
+            expected=int(f[index]) | (1<<((bit-1)%3))
             await step(e=1)
             end=time.monotonic()+4.
             while f[46]!=bit or f[47]<.22:
@@ -154,11 +156,16 @@ async def inspect(berth=False,chapter=None,field=False):
             while f[46]:
                 await step()
                 assert time.monotonic()<end,f
-            assert int(f[45 if bit<=3 else 54])==(1<<((bit-1)%3+1))-1,(f,cue)
-            if bit in (3,6):assert 'Q' in cue,(f,cue)
+            completed=f[29]
+            assert int(f[index])==expected,(f,cue)
+            assert ('九道','褪色','织完','蓝靛','断口向外','小菱纹')[bit-1] in cue,(bit,cue)
+            if expected==7:
+                assert 'Q' in cue,(f,cue)
+                print('PASS: last find and Q',bit,cue)
             await step(e=1)
             await settle(count=5)
             assert not f[46],('repeat',f,cue)
+            return completed
         if field:
             await walk(63.64,3.03,.19)
             await examine(1,'jamb')
@@ -204,14 +211,38 @@ async def inspect(berth=False,chapter=None,field=False):
             await face(0.)
             await walk(71.25,11.4,.19)
             await examine(4,'indigo')
-            await walk(66.07,11.44,.18)
-            await examine(5,'drive')
+            # Use a different final object in the independent V preview.
+            if chapter is not None:
+                await walk(66.07,11.44,.18)
+                await examine(5,'drive')
             await walk(68.77,11.49,.18)
             await walk(68.77,14.58,.23)
             await examine(6,'textile')
+            if chapter is None:
+                await walk(68.77,11.49,.18)
+                await walk(66.07,11.44,.18)
+                completed=await examine(5,'drive')
+                # Cross the edge of the wheel hotspot continuously. Measuring
+                # after the waypoint controller settles may exceed the 4.5 s TTL.
+                while f[5]<67.25:
+                    await step(1)
+                    assert f[29]-completed<4.45,(f[29]-completed,f,cue)
+                    assert '断口向外' in cue and 'Q' in cue,cue
+                print('PASS: wheel line outside hotspot after',f[29]-completed,f[5],cue)
+                await walk(68.77,11.49,.35)
+                while f[29]-completed<4.65:await step()
+                assert '断口向外' not in cue and 'Q' in cue,cue
             await settle(64,13)
             snap('revive')
-            assert f[56] and f[57] and f[59]>0,f
+            assert f[56] and f[57] and f[59]>0 and f[51]==5,f
+            before=f[50]
+            until=time.monotonic()+5.
+            while f[50]==before:
+                await step(64)
+                assert time.monotonic()<until,f
+            assert f[51]==5,f
+            await settle(64,4)
+            snap('beat')
             await settle()
             assert not f[56] and f[57]
             await walk(68.75,4.02,.2)
@@ -289,7 +320,7 @@ async def inspect(berth=False,chapter=None,field=False):
             await settle(count=6)
             snap('blue' if field else 'inbound')
             assert '进港信号' in cue and bool(f[58])==field,(f,cue)
-            deadline=time.monotonic()+20.
+            deadline=time.monotonic()+42.
             if field:
                 while f[44]<2.2:
                     await step()
@@ -300,7 +331,14 @@ async def inspect(berth=False,chapter=None,field=False):
                     assert time.monotonic()<deadline
                 snap('manifest')
                 assert '一名成人，一名儿童' in cue,(f,cue)
-            offset=4.8 if field else 0.
+                while f[44]<7.2:
+                    await step()
+                    assert time.monotonic()<deadline
+                snap('ninth')
+                assert f[61] and '第九枚菱纹' in cue and '工坊' in cue,(f,cue)
+            else:
+                assert not f[61],f
+            offset=8. if field else 0.
             while f[44]<2.2+offset:
                 await step()
                 assert time.monotonic()<deadline,f

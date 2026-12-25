@@ -11,8 +11,8 @@ def inspect_view(path,now):
             raise ValueError('No fresh viewport frame')
         header,caption,jpeg=stream.read().split(b'\n',2)
     state=list(map(float,header.split()))
-    if len(state) not in (19,25,27,32,40,45,53,54,61):
-        raise ValueError('Expected 19, 25, 27, 32, 40, 45, 53, 54 or 61 fields in stream metadata')
+    if len(state) not in (19,25,27,32,40,45,53,54,61,62):
+        raise ValueError('Expected 19, 25, 27, 32, 40, 45, 53, 54, 61 or 62 fields in stream metadata')
     with Image.open(io.BytesIO(jpeg)) as im:
         im.load()
         if im.format!='JPEG' or im.size!=(1280,720):

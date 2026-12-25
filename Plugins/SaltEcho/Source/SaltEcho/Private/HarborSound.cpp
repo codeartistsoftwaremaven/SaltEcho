@@ -33,6 +33,8 @@ void ASaltEchoHarbor::LoadBells()
     Read(TEXT("Wade.wav"),Footage[1]);
     Read(TEXT("Clasp.wav"),Footage[2]);
     Read(TEXT("Breath.wav"),Footage[3]);
+    Read(TEXT("Batten.wav"),Footage[4]);
+    Read(TEXT("Cistern.wav"),Footage[5]);
 }
 
 void ASaltEchoHarbor::Strike(int32 Index)

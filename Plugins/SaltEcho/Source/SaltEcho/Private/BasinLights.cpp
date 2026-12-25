@@ -95,11 +95,22 @@ void ASaltEchoHarbor::BuildBasin()
         Part->SetMaterial(SaltScene::Hull,Dye);
     };
     Indigo(Masonry,.29f);
+    MillWheel=Add(Hall.Drive);
+    MillTeeth=Add(Hall.Repair);
+    MillReed=Add(Hall.Reed);
+    MillDust=Add(Hall.Motes);
+    MillDust->SetCastShadow(false);
+    Lamp(MillDust,SaltScene::Foam,FLinearColor(.82,.66,.44),.44f)->SetScalarParameterValue(TEXT("Reveal"),.021f);
+    Lamp(MillDust,SaltScene::Silk,FLinearColor(.95,.68,.36),.85f);
+    auto* WetStone=UMaterialInstanceDynamic::Create(Base.Get(),this);
+    WetStone->SetVectorParameterValue(TEXT("Color"),FLinearColor(.014,.047,.063));
+    WetStone->SetScalarParameterValue(TEXT("Rough"),.12f);
+    Masonry->SetMaterial(SaltScene::Lake,WetStone);
     GhostDrive=Add(Hall.Transmission);
     MovingShuttle=Add(Hall.Shuttle);
     BluePennant=Add(Hall.Pennant);
     auto* Cloth=Add(Hall.Textile);
-    for(auto* Part:{GhostDrive.Get(),MovingShuttle.Get(),BluePennant.Get(),Cloth}){
+    for(auto* Part:{GhostDrive.Get(),MillTeeth.Get(),MillReed.Get(),MovingShuttle.Get(),BluePennant.Get(),Cloth}){
         Part->SetCastShadow(false);
         Lamp(Part,SaltScene::Hull,FLinearColor(.012,.061,.49),.85f);
         Lamp(Part,SaltScene::Light,FLinearColor(.12,.57,1.),1.42f);
@@ -164,6 +175,8 @@ void ASaltEchoHarbor::BuildBasin()
     Pool(72.1,11.62,-7.28,FLinearColor(.14,.55,1.),6.);
     Pool(65.8,11.,-6.5,FLinearColor(.98,.58,.32),5.7);
     Pool(68.75,15.02,-7.21,FLinearColor(.21,.7,1.),6.);
+    Pool(65.01,13.56,-9.06,FLinearColor(.96,.54,.23),2.68);
+    Pool(70.59,13.56,-9.06,FLinearColor(.86,.69,.52),2.44);
     Torch=NewObject<USpotLightComponent>(this);
     Torch->SetupAttachment(RootComponent);
     Torch->SetLightColor(FLinearColor(1.f,.873f,.65f));
@@ -232,8 +245,23 @@ void ASaltEchoHarbor::Lighting(const FVector& Eye,const FRotator& Direction,floa
     Pools[19]->SetIntensity(Rise*2100.f);
     Pools[20]->SetIntensity(Rise*10500.f);
     Pools[21]->SetIntensity(Rise*2550.f);
-    Pools[22]->SetIntensity(Rise*4790.f);
+    const double Cycle=Basin.Finds.Cycle;
+    const float Beat=Basin.Finds.Running?float(SaltBasin::WeavingHall::Beat(Cycle)):0.f;
+    Pools[22]->SetIntensity(Rise*(5270.f+Beat*1780.f));
+    Pools[24]->SetIntensity(Rise*(326.f+Beat*85.f));
+    Pools[25]->SetIntensity(Rise*(275.f+Beat*55.f));
     Pools[23]->SetIntensity(Rise*(Basin.Finds.Running?5400.f:680.f));
+    Pools[23]->SetRelativeLocation(FVector(68.75+SaltBasin::WeavingHall::Stroke(Cycle)*.52*int(Basin.Finds.Running),
+        15.02,SaltBasin::Floor-7.21)*100.);
+    const auto Hub=SaltBasin::WeavingHall::Centre();
+    const FVector Centre(Hub.X*100.,Hub.Y*100.,Hub.Z*100.);
+    const FRotator Rotation(0.,0.,FMath::RadiansToDegrees(SaltBasin::WeavingHall::Turn(Cycle)));
+    for(auto* Part:{MillWheel.Get(),MillTeeth.Get()})
+        Part->SetRelativeLocationAndRotation(Centre-Rotation.RotateVector(Centre),Rotation);
+    MillTeeth->SetVisibility(Basin.Finds.Running);
+    MillReed->SetVisibility(Basin.Finds.Running);
+    MillReed->SetRelativeLocation(FVector(0.,-24.*Beat,-9.*Beat));
+    MillDust->SetRelativeLocation(FVector(4.*std::sin(Basin.Age*.45),2.*std::cos(Basin.Age*.61),0.));
     GhostDrive->SetVisibility(Basin.Finds.Running);
     MovingShuttle->SetVisibility(Basin.Finds.Running);
     MovingShuttle->SetRelativeLocation(FVector(100.*SaltBasin::WeavingHall::Stroke(Basin.Finds.Cycle),0.,0.));

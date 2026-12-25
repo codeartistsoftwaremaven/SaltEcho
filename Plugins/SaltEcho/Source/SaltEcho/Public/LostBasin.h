@@ -19,7 +19,7 @@ struct Arrival
     bool Aligned() const {return std::hypot(Horizontal(),Vertical())<=2.1;}
     void Step(double Dt,bool OnPier,bool Aim,double DX,double DY){
         if(Dt<=0.)return;
-        if(End>=0.){End=std::fmin(12.,End+Dt);Time+=Dt;return;}
+        if(End>=0.){End=std::fmin(18.,End+Dt);Time+=Dt;return;}
         // Leaving an unfinished survey resets both the show and the horn.
         if(!OnPier){*this=Arrival{};return;}
         Time=Time<0.?0.:Time+Dt;
@@ -43,7 +43,7 @@ struct Research
     // establish the provenance of the cloth. The player has to use the lens.
     int Notes=0,Mill=0,Active=0,Last=0;
     double Time=0.,Message=0.,Cycle=0.;
-    bool Reconstruct=false,Running=false,Restored=false,Woven=false,Matched=false;
+    bool Reconstruct=false,Running=false,Restored=false,Woven=false,Matched=false,Ninth=false;
     static bool House(double X,double Y){return X>=61. && X<=74.95 && Y<7.55;}
     static bool Workshop(double X,double Y){return X>62.6 && X<75. && Y>=7.55 && Y<19.;}
     static int Nearby(double X,double Y){
@@ -88,7 +88,16 @@ struct Research
             Last=Active;Active=0;Time=0.;Message=4.5;
         }
     }
-    double Epilogue(double End) const {return End-(Restored?4.8:0.);}
+    int Discovery(double X,double Y) const {
+        if(Message<=0. || Active || Pending(X,Y))return 0;
+        return (Last<=3?House(X,Y):Workshop(X,Y))?Last:0;
+    }
+    void Identify(){
+        Matched|=Restored;
+        Ninth|=Restored && Woven;
+    }
+    bool Detail(double End) const {return Ninth && End>=6.4 && End<9.6;}
+    double Epilogue(double End) const {return End-(Ninth?8.:Restored?4.8:0.);}
 };
 struct Control
 {

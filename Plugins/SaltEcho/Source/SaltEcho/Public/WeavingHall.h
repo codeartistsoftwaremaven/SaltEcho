@@ -20,7 +20,7 @@ inline void Selvedge(SaltScene::Mesh& M,SaltScene::V Origin,double Width,double 
         if(Torn && K>23 && (I==4 || I==37 || I==36))continue;
         const int J=std::min(I,NX-1-I);
         int Dye=J==1 || K==1 || K==25?Silk:J==3 || K==3 || K==23?Light:Hull;
-        if(J>=5 && (K==5 || K==21) && I%4<2)Dye=Silk;
+        if(J>=5 && K==5 && I%4<2)Dye=Silk;
         const double D=std::abs(I-18.)+std::abs(K-13.)*1.56;
         const double E=std::abs(I-36.)+std::abs(K-13.)*1.36;
         if((D>=8. && D<10.) || (E>=4. && E<6.))Dye=Light;
@@ -32,6 +32,16 @@ inline void Selvedge(SaltScene::Mesh& M,SaltScene::V Origin,double Width,double 
         M.Quad(P(U,Vt),P(U,B),P(A,B),P(A,Vt),Dye);
         M.Quad(P(U,Vt),P(A,Vt),P(A,B),P(U,B),Dye);
     }
+    // One shared row on the loom and the boat. The ninth weft turns
+    // back halfway across its motif. Nothing in the cloth identifies a family.
+    for(int I=0;I<9;++I){
+        const double X=.14+.09*I;
+        auto Thread=[&](double U,double Vt){return P(U,Vt)+V{0.,-.032,0.};};
+        const V Points[]={Thread(X-.032,.762),Thread(X,.724),Thread(X+.032,.762),
+                          Thread(X,.800),Thread(X-.032,.762)};
+        for(int J=0;J<(I==8?2:4);++J)
+            M.Rod(Points[J],Points[J+1],.008,.008,Silk,6);
+    }
     for(int I=0;I<NX;++I){
         auto A=P((I+.5)/NX,1.);
         M.Rod(A,A+V{.017*std::sin(I),0.,-.04-M.Random()*(Torn?.34:.085)},.009,.005,I%4?Hull:Silk,4);
@@ -39,7 +49,11 @@ inline void Selvedge(SaltScene::Mesh& M,SaltScene::V Origin,double Width,double 
 }
 struct WeavingHall
 {
-    SaltScene::Mesh Stone,Textile,Transmission,Shuttle,Pennant;
+    SaltScene::Mesh Stone,Textile,Transmission,Shuttle,Pennant,Drive,Repair,Reed,Motes;
+    // Two picks per turn. The reed strikes when the shuttle reaches a box.
+    static double Beat(double T){return std::pow(std::cos(T*SaltScene::Pi),12);}
+    static double Turn(double T){return T*SaltScene::Pi;}
+    static SaltScene::V Centre(){return {64.37,11.56,Floor-8.08};}
     static double Stroke(double T){return 1.68*std::cos(T*SaltScene::Pi);}
     WeavingHall(){
         using namespace SaltScene;
@@ -112,9 +126,19 @@ struct WeavingHall
             }
         }
         // Ruptured drive. The disconnected sector is reconstructed by Q.
-        B(64.,11.56,-9.17,1.4,3.13,1.5,Basalt,true);
+        // Recess the pedestal behind the teeth. The old rectangular
+        // footing buried the bottom third of the wheel in both inserts.
+        B(63.64,11.56,-9.15,.91,2.85,1.52,Basalt,true);
+        B(63.87,11.56,-8.48,.46,.74,.88,Patina);
+        B(63.89,11.56,-8.18,.52,.89,.11,Bronze);
+        B(64.04,11.56,-9.84,1.43,3.45,.11,Shale);
+        for(int S:{-1,1}){
+            Beam(P(63.98,11.56+1.2*S,-9.68),P(63.98,11.56,-8.1),.11,Bronze);
+            B(64.06,11.56+1.4*S,-9.68,.45,.35,.31,Patina);
+        }
         Stone.Blocks.push_back({P(64.28,11.56,-7.75),{1.11,2.9,3.51}});
-        const V Hub=P(64.37,11.56,-8.08);
+        const V Hub=Centre();
+        auto Rim=[&](V A,V C,double R,int Tone){Drive.Rod(A,C,R,R,Tone,9);};
         auto Radial=[&](int I,double R){double A=I*Pi/24.;return Hub+V{0,R*std::cos(A),R*std::sin(A)};};
         Beam(Hub-V{1.32,0,0},Hub+V{.41,0,0},.28,Bronze);
         Beam(Hub+V{.414,0,0},Hub+V{.448,0,0},.19,Patina);
@@ -122,13 +146,13 @@ struct WeavingHall
         for(int I=0;I<48;++I){
             const V O{.106,0,0};
             if(I>=2 && I<=11)continue;
-            Beam(Radial(I,1.25)+O,Radial(I+1,1.25)+O,.023,Bronze);
-            Beam(Radial(I,.53)+O,Radial(I+1,.53)+O,.055,Patina);
-            if(I%3==0)Beam(Radial(I,1.34)+O,Radial(I,1.34)+O*1.64,.036,Bronze);
+            Rim(Radial(I,1.25)+O,Radial(I+1,1.25)+O,.023,Bronze);
+            Rim(Radial(I,.53)+O,Radial(I+1,.53)+O,.055,Patina);
+            if(I%3==0)Rim(Radial(I,1.34)+O,Radial(I,1.34)+O*1.64,.036,Bronze);
         }
         for(int I=0;I<48;++I){
             const bool Gap=I>=2 && I<=11;
-            auto& Wheel=Gap?Transmission:Stone;
+            auto& Wheel=Gap?Repair:Drive;
             Wheel.Rod(Radial(I,1.34),Radial(I+1,1.34),.132,.132,Gap?Silk:Patina,8);
             if(I%2==0)Wheel.Rod(Radial(I,1.4),Radial(I,1.58),.078,.073,Gap?Light:Bronze,6);
             if(I%6==0)Wheel.Rod(Hub,Radial(I,1.34),.069,.08,Gap?Light:Bronze,8);
@@ -141,6 +165,12 @@ struct WeavingHall
             Beam(P(65.65,16.49,Z),P(71.85,16.49,Z),.174,Rope);
             for(int I:{-1,1})Beam(P(68.75+I*2.86,16.49,Z),P(68.75+I*3.11,16.49,Z),.215,Bronze);
         }
+        // A fixed bronze spindle couples the rising belt to the warp beam.
+        Beam(P(65.51,16.25,-3.44),P(66.43,16.25,-3.44),.157,Patina);
+        for(int J=0;J<3;++J){
+            double X=65.58+.19*J;
+            Beam(P(X,16.25,-3.44),P(X+.05,16.25,-3.44),.278,Bronze);
+        }
         Beam(P(64.37,12.01,-6.86),P(65.6,15.44,-4.47),.081,Rope);
         Beam(P(65.6,15.44,-4.47),P(65.51,15.67,-5.32),.068,Rope);
         for(int I=0;I<58;++I){
@@ -150,8 +180,45 @@ struct WeavingHall
             if(I%2==0)Transmission.Rod(A,P(X,16.14,-6.77),.012,.012,I%3?Light:Silk,5);
         }
         for(int I=0;I<12;++I){
-            double X=64.73+.058*I;
-            Transmission.Rod(P(X,12.04,-6.8),P(65.67+.025*I,16.27,-3.44),.012,.012,Silk,5);
+            double X=64.29+.016*I;
+            Transmission.Rod(P(X,12.04,-6.8),P(65.67+.025*I,16.27,-3.44),.011,.011,I%4?Light:Silk,5);
+        }
+        // Copper beater and individual dents move together across the warp.
+        for(double H:{-6.21,-6.38})
+            Reed.Rod(P(66.39,16.01,H),P(71.11,16.01,H),.029,.029,Silk,7);
+        for(int I=0;I<49;++I){
+            double X=66.62+I*.089;
+            Reed.Rod(P(X,16.01,-6.21),P(X,16.01,-6.38),.008,.008,Light,4);
+        }
+        // Small broken rings of salt on the wet floor below the dye trough.
+        for(int J=0;J<7;++J){
+            V CentreWet=P(70.95+1.26*Stone.Random(),10.11+4.71*Stone.Random(),-9.888+.001*J);
+            auto Edge=[&](int I){
+                double A=Pi*I/14.,R=.29+.067*std::sin(5.*A+J)+.046*std::cos(7.*A);
+                return CentreWet+V{R*std::cos(A),1.53*R*std::sin(A),0.};
+            };
+            for(int I=0;I<28;++I){
+                Stone.Tri(CentreWet,Edge(I),Edge(I+1),Lake);
+                if(Stone.Random()<.47)Beam(Edge(I),Edge(I+1),.009,Salt);
+            }
+        }
+        // Thin nested translucent shells catch the skylight in the dust.
+        // End each shaft just above the floor, well behind the survey camera.
+        for(int Side:{-1,1}){
+            const double X=Side==1?71.83:66.22;
+            for(int J=0;J<3;++J){
+                B(X,14.93+.12*J,-2.13,.79,.049,.06,Light);
+                Motes.Rod(P(X,15.05,-2.16),P(X-1.24,13.56,-9.87),
+                          .13+.094*J,.59+.31*J,Foam,18,false);
+            }
+        }
+        // Dust in the two shafts, far enough from the evidence to leave it readable.
+        for(int I=0;I<214;++I){
+            double Fall=5.57*Motes.Random();
+            V A=P((I%2?66.2:71.8)+Motes.Random()*1.57-.76-.18*Fall,
+                  13.69+2.16*Motes.Random()-.24*Fall,-2.87-Fall);
+            double W=.003+.008*Motes.Random();
+            Motes.Rod(A,A+V{0.,0.,W*2.},W,.002,Silk,3,false);
         }
         Selvedge(Textile,P(68.75,16.12,-6.78),4.18,1.81,true);
         Selvedge(Pennant,P(90.18,15.31,-7.16),1.76,1.53,false);

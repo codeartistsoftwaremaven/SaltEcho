@@ -40,7 +40,7 @@ class Page(web.RequestHandler):
         if name=='health':
             self.write(dict(ue=bool(latest()),renderer=bool(captured_view()) if native else renderer.proc.poll() is None,
                             viewport='UE5' if native else 'CPU',connected=bool(player)))
-        elif name in ('HarborBell.wav','DistantReply.wav','Inbound.wav','Gravel.wav','Wade.wav','Clasp.wav','Breath.wav'):
+        elif name in ('HarborBell.wav','DistantReply.wav','Inbound.wav','Gravel.wav','Wade.wav','Clasp.wav','Breath.wav','Batten.wav','Cistern.wav'):
             self.set_header('Content-Type','audio/wav')
             self.write((bells/name).read_bytes())
         elif name=='compare':
@@ -55,11 +55,13 @@ class Page(web.RequestHandler):
         elif name in {'proof/'+s+'-'+v+'.jpg' for s in ('shore','pass','hall') for v in ('old','new')}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'040'/name.split('/')[1]).read_bytes())
-        elif name in ('route','city','quarter','berth','field','mill'):
+        elif name in ('route','city','quarter','berth','field','mill','shuttle'):
             self.set_header('Content-Type','text/html; charset=utf-8')
             page=(base/'route.html').read_text(encoding='utf-8')
             info=('失落之城','盐面以下一百四十五米','050/opening','走出裂缝','0.5.0') if name=='city' else (
                 '船头测绘','从搁浅船到隐秘航道','041/bow','船头远望','0.4.1')
+            if name=='shuttle':
+                info=('最后一梭','第九枚菱纹','091/revive','复原工坊','0.9.1')
             if name=='mill':
                 info=('文明的残影','织造工坊与第五泊位','090/hall','东岸织造工坊','0.9.0')
             if name=='field':
@@ -71,6 +73,9 @@ class Page(web.RequestHandler):
             for key,value in zip(('name','title','first','alt','version'),info):
                 page=page.replace('@'+key+'@',value)
             self.write(page)
+        elif name in {'proof/091/'+key+'.jpg' for key in 'hall indigo drive textile revive beat manifest ninth'.split()}:
+            self.set_header('Content-Type','image/jpeg')
+            self.write((base.parent/'Docs'/'Proof'/'091'/name.split('/')[-1]).read_bytes())
         elif name in {'proof/090/'+key+'.jpg' for key in 'passage hall indigo drive textile revive blue manifest'.split()}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'090'/name.split('/')[-1]).read_bytes())

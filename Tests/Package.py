@@ -7,7 +7,7 @@ from configparser import ConfigParser
 
 plugin = Path('Plugins/SaltEcho')
 rules = (plugin/'Source/SaltEcho/SaltEcho.Build.cs').read_text()
-for name in ('HarborBell.wav', 'DistantReply.wav', 'Inbound.wav','Gravel.wav', 'Wade.wav', 'Clasp.wav', 'Breath.wav'):
+for name in ('HarborBell.wav', 'DistantReply.wav', 'Inbound.wav','Gravel.wav', 'Wade.wav', 'Clasp.wav', 'Breath.wav','Batten.wav','Cistern.wav'):
     path = plugin/'Resources'/name
     raw = path.read_bytes()
     with wave.open(str(path), 'rb') as w:

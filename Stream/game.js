@@ -16,7 +16,7 @@ function audio(){
         gain=ac.createGain();
         gain.connect(ac.destination);
         gain.gain.value=muted?0:.82;
-        ['Gravel','Wade','Clasp','Breath'].forEach((name,i)=>{
+        ['Gravel','Wade','Clasp','Breath','Batten','Cistern'].forEach((name,i)=>{
             loadBell(name).then(b=>fieldSounds[i+1]=b).catch(()=>{});
         });
         Promise.all([loadBell('HarborBell'),loadBell('DistantReply'),loadBell('Inbound')])
@@ -74,10 +74,21 @@ function cue(f,text){
         if(f[50]>last[50] && fieldSounds[f[51]]){
             const sound=ac.createBufferSource(),level=ac.createGain();
             sound.buffer=fieldSounds[f[51]];
-            level.gain.value=f[51]===4?.19:.32;
+            level.gain.value=f[51]===6?.22:f[51]===4?.19:.32;
             sound.playbackRate.value=.958+(f[50]%7)*.014;
-            sound.connect(level).connect(gain);
-            sound.onended=()=>level.disconnect();
+            // Place the two short workshop transients at the source, including
+            // during the Q insert, when the listener moves away from the pawn.
+            const pan=f[51]>=5?ac.createStereoPanner?.():null;
+            if(pan){
+                const eye=f.slice();
+                eye[5]=f[0];eye[6]=f[1];
+                const spot=f[51]===5?placement(eye,68.75,15.96,7):placement(eye,73.04,11.48,4);
+                pan.pan.value=spot.pan;
+                level.gain.value*=spot.level;
+                sound.connect(pan).connect(level);
+            }else sound.connect(level);
+            level.connect(gain);
+            sound.onended=()=>{pan?.disconnect();level.disconnect();};
             sound.start();
         }
         if(f[41]>=3.25 && last[41]<3.25)strike(horn,f,3);
@@ -89,7 +100,7 @@ function cue(f,text){
         socket.send('shown '+f[15]+' '+f[17]);
     if(playing || !same)last=f;
     caption.textContent=text;
-    const notebook=!!f[49] && f[44]<0;
+    const notebook=!!f[49] && (f[44]<0 || f[44]>=(f[61]?15:f[55]?11.8:7));
     $('fieldnotes').hidden=!notebook;
     if(notebook){
         const n=f[45]|0;
@@ -101,7 +112,8 @@ function cue(f,text){
             f[55]?'旧居  ·  已复原窗下的织机':n===7?'回到旧居，按住 Q 复原织机。':'',
             f[54]||f[6]>=7.55&&f[27]?'工坊  /  '+['蓝靛','断齿','半幅布'].map((t,i)=>((f[54]>>i)&1?'◆ ':'◇ ')+t).join('　'):'',
             f[57]?'复原  ·  同一根经线上织着两种菱纹':f[54]===7?'在工坊按住 Q 复原传动。':'',
-            f[58]?'第五泊位  ·  东岸住宅区，一名成人和一名儿童':''
+            f[58]?'第五泊位  ·  东岸住宅区，一名成人和一名儿童':'',
+            f[61]?'第九枚菱纹，只织了一半。\n和工坊里留下的那一排，完全一样。':''
         ].filter(Boolean).join('\n');
         $('record').classList.toggle('complete',!!f[58]);
     }
@@ -111,7 +123,7 @@ function cue(f,text){
         $('lastSlip').classList.toggle('veil',f[35]===1);
         $('eta').textContent=f[35]===1?'封存':'明天';
     }
-    $('help').textContent=f[60]?'检查点写入失败　·　正在重试':f[44]>=0?'V 返回地表　·　R 重新开始':
+    $('help').textContent=f[60]?'检查点写入失败　·　正在重试':f[44]>=0?'片尾按住 J 查看日志　·　V 返回地表　·　R 重新开始':
         f[42]?'移动鼠标校准　·　松开 Q 收镜':f[27]?(f[29]>=8.1?
         'E 调查 / 攀爬　·　按住 J 查看日志　·　V 返回　·　Esc 暂停':
         'E 调水位　·　按住 F 合闸　·　V 返回　·　Esc 暂停'):f[19]===12?'移动鼠标校准　·　松开 Q 收镜':

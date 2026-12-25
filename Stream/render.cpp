@@ -55,7 +55,7 @@ inline void fill(Screen a,Screen b,Screen c,int index,Pixel *buf,int w,int h,int
 }
 inline Screen project(V p){
     double z=1/Dot(p,front);
-    return {float(W*.5+F*z*Dot(p,rightV)),float(H*((field==12. || field==60.)?.5:.411)-F*z*Dot(p,up)),float(z)};
+    return {float(W*.5+F*z*Dot(p,rightV)),float(H*((field==12. || field==60. || field==64. || field==94.)?.5:.411)-F*z*Dot(p,up)),float(z)};
 }
 #include "FieldKit.h"
 void prepare(const Mesh& m){
@@ -123,9 +123,11 @@ void surveyor(Mesh& m){
     const double U=haul>=0.?haul:mantle;
     const double lift=Ease(U/.114)*Ease((1.-U)/.14);
     const double load=lift*Ease((U-.40)/.38),study=basin.Finds.Kneel();
-    const double lean=load*18.+lift*5.+study*26.;
+    int item=basin.Finds.Active;
+    const bool high=item==1 || item==5 || item==6;
+    const double lean=load*18.+lift*5.+study*(high?11.:26.);
     angle[0]=-lean*Pi/180.;
-    origin[0]=origin[0]+V{-lean*.0149,0,-load*.062-.39*study};
+    origin[0]=origin[0]+V{-lean*.0149,0,-load*.062-(high?.105:.39)*study};
     const auto pose=ApproachRail(U,54.303-person.X-origin[0].X+1.405*sin(angle[0]),
         person.Z-.937+origin[0].Z+1.405*cos(angle[0])-SaltBasin::Floor+9.235);
     const double grip=haul>=0.?Ease((.487-U)/.135):0.;
@@ -140,8 +142,8 @@ void surveyor(Mesh& m){
             if(j==3 || j==7)swing+=grip*(pose.Upper+lean-swing);
             if(j==4 || j==8)swing+=grip*(pose.Lower-swing);
             if(j==12 || j==13)swing+=grip*(pose.Wrist-swing);
-            double bend=j==1 || j==5?86.:j==2 || j==6?-120.:j==9 || j==10?60.:
-                        j==7?51.:j==8?43.:j==3?36.:j==4?61.:0.;
+            if(j==15 || j==16)swing*=1.-grip;
+            const double bend=Inspect(j,basin.Finds.Active,basin.Finds.Time);
             angle[j]=angle[k]+(swing+study*(bend-swing))*Pi/180.;
             origin[j]=origin[k]+rotate(Pivot[j]-Pivot[k],cos(angle[k]),sin(angle[k]));
         }
@@ -201,6 +203,14 @@ void cavern(){
             f.A=spin(f.A);f.B=spin(f.B);f.C=spin(f.C);
         }
     };
+    const auto wheelStart=live.Faces.size();
+    add(hall.Drive,{});
+    if(basin.Finds.Running)add(hall.Repair,{});
+    roll(wheelStart,SaltBasin::WeavingHall::Centre(),SaltBasin::WeavingHall::Turn(basin.Finds.Cycle),1.,1.);
+    if(basin.Finds.Running){
+        const double beat=SaltBasin::WeavingHall::Beat(basin.Finds.Cycle);
+        add(hall.Reed,{0.,-.24*beat,-.09*beat});
+    }
     const V cleat{94.,6.51,SaltBasin::Floor-5.12};
     const double wind=Ease((signal.Time-1.1)/3.),drop=5.63-2.31*wind;
     size_t first=live.Faces.size();
@@ -320,7 +330,7 @@ void render(double angle,double elev){
         double u=(x-W*.5)/F,v=(H*.411-y)/F;
         int i=y*W+x;
         V col=radiance(i,front+rightV*u+up*v)*(1-.128*(u*u+v*v));
-        if(basin.Signal.Glass){
+        if(basin.Signal.Glass && !(basin.Finds.Ninth && field==64.)){
             int dx=std::abs(x-W/2),dy=std::abs(y-H/2);
             if((dx==0 && dy<56) || (dy==0 && dx<56))col={249.,203.,121.};
             const double r=std::hypot(double(dx),double(dy));
@@ -401,6 +411,8 @@ int main(int argc,char**){
         for(int i=49;i<54;i++)input>>unused;
         auto& dig=basin.Finds;
         input>>dig.Mill>>dig.Restored>>dig.Running>>dig.Woven>>dig.Matched>>dig.Cycle;
+        int retry=0;
+        input>>retry>>dig.Ninth;
         signal.End=dig.Epilogue(signal.End);
         render(angle,elev);
         if(signal.End>4.5){

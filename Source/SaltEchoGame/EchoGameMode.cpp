@@ -94,7 +94,16 @@ void AEchoHUD::DrawHUD()
     if (!Canvas || !GEngine || !Mode || !Mode->Harbor) return;
     ASurveyor* Pawn=Cast<ASurveyor>(GetOwningPawn());
     const auto& Signal=Mode->Harbor->Basin.Signal;
-    if(Pawn && (Pawn->Survey().Glass || Signal.Glass)){
+    const bool Detail=Mode->Harbor->Basin.Finds.Detail(Signal.End);
+    if(Detail){
+        const float K=Canvas->SizeY/720.f;
+        const float X=Canvas->SizeX*.5f-188*K;
+        DrawRect(FLinearColor(.006,.031,.051,.94),X,562*K,376*K,46*K);
+        DrawRect(FLinearColor(.99,.62,.22),X,562*K,3*K,46*K);
+        DrawText(TEXT("09     /     INCOMPLETE     +     MILL MATCH"),FLinearColor(1.,.82,.57),
+            X+22*K,575*K,GEngine->GetMediumFont(),K);
+    }
+    if(!Detail && Pawn && (Pawn->Survey().Glass || Signal.Glass)){
         auto Glass=Pawn->Survey();
         if(Signal.Glass){
             Glass.Logged=Signal.End>=0.;Glass.Fix=Signal.Fix;
@@ -171,13 +180,13 @@ void AEchoHUD::DrawHUD()
             Center(TEXT("23 H   59 MIN"),0.f,GEngine->GetLargeFont(),2.1f);
         }
     }
-    if(!SaltViewport::Enabled() && Pawn && Pawn->ReadingNotes() && Signal.End<0.){
+    if(!SaltViewport::Enabled() && Pawn && Pawn->ReadingNotes() && (Signal.End<0. || Ending>=7.)){
         const auto& Basin=Mode->Harbor->Basin;
         const auto& Log=Basin.Inside?Basin.Finds:Mode->Harbor->StoryBasin.Finds;
         const float K=Canvas->SizeY/720.f;
         const float X=Canvas->SizeX-483*K,Y=99*K;
-        DrawRect(FLinearColor(.009,.026,.029,.96),X,Y,437*K,497*K);
-        DrawRect(FLinearColor(.81,.48,.18),X,Y,3*K,497*K);
+        DrawRect(FLinearColor(.009,.026,.029,.96),X,Y,437*K,546*K);
+        DrawRect(FLinearColor(.81,.48,.18),X,Y,3*K,546*K);
         auto Note=[&](const TCHAR* Text,float Row,bool Bright){
             DrawText(Text,Bright?FLinearColor(.94,.81,.56):FLinearColor(.34,.55,.54),
                 X+29*K,Y+Row*K,GEngine->GetMediumFont(),K*1.11f);
@@ -191,6 +200,7 @@ void AEchoHUD::DrawHUD()
         Note(Log.Restored?TEXT("HOUSEHOLD   /   LOOM RESTORED"):Log.Notes==7?TEXT("Q     RECONSTRUCT THE LOOM"):TEXT("HOUSEHOLD   /   INCOMPLETE"),368,Log.Notes==7);
         Note(Log.Woven?TEXT("MILL   /   DRIVE RESTORED"):Log.Mill==7?TEXT("Q     RECONSTRUCT THE MILL"):TEXT("MILL   /   DYE   GEAR   CLOTH"),412,Log.Mill==7);
         if(Log.Matched)Note(TEXT("05    /    ONE ADULT    ONE CHILD"),450,true);
+        if(Log.Ninth)Note(TEXT("09    /    HALF DIAMOND    +    MILL MATCH"),492,true);
     }
     if (SaltViewport::Enabled()) return;
     const FString Caption=Pawn?Pawn->FieldCaption():Mode->Harbor->Caption();

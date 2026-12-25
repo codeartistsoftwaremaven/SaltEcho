@@ -3,6 +3,7 @@
 // The UE process owns camera collision, character movement and the story.
 #include "HarborScene.h"
 #include "BasinMesh.h"
+#include "Dwelling.h"
 #include "BerthMesh.h"
 #include <sstream>
 #include <algorithm>
@@ -156,6 +157,11 @@ void cavern(){
     add(city.Tide,{0.,0.,6.*basin.Level});
     add(city.Float,{0.,.64*basin.Level,0.});
     add(city.Dial,{},.42);
+    static const SaltBasin::Dwelling home;
+    add(home.Ruin,{});
+    if(!basin.Finds.Found(2))add(home.Wheel,{});
+    if(basin.Finds.Clear()<.998)add(home.Crust,{71.9,5.39,SaltBasin::Floor-9.26});
+    if(basin.Finds.Reconstruct)add(home.Loom,{});
     static const SaltBasin::Berth dock;
     add(dock.Posts,{});
     const auto& signal=basin.Signal;
@@ -185,7 +191,7 @@ void cavern(){
 }
 void memory(){
     live.Faces.clear(); water.Faces.clear();
-    if(!basin.Signal.Glass && std::hypot(eye.X-person.X,eye.Y-person.Y)>.90)surveyor(live);
+    if(!basin.Signal.Glass && !basin.Finds.Reconstruct && !(basin.Finds.Active && basin.Finds.Time>.53 && basin.Finds.Time<1.95) && std::hypot(eye.X-person.X,eye.Y-person.Y)>.90)surveyor(live);
     if(basin.Inside){
         tide=glow=0.;
         cavern();
@@ -294,11 +300,37 @@ void render(double angle,double elev){
         if(basin.Signal.Glass){
             int dx=std::abs(x-W/2),dy=std::abs(y-H/2);
             if((dx==0 && dy<56) || (dy==0 && dx<56))col={249.,203.,121.};
+            const double r=std::hypot(double(dx),double(dy));
+            const double a=std::atan2(x-W*.5,H*.5-y);
+            const double sweep=a<0?a+2.*Pi:a;
+            if(r>190.)col=col*.23;
+            if(std::abs(r-186.)<1.4 || (r>177. && r<186. && std::cos(72.*a)>.988))
+                col=sweep<=basin.Signal.Fix*2.*Pi?V{52,243,211}:V{230,208,157};
             col=col*(1.-.95*Ease((basin.Signal.End-2.8)/3.4));
         }
         auto byte=[](double c){return (unsigned char)min(255.,max(0.,c));};
         rgb[i*3]=byte(col.X);rgb[i*3+1]=byte(col.Y);rgb[i*3+2]=byte(col.Z);
     }
+    }
+}
+// Compact fixed raster lettering keeps the fallback free of font dependencies.
+void lettering(const char* s,int y,int scale,double opacity){
+    static const char keys[]="2359HMINBOUD/";
+    static const unsigned char rows[][7]={
+        {14,17,1,2,4,8,31},{30,1,1,14,1,1,30},{31,16,30,1,1,17,14},{14,17,17,15,1,2,12},
+        {17,17,17,31,17,17,17},{17,27,21,21,17,17,17},{31,4,4,4,4,4,31},
+        {17,25,25,21,19,19,17},{30,17,17,30,17,17,30},{14,17,17,17,17,17,14},
+        {17,17,17,17,17,17,14},{30,17,17,17,17,17,30},{1,1,2,4,8,16,16}
+    };
+    int x=(W-int(std::strlen(s))*6*scale+scale)/2;
+    for(;*s;++s,x+=6*scale){
+        const char* at=std::strchr(keys,*s);
+        if(!at)continue;
+        for(int j=0;j<7*scale;j++)for(int i=0;i<5*scale;i++){
+            if(!(rows[at-keys][j/scale]&(16>>(i/scale))))continue;
+            auto* p=rgb+3*((y+j)*W+x+i);
+            for(int k=0;k<3;k++)p[k]=static_cast<unsigned char>(p[k]*(1.-opacity)+opacity*(k==0?186:232));
+        }
     }
 }
 void sendFrame(bool single){
@@ -341,6 +373,13 @@ int main(int argc,char**){
         auto& signal=basin.Signal;
         input>>signal.Time>>signal.Glass>>signal.Fix>>signal.End;
         F=W*.5/tan(field*Pi/360.);
-        render(angle,elev);sendFrame(argc>1);
+        input>>basin.Finds.Notes>>basin.Finds.Active>>basin.Finds.Time>>basin.Finds.Reconstruct;
+        render(angle,elev);
+        if(signal.End>4.5){
+            const double fade=Ease((signal.End-4.5)/1.6);
+            lettering("INBOUND",H/2-45,2,fade);
+            lettering("23 H  59 MIN",H/2,4,fade);
+        }
+        sendFrame(argc>1);
     }
 }

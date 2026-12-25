@@ -39,3 +39,21 @@ const pier=sample(0,93.6,3.65);
 assert(placement(pier,91.5,15.9,14).pan>.8);
 assert(Math.abs(placement(sample(100,93.6,3.65),91.5,15.9,14).pan)<.02);
 console.log('PASS: one horn across delayed frames, right-side arrival and turn to face it');
+
+// Duplicate decoded frames must not replay a footfall, clasp or exhalation.
+const steps=[];
+client.fakeMixer={
+    createBufferSource(){return {playbackRate:{},connect(n){return n;},start(){steps.push(this.buffer);}};},
+    createGain(){return {gain:{},connect(){},disconnect(){}};}
+};
+vm.runInNewContext('ac=fakeMixer;fieldSounds.push(null,1,2,3,4)',client);
+const motion=Array(54).fill(0);
+motion[41]=-1;
+client.cue(motion.slice(),'');
+for(let id=1;id<=4;++id){
+    motion[50]=motion[51]=id;
+    client.cue(motion.slice(),'');
+    client.cue(motion.slice(),'');
+}
+assert.deepEqual(steps,[1,2,3,4]);
+console.log('PASS: single playback of all four field sounds on repeated frames');

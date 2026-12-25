@@ -2,6 +2,7 @@
 #include "ViewportStream.h"
 #include "SaltEchoHarbor.h"
 #include "Camera/CameraTypes.h"
+#include "Components/SceneComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/Paths.h"
@@ -121,9 +122,18 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
     static const FString Temp=StreamFile(TEXT("frame.tmp"));
     static const FString Dest=StreamFile(TEXT("frame"));
     const FString Words=FieldCaption();
+    double PalmError=-1.;
+    if(Haul>=.32f && Haul<.355f){
+        for(int Side:{-1,1}){
+            const auto* Hand=Joints[Side<0?12:13].Get();
+            const FVector Palm=Hand->GetComponentTransform().TransformPosition(FVector(0.,0.,-10.));
+            const FVector Rail(5440.3,P.Y*100.+Side*21.5,(SaltBasin::Floor-9.235)*100.);
+            PalmError=FMath::Max(PalmError,FVector::Distance(Palm,Rail));
+        }
+    }
     if (auto* File=std::fopen(TCHAR_TO_UTF8(*Temp),"wb"))
     {
-        std::fprintf(File,"%.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.3f %.4f %.3f %.4f %.4f %d %d %d %.3f %d %.3f %.1f %d %d %.3f %.3f %.3f %.3f %d %d %.3f %.3f %.3f %.3f %d %d %d %d %.3f %.3f %d %d %d %.3f %d %.3f %.3f\n%s\n",
+        std::fprintf(File,"%.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.3f %.4f %.3f %.4f %.4f %d %d %d %.3f %d %.3f %.1f %d %d %.3f %.3f %.3f %.3f %d %d %.3f %.3f %.3f %.3f %d %d %d %d %.3f %.3f %d %d %d %.3f %d %.3f %.3f %d %d %.3f %d %d %d %d %d %.4f\n%s\n",
             C.X,C.Y,C.Z,View.Rotation.Yaw,View.Rotation.Pitch,P.X,P.Y,P.Z,double(GetActorRotation().Yaw),
             double(Stride),double(Weight),S.Voyage,S.Answer,int(S.HasRung),LastPacket,LastReset,double(Pitch),S.ReplyStage(),ChartView.Blend,
             double(View.FOV),int(Bow.State),int(Bow.Logged),Bow.Fix,double(StepSide),Bow.T,double(BodyAlpha),int(ReadPlates),
@@ -132,6 +142,8 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
             Site->Basin.Gate,double(Haul),Site->Basin.Detent,int(Site->Basin.Unsealed),
             int(Site->Basin.Interaction(P.X,P.Y)),Site->Basin.Signal.Time,int(Site->Basin.Signal.Glass),
             Site->Basin.Signal.Fix,Site->Basin.Signal.End,
+            (Site->Basin.Inside?Site->Basin:Site->StoryBasin).Finds.Notes,Site->Basin.Finds.Active,Site->Basin.Finds.Time,
+            int(Site->Basin.Finds.Reconstruct),int(Journal),SoundCount,SoundType,int(HasField),PalmError,
             TCHAR_TO_UTF8(*Words));
         if (!std::fclose(File) && !std::rename(TCHAR_TO_UTF8(*Temp),TCHAR_TO_UTF8(*Dest)))
             SaltViewport::Capture(Site->StreamPaused);

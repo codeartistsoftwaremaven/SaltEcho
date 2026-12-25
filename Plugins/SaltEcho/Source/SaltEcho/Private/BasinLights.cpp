@@ -1,6 +1,7 @@
 #include "SaltEchoHarbor.h"
 #include "BasinMesh.h"
 #include "BerthMesh.h"
+#include "Dwelling.h"
 #include "Components/BoxComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
@@ -66,6 +67,18 @@ void ASaltEchoHarbor::BuildBasin()
     Lamp(TidePane,SaltScene::Lake,FLinearColor(.009,.071,.086),.29f)->SetScalarParameterValue(TEXT("Reveal"),.39f);
     Meter=Add(City.Float);
     Lamp(Meter,SaltScene::Light,FLinearColor(.14,.85,1.),2.1f);
+    SaltBasin::Dwelling Home;
+    auto* Ruin=Add(Home.Ruin);
+    Ruin->SetMaterial(SaltScene::Shale,Lane->GetMaterial(SaltScene::Shale));
+    Lamp(Ruin,SaltScene::Light,FLinearColor(.17,.83,.94),1.75f);
+    Spindle=Add(Home.Wheel);
+    Lamp(Spindle,SaltScene::Light,FLinearColor(.06,.66,.95),2.7f);
+    Hoarfrost=Add(Home.Crust);
+    Hoarfrost->SetRelativeLocation(FVector(71.9,5.39,SaltBasin::Floor-9.26)*100.);
+    Warp=Add(Home.Loom);
+    Warp->SetCastShadow(false);
+    Lamp(Warp,SaltScene::Light,FLinearColor(.06,.91,.89),1.48f);
+    Lamp(Warp,SaltScene::Silk,FLinearColor(.99,.46,.084),1.5f);
     SaltBasin::Berth Quay;
     Add(Quay.Posts);
     Mooring=Add(Quay.Hawser);
@@ -114,6 +127,9 @@ void ASaltEchoHarbor::BuildBasin()
     Pool(83.,6.,-6.,FLinearColor(.21,.68,1.),8.);
     Pool(92.,1.,-1.5,FLinearColor(.28,.83,1.),15.);
     Pool(51.,7.,3.,FLinearColor(.39,.69,.83),15.);
+    Pool(69.,2.17,-7.09,FLinearColor(1.,.684,.31),5.8);
+    Pool(71.71,4.91,-7.22,FLinearColor(.215,.72,.92),5.4);
+    Pool(64.,2.63,-7.89,FLinearColor(.98,.59,.31),4.1);
     Torch=NewObject<USpotLightComponent>(this);
     Torch->SetupAttachment(RootComponent);
     Torch->SetLightColor(FLinearColor(1.f,.873f,.65f));
@@ -131,6 +147,7 @@ void ASaltEchoHarbor::Lighting(const FVector& Eye,const FRotator& Direction,floa
     const bool On=Basin.Inside;
     const float Close=FMath::Clamp(Narrow,0.f,1.f);
     Torch->SetIntensity(On?FMath::Lerp(2300.f,675.f,Close)*(1.f-float(Basin.Reveal)):Close*527.f);
+    if(On && (Basin.Finds.Reconstruct || Basin.Finds.Active))Torch->SetIntensity(66.f);
     if(On!=Below){
         Below=On;
         TInlineComponentArray<UDirectionalLightComponent*> Sunlight;
@@ -175,10 +192,17 @@ void ASaltEchoHarbor::Lighting(const FVector& Eye,const FRotator& Direction,floa
     SealStop->SetCollisionEnabled(Basin.Gate>=.98?ECollisionEnabled::NoCollision:ECollisionEnabled::QueryOnly);
     static const float Lux[]={10400,8400,11400,3080,2730,4600,2800,13800,16100};
     for(int I=0;I<9;++I) Pools[I+7]->SetIntensity(Lux[I]*(I==7?Lift:Rise));
+    Pools[16]->SetIntensity(Rise*2450.f);
+    Pools[17]->SetIntensity(Rise*1540.f);
+    Pools[18]->SetIntensity(Rise*830.f);
     const double Clock=FMath::Max(0.,Basin.Age);
     TidePane->SetRelativeLocation(FVector(5.1*std::sin(Clock*.91),3.6*std::cos(Clock*.72),
         600.*Basin.Level+.9*std::sin(Clock*1.73)));
     Meter->SetRelativeLocation(FVector(0,64.*Basin.Level,0));
+    Spindle->SetVisibility(!Basin.Finds.Found(2));
+    Hoarfrost->SetVisibility(Basin.Finds.Clear()<.998);
+    Hoarfrost->SetRelativeScale3D(FVector(1.,1.,1.-.99*Basin.Finds.Clear()));
+    Warp->SetVisibility(Basin.Finds.Reconstruct);
     const auto& Signal=Basin.Signal;
     const double Wind=SaltHarbor::Ease((Signal.Time-1.1)/3.);
     Mooring->SetRelativeLocation(FVector(94.,6.51,SaltBasin::Floor-5.12)*100.);

@@ -160,6 +160,25 @@ void AEchoHUD::DrawHUD()
             Center(TEXT("23 H   59 MIN"),0.f,GEngine->GetLargeFont(),2.1f);
         }
     }
+    if(Pawn && Pawn->ReadingNotes() && Signal.End<0.){
+        const auto& Basin=Mode->Harbor->Basin;
+        const auto& Log=Basin.Inside?Basin.Finds:Mode->Harbor->StoryBasin.Finds;
+        const float K=Canvas->SizeY/720.f;
+        const float X=Canvas->SizeX-483*K,Y=99*K;
+        DrawRect(FLinearColor(.009,.026,.029,.96),X,Y,437*K,497*K);
+        DrawRect(FLinearColor(.81,.48,.18),X,Y,3*K,497*K);
+        auto Note=[&](const TCHAR* Text,float Row,bool Bright){
+            DrawText(Text,Bright?FLinearColor(.94,.81,.56):FLinearColor(.34,.55,.54),
+                X+29*K,Y+Row*K,GEngine->GetMediumFont(),K*1.11f);
+        };
+        Note(TEXT("KUNLUN   /   FIELD JOURNAL"),28,true);
+        Note(Basin.Preview?TEXT("TRIAL    /    -145 m"):TEXT("SURVEY   /   NORTH SHORE"),59,false);
+        Note(Pawn->Survey().Logged?TEXT("01     FERRY MARK   /   FIXED"):TEXT("01     FERRY MARK   /   ..."),116,Pawn->Survey().Logged);
+        Note(Log.Found(1)?TEXT("02     NINE HEIGHT MARKS"):TEXT("02     DOOR JAMB   /   ..."),184,Log.Found(1));
+        Note(Log.Found(2)?TEXT("03     SPINDLE WHORL  +  BLUE THREAD"):TEXT("03     CERAMICS   /   ..."),252,Log.Found(2));
+        Note(Log.Found(3)?TEXT("04     SALT TABLET   /   TRANSCRIBED"):TEXT("04     SALT TABLET   /   ..."),320,Log.Found(3));
+        Note(Log.Notes==7?TEXT("Q     RECONSTRUCT THE LOOM"):TEXT("HOUSEHOLD   /   INCOMPLETE"),417,Log.Notes==7);
+    }
     if (SaltViewport::Enabled()) return;
     const FString Caption=Pawn?Pawn->FieldCaption():Mode->Harbor->Caption();
     if (Caption.IsEmpty()) return;

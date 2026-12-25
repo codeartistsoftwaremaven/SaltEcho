@@ -27,6 +27,7 @@ class ASurveyor : public ACharacter
 public:
     ASurveyor();
     FString FieldCaption() const;
+    bool ReadingNotes() const {return Journal;}
     const SaltSurvey::Station& Survey() const { return Bow; }
     virtual void Tick(float DeltaSeconds) override;
     virtual void CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult) override;
@@ -44,6 +45,12 @@ private:
     bool FacingPlates=false,ReadPlates=false;
     bool VaultHeld=false,StreamVault=false,FacingRunes=false;
     int32 ActionCursor=0;
+    bool Journal=false,HasField=false;
+    int SavedField=-1;
+    void RecordField();
+    bool ResumeField();
+    double Pace=0.,Exertion=0.;
+    int SoundCount=0,SoundType=0;
     float Haul=-1.f;
     FVector GrabFrom=FVector::ZeroVector;
     bool ClimbingUp=true;

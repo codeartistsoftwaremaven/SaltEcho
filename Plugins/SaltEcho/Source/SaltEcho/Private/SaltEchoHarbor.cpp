@@ -83,7 +83,7 @@ void ASaltEchoHarbor::Tick(float DeltaSeconds)
     if(Calling && !Sounded)Strike(3);
     if(!Calling && Sounded && Voices[3].IsValid())Voices[3]->Stop();
     Sounded=Calling;
-    for (int32 I=0;I<4;++I)
+    for (int32 I=0;I<8;++I)
     {
         if (Life[I]<=0) continue;
         Life[I]-=DeltaSeconds;

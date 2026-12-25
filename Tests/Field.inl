@@ -84,5 +84,5 @@ void KitAndMarks()
         Shot.Step(6.,Dt,false,false,true);
         Check(!Shot.Blend,"walk during reply didn't veto");
     }
-    std::printf("PASS: %zu field kit triangles, 11 pivots, two signal panels.\n",Faces);
+    std::printf("PASS: %zu field kit triangles, %d pivots, two signal panels.\n",Faces,JointCount);
 }

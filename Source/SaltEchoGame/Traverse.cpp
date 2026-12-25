@@ -6,6 +6,7 @@
 void ASurveyor::LeaveStation()
 {
     Bow=SaltSurvey::Station{};
+    Journal=false;SavedField=-1;Pace=Exertion=0.;SoundCount=SoundType=0;
     StepSide=0;
     LastFoot=FVector::ZeroVector;
     SurveyPress=false;Haul=-1.f;FacingRunes=false;
@@ -92,7 +93,23 @@ FString ASurveyor::FieldCaption() const
             if(Here.X<40.)return TEXT("沉没的街区　 /　 东岸旧渠");
             if(Here.X>=52.5 && Here.X<=56.4)return Here.X<54.45?
                 TEXT("E　抓住铜箍，翻上断渠"):TEXT("E　沿断渠退回石梯");
-            if(Here.X>60.5 && Here.X<65.)return TEXT("门槛上刻着一排身高记号。最后一笔只到腰间。");
+            const auto& Finds=Basin.Finds;
+            if(Finds.Reconstruct)return TEXT("测绘复原　 /　 窗下曾经有一架织机。松开 Q 返回。");
+            if(Finds.Active==1)return TEXT("拓录门框上的身高刻痕……");
+            if(Finds.Active==2)return TEXT("俯身查看陶罐旁的小圆片……");
+            if(Finds.Active==3)return TEXT("拭去盐霜，辨认石板上的刻字……");
+            if(Finds.Message>0.){
+                if(Finds.Last==1)return TEXT("九道身高刻痕，最浅的那道旁边刻着一只小手。");
+                if(Finds.Last==2)return TEXT("收录　 /　 陶纺轮。孔里还缠着一截褪色的蓝线。");
+                if(Finds.Last==3)return TEXT("拓片　 /　 「织完这匹布，就带你去看船。」");
+            }
+            if(Finds.Notes==7 && Here.X>=65. && Here.X<=74.9)return TEXT("按住 Q　复原旧居　　 按住 J　查看考古日志");
+            switch(SaltBasin::Research::Nearby(Here.X,Here.Y)){
+            case 1:return TEXT("E　查看左侧门框上的身高刻痕");
+            case 2:return TEXT("E　查看左侧陶器旁的圆片");
+            case 3:return TEXT("E　擦去右侧石板上的盐霜");
+            default:break;
+            }
             if(Basin.Unsealed){
                 if(Basin.Gate<1.)return TEXT("第五泊位　 /　 水门开启");
                 const auto& Signal=Basin.Signal;
@@ -105,9 +122,9 @@ FString ASurveyor::FieldCaption() const
                         return Signal.Horizontal()>0.?TEXT("向右微调，对准桅杆上的菱形"):TEXT("向左微调，对准桅杆上的菱形");
                     return Signal.Vertical()>0.?TEXT("抬高测绘镜，对准菱形"):TEXT("压低测绘镜，对准菱形");
                 }
-                if(Basin.OnPier(Here.X) && Signal.Time>=4.)return TEXT("按住 Q　架起测绘镜，查看右侧水面");
+                if(Basin.OnPier(Here.X) && Signal.Time>=SaltBasin::Arrival::HornTime)return TEXT("按住 Q　架起测绘镜，查看右侧水面");
                 if(Basin.OnPier(Here.X) && Signal.Time>=1.45)return TEXT("右边的缆绳……被什么拉住了。");
-                return Here.X>88.?TEXT("第五艘船的预计返航时间，是明天。"):TEXT("沿石阶进入第五泊位");
+                return Here.X>88.?TEXT("明天靠岸？　向右转，低头看缆绳下方的水面。"):TEXT("沿石阶进入第五泊位");
             }
             const auto Focus=Basin.Interaction(Here.X,Here.Y);
             if(Focus==SaltBasin::Focus::Seal){
@@ -141,6 +158,8 @@ FString ASurveyor::FieldCaption() const
         TEXT("将十字线对准船徽中心，保持片刻");
     if(Bow.Perched()) return Bow.Logged?TEXT("E　下船　·　去听铜钟，留意渡船经过的水位标"):
         TEXT("按住 Q　架起测绘镜　　 E　沿断板下船");
+    if(HasField && SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Start)<3.)
+        return TEXT("L　继续山腹考察　　 V　独立预览　　 W　从盐滩出发");
     if(CanClimb({Here.X,Here.Y,Here.Z})) return Bow.Logged?
         TEXT("E　再次登船　　　旧港铜钟在巨门前"):TEXT("E　抓住铜边，翻上船头");
     if(Here.X< -14.4 && Here.X> -23. && Here.Y>10. && !Bow.Logged)
@@ -214,7 +233,7 @@ void ASurveyor::CanalStep(float Dt,bool Use,float Side)
         Left-=Slice;
         // Hold the lip while traversing. Release resumes the same swept climb.
         if(ClimbingUp && Haul>=.32f && Haul<.355f && Side!=0.f){
-            GrabFrom.Y=FMath::Clamp(GrabFrom.Y+Side*Slice*92.,215.,515.);
+            GrabFrom.Y=100.*SaltBasin::AlongLip(GrabFrom.Y*.01,Side,Slice);
         }else Haul=FMath::Clamp(Haul+float(Slice*(ClimbingUp?1.:-1.)/1.7),0.f,1.f);
         const double T=Haul;
         const double Low=ClimbingUp?GrabFrom.X:5350.;

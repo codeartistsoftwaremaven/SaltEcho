@@ -29,11 +29,15 @@ void ASaltEchoHarbor::LoadBells()
     Read(TEXT("HarborBell.wav"),BellPCM);
     Read(TEXT("DistantReply.wav"),ReplyPCM);
     Read(TEXT("Inbound.wav"),HornPCM);
+    Read(TEXT("Gravel.wav"),Footage[0]);
+    Read(TEXT("Wade.wav"),Footage[1]);
+    Read(TEXT("Clasp.wav"),Footage[2]);
+    Read(TEXT("Breath.wav"),Footage[3]);
 }
 
 void ASaltEchoHarbor::Strike(int32 Index)
 {
-    const TArray<uint8>& PCM=Index==3?HornPCM:Index?ReplyPCM:BellPCM;
+    const TArray<uint8>& PCM=Index>=4?Footage[Index-4]:Index==3?HornPCM:Index?ReplyPCM:BellPCM;
     if (!PCM.Num()) return;
     if (Voices[Index].IsValid()) Voices[Index]->Stop();
     auto* Voice=NewObject<UAudioComponent>(this);
@@ -50,7 +54,7 @@ void ASaltEchoHarbor::Strike(int32 Index)
     Voice->SetupAttachment(RootComponent);
     const auto P=Story.Answer>=0?SaltHarbor::Inner:SaltHarbor::Outer;
     // Two successive returns arrive from opposite galleries.
-    const FVector Source=Index==3?FVector(91.5,15.9,SaltBasin::Floor-7.):Index?FVector(118,Index==1?21.:41.,6):FVector(P.X,P.Y,2.8);
+    const FVector Source=Index>=4?FoleyAt*.01:Index==3?FVector(91.5,15.9,SaltBasin::Floor-7.):Index?FVector(118,Index==1?21.:41.,6):FVector(P.X,P.Y,2.8);
     Voice->SetRelativeLocation(Source*100.);
     auto* Wave=NewObject<USoundWaveProcedural>(Voice);
     Wave->SetSampleRate(44100);
@@ -59,7 +63,7 @@ void ASaltEchoHarbor::Strike(int32 Index)
     Wave->bLooping=false;
     Wave->QueueAudio(PCM.GetData(),PCM.Num());
     Voice->SetSound(Wave);
-    Voice->SetVolumeMultiplier(Index==2?.94f:(Index?.83f:.76f));
+    Voice->SetVolumeMultiplier(Index>=4?.38f:Index==2?.94f:(Index?.83f:.76f));
     Voice->RegisterComponent();
     Voice->Play();
     Life[Index]=Wave->Duration+.25f;

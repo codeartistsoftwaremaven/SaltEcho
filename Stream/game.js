@@ -2,8 +2,9 @@
 const $=id=>document.getElementById(id);
 const view=$('view'),ctx=view.getContext('2d',{alpha:false});
 const statusEl=$('status'),go=$('go'),caption=$('caption'),body=document.body;
-const keys=new Set(),buttons={KeyW:1,KeyS:2,KeyA:4,KeyD:8,ShiftLeft:16,ShiftRight:16,KeyF:32,KeyQ:64,KeyV:128};
+const keys=new Set(),buttons={KeyW:1,KeyS:2,KeyA:4,KeyD:8,ShiftLeft:16,ShiftRight:16,KeyF:32,KeyQ:64,KeyV:128,KeyJ:256,KeyL:512};
 let socket,playing=false,resume=false,dx=0,dy=0,last=null;
+const fieldSounds=[];
 let ac,gain,muted=false,bell,reply,horn;
 async function loadBell(name){
     const r=await fetch('/'+name+'.wav');
@@ -15,6 +16,9 @@ function audio(){
         gain=ac.createGain();
         gain.connect(ac.destination);
         gain.gain.value=muted?0:.82;
+        ['Gravel','Wade','Clasp','Breath'].forEach((name,i)=>{
+            loadBell(name).then(b=>fieldSounds[i+1]=b).catch(()=>{});
+        });
         Promise.all([loadBell('HarborBell'),loadBell('DistantReply'),loadBell('Inbound')])
             .then(v=>[bell,reply,horn]=v)
             .catch(()=>{$('mute').textContent='音效不可用';});
@@ -67,8 +71,17 @@ function cue(f,text){
         for(const v of voices.values())aim(v,f);
         if((f[11]>=0 && (last[11]<0 || f[11]<last[11])) ||
            (f[12]>=0 && last[12]<0))strike(bell,f,0);
+        if(f[50]>last[50] && fieldSounds[f[51]]){
+            const sound=ac.createBufferSource(),level=ac.createGain();
+            sound.buffer=fieldSounds[f[51]];
+            level.gain.value=f[51]===4?.19:.32;
+            sound.playbackRate.value=.958+(f[50]%7)*.014;
+            sound.connect(level).connect(gain);
+            sound.onended=()=>level.disconnect();
+            sound.start();
+        }
         if(f[41]>=3.25 && last[41]<3.25)strike(horn,f,3);
-        if(!f[27])for(const [src,v] of voices)if(v.horn)src.stop();
+        if(!f[27] || f[41]<0)for(const [src,v] of voices)if(v.horn)src.stop();
         if(f[17]>last[17])strike(reply,f,f[17]);
     }
     // Never acknowledge an undecoded, superseded or paused frame.
@@ -76,7 +89,19 @@ function cue(f,text){
         socket.send('shown '+f[15]+' '+f[17]);
     if(playing || !same)last=f;
     caption.textContent=text;
-    const reading=f[40]===1 && f[35]>0;
+    const notebook=!!f[49] && f[44]<0;
+    $('fieldnotes').hidden=!notebook;
+    if(notebook){
+        const n=f[45]|0;
+        $('record').textContent=[
+            f[21]?'船头  ·  已测绘菱形船徽':'船头  ·  待测绘',
+            n&1?'门框  ·  九道身高刻痕和一枚小手印':'门框  ·  未拓录',
+            n&2?'陶纺轮  ·  轴孔里留着一截蓝线':'陶器  ·  未收录',
+            n&4?'石板  ·  织完这匹布，就带你去看船。':'石板  ·  未释读',
+            n===7?'回到旧居，按住 Q 查看织机复原。':''
+        ].join('\n');
+    }
+    const reading=!notebook && f[40]===1 && f[35]>0;
     $('book').hidden=!reading;
     if(reading){
         $('lastSlip').classList.toggle('veil',f[35]===1);
@@ -84,7 +109,7 @@ function cue(f,text){
     }
     $('help').textContent=f[44]>=0?'V 返回地表　·　R 重新开始':
         f[42]?'移动鼠标校准　·　松开 Q 收镜':f[27]?(f[29]>=8.1?
-        'E 攀爬 / 查阅 / 开闸　·　V 返回地表　·　Esc 暂停':
+        'E 调查 / 攀爬　·　按住 J 查看日志　·　V 返回　·　Esc 暂停':
         'E 调水位　·　按住 F 合闸　·　V 返回　·　Esc 暂停'):f[19]===12?'移动鼠标校准　·　松开 Q 收镜':
         f[20]===2?'按住 Q 测绘　·　E 下船':
         f[23]>.05?'沿裂缝移动　·　可原路返回':

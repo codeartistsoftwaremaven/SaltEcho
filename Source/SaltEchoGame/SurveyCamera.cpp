@@ -34,14 +34,20 @@ void ASurveyor::Tick(float DeltaSeconds)
             SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Inner)<6.5 && ChartView.Blend<=0.;
         const bool Preview=SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Start)<6. && !Site->State().Sailing();
         const bool Hot=StreamVault || (VaultKey && !VaultHeld);
-        if(Site->Basin.Inside){
+        Journal=Cloud?bool(Keys&256):PC->IsInputKeyDown(EKeys::J);
+        const bool ReturnKey=Cloud?bool(Keys&512):PC->WasInputKeyJustPressed(EKeys::L);
+        if(ReturnKey && Preview && !Site->Basin.Inside && HasField && ResumeField()){
+            Pressed=false;
+        }else if(Site->Basin.Inside){
             if(Hot)SwitchDepth(false);
             else {
                 Site->Basin.Observe(FacingRunes,Dt);
                 Site->Basin.Step(Dt,Here.X,Here.Y,Pressed && Haul<0,Held);
                 auto& Basin=Site->Basin;
+                Basin.Finds.Step(Dt,Here.X,Here.Y,Pressed,Forward!=0 || Right!=0,Scope);
                 Basin.Signal.Step(Dt,Basin.OnPier(Here.X),Scope,DX,DY);
                 CanalStep(Dt,Pressed,Right);
+                RecordField();
                 Site->StreamRing=false;
             }
             Pressed=false;
@@ -54,9 +60,16 @@ void ASurveyor::Tick(float DeltaSeconds)
     const bool Deep=Site.IsValid() && Site->Basin.Inside;
     Traverse(Dt,Pressed,Scope,DX,DY);
     SurveyPress=false;
-    const bool AtLens=Deep && Site->Basin.Signal.Glass;
-    if(AtLens)GetCharacterMovement()->StopMovementImmediately();
-    if(AtLens || Bow.Glass || HadGlass || Dt==0) DX=DY=0;
+    const bool AtLens=Deep && (Site->Basin.Signal.Glass || Site->Basin.Finds.Reconstruct);
+    const bool Studying=Deep && Site->Basin.Finds.Active!=0;
+    if(AtLens || Studying)GetCharacterMovement()->StopMovementImmediately();
+    if(Studying){
+        const auto P=GetActorLocation();
+        const int Id=Site->Basin.Finds.Active;
+        const FVector To=Id==1?FVector(6456,232,P.Z):Id==2?FVector(6900,147,P.Z):FVector(7190,540,P.Z);
+        SetActorRotation(FRotator(0,FMath::FixedTurn(float(GetActorRotation().Yaw),float((To-P).Rotation().Yaw),Dt*420.f),0));
+    }
+    if(AtLens || Studying || Bow.Glass || HadGlass || Dt==0) DX=DY=0;
     // Holding F explicitly lends the camera to the ferry. Release preserves
     // the current world-space view, even while the ferry is moving.
     if(!Deep && Site.IsValid() && !ChartView.AcceptLook(Site->State().Answer,Dt,DX,DY))
@@ -107,18 +120,36 @@ void ASurveyor::Tick(float DeltaSeconds)
     const double Lift=SaltHarbor::Ease(U/.114)*SaltHarbor::Ease((1.-U)/.14);
     const auto Sway=SaltKit::Sway(Stride,Weight,Run);
     const double Load=Lift*SaltHarbor::Ease((U-.40)/.38);
-    const double Lean=Load*18.+Lift*5.+Run*5.;
-    Joints[0]->SetRelativeLocation(FVector(-Lean*1.49,Sway.Y*100.,-92.+Sway.Z*100.-Load*6.2));
+    const double Study=Deep?Site->Basin.Finds.Kneel():0.;
+    const double Lean=Load*18.+Lift*5.+Run*5.+Study*26.;
+    const double Crouch=.39*Study;
+    Joints[0]->SetRelativeLocation(FVector(-Lean*1.49,Sway.Y*100.,-92.+Sway.Z*100.-Load*6.2-Crouch*100.));
     Joints[0]->SetRelativeRotation(FRotator(-Lean,2.1f*Weight*FMath::Sin(Stride),0));
+    const double Grip=Haul<0.f?0.:SaltHarbor::Ease((U-.18)/.12)*SaltHarbor::Ease((.487-U)/.135);
+    const double Slope=Lean*SaltKit::Pi/180.;
+    const double ShoulderX=Feet.X*.01-Lean*.0149+1.405*std::sin(Slope);
+    const double ShoulderZ=Feet.Z*.01-.92-Load*.062+1.405*std::cos(Slope);
+    const auto Pose=SaltKit::Rail(54.303-ShoulderX,ShoulderZ-(SaltBasin::Floor-9.235));
     for(int I=1;I<SaltKit::JointCount;++I){
         double A=SaltKit::Angle(I,Stride,Weight,Run);
         if(I==1 || I==5) A+=5.*Run;
         A+=Lift*(SaltKit::Mantle(I,U)-A);
         double Roll=0;
-        if(Haul>=.32f && Haul<.355f && Right!=0.f && (I==3 || I==7)){
-            const float Beat=FMath::Sin(float(GetActorLocation().Y)*.12f)*(I==3?1.f:-1.f);
-            Roll=Right*13.+Beat*8.;
-            A+=Beat*6.;
+        if(I==3 || I==7)A+=Grip*(Pose.Upper+Lean-A);
+        if(I==4 || I==8)A+=Grip*(Pose.Lower-A);
+        if(I==12 || I==13)A+=Grip*(Pose.Wrist-A);
+        if(I==11){
+            const float Turn=FRotator::NormalizeAxis(Yaw-float(GetActorRotation().Yaw));
+            Joints[I]->SetRelativeRotation(FRotator(Pitch*.23-Study*14.,FMath::Clamp(Turn,-50.f,50.f)*.52*(1.-Study),0));
+            continue;
+        }
+        if(I==14)A=Weight*2.4*std::sin(Stride*2.-.39);
+        if(Study>0.){
+            const double Brush=std::sin(Site->Basin.Finds.Time*12.);
+            const double Bend=I==1 || I==5?86.:I==2 || I==6?-120.:I==9 || I==10?60.:
+                I==7?51.+8.*Brush:I==8?43.:I==3?36.:I==4?61.:0.;
+            A+=Study*(Bend-A);
+            if(I==8)Roll=22.*Brush*Study;
         }
         if(StepSide>0.f){
             const bool Left=I<=4 || I==9;
@@ -131,6 +162,25 @@ void ASurveyor::Tick(float DeltaSeconds)
         }
         Joints[I]->SetRelativeRotation(FRotator(A,0,Roll));
     }
+    if(Site.IsValid() && Dt>0.f){
+        auto Foley=[&](int Id){
+            ++SoundCount;SoundType=Id;
+            if(!Cloud)Site->FieldSound(Id,Feet);
+        };
+        if(Travel<1. && Walk->IsMovingOnGround() && !Bow.Mounted() && Haul<0.f){
+            Pace+=Travel;
+            const double Step=Run>.3f?1.14:.71;
+            if(Pace>=Step){
+                Pace=std::fmod(Pace,Step);
+                Foley(Deep && Feet.Z<(SaltBasin::Floor-9.1)*100.?2:1);
+            }
+        }
+        if((Haul>=0.f && Haul<.6f && Haul-Dt/1.7f<0.f) ||
+            (Studying && Site->Basin.Finds.Time<=Dt))Foley(3);
+        if(Run>.3f || Haul>=0.f)Exertion+=Dt;
+        else Exertion=FMath::Max(0.,Exertion-Dt*.23);
+        if(Exertion>3.3){Foley(4);Exertion=0.;}
+    }
     if (Cloud) ReportStream(DeltaSeconds,Weight);
 }
 
@@ -138,6 +188,22 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
 {
     const FRotator Flat(0,Yaw,0);
     FacingPlates=FacingRunes=false;
+    if(Site.IsValid() && Site->Basin.Inside){
+        const auto& Dig=Site->Basin.Finds;
+        // Detail inserts only follow explicit inspection. Do not turn the
+        // controller or let the instrument move the free camera underneath.
+        if(Dig.Reconstruct || (Dig.Active && Dig.Time>.53 && Dig.Time<1.95)){
+            const int Shot=Dig.Reconstruct?0:Dig.Active;
+            const FVector Eyes[]={{69.35,4.91,-7.84},{63.39,3.03,-8.62},{68.74,2.1,-8.55},{72.32,4.11,-8.43}};
+            const FVector Focus[]={{69.,.68,-7.98},{64.54,2.315,-9.04},{69.,1.315,-9.125},{71.9,5.43,-8.728}};
+            OutResult.Location=(Eyes[Shot]+FVector(0.,0.,SaltBasin::Floor))*100.;
+            OutResult.Rotation=(Focus[Shot]-Eyes[Shot]).Rotation();
+            OutResult.FOV=Shot==2?48.f:Shot==0?56.f:83.f;
+            SetNearVisibility(0.f);
+            Site->Lighting(OutResult.Location,OutResult.Rotation,1.f);
+            return;
+        }
+    }
     if(Site.IsValid() && Site->Basin.Inside && Site->Basin.Signal.Glass){
         const auto& Signal=Site->Basin.Signal;
         SetNearVisibility(0.f);
@@ -161,8 +227,10 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     const bool Deep=Site.IsValid() && Site->Basin.Inside;
     const float Reveal=Deep?float(Site->Basin.Reveal):0.f;
     const float Braced=float(SaltHarbor::Ease((Bow.T-.54)/.46));
-    const float Across=FMath::Lerp(Shoulder+Reveal*132.f,128.f,Braced)*(1.f-StepSide);
-    const float Boom=FMath::Lerp(ArmLength-68.f*Braced+Reveal*266.f,215.f,StepSide);
+    const float Hang=Haul>=0?float(SaltHarbor::Ease(Haul/.25)*SaltHarbor::Ease((1.-Haul)/.34)):0.f;
+    const float Across=FMath::Lerp(FMath::Lerp(Shoulder+Reveal*132.f,128.f,Braced)*(1.f-StepSide),
+        float((365.-GetActorLocation().Y)*.43),Hang);
+    const float Boom=FMath::Lerp(ArmLength-68.f*Braced+Reveal*266.f-135.f*Hang,215.f,StepSide);
     const float Reach=Boom*FMath::Cos(FMath::DegreesToRadians(Down));
     // Lean over the rail only as the player looks down at the moorings.
     // This changes neither the control rotation nor the walk direction.

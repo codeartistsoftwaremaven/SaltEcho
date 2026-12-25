@@ -1,4 +1,5 @@
 #include "BasinMesh.h"
+#include "FieldKit.h"
 #include "BerthMesh.h"
 #include "BowSurvey.h"
 #include <cstdio>
@@ -49,6 +50,63 @@ void BoardGrid()
     }
     std::printf("Bow: %d valid starts, old %d, new %d collisions\n",Valid,Previous,Current);
     Require(Valid>21000 && Previous>300 && Current==0,"approach sweep");
+}
+void FieldSurvey(){
+    using namespace SaltBasin;
+    Vault Scene;
+    Scene.Build();
+    int Runs=0,Blocked=0;
+    double Worst=0.;
+    for(int Rate:{15,24,30,60,120,144}){
+        const double Dt=1./Rate;
+        for(int Side:{-1,1})for(int I=0;I<75;I++){
+            ++Runs;
+            double Y=CanalCenter+1.2*(I-37)/37.;
+            double Prior=Y;
+            bool Old=false;
+            for(int J=0;J<4*Rate;++J){
+                Prior=std::fmax(2.15,std::fmin(5.15,Prior+Side*.92*Dt));
+                Y=AlongLip(Y,Side,Dt);
+                for(const auto& Wall:Scene.Street.Blocks){
+                    if(std::abs(Wall.Center.X-53.97)>Wall.Size.X*.5+.38 ||
+                        std::abs(Wall.Center.Z-(Floor-9.47))>Wall.Size.Z*.5+.92)continue;
+                    const double Safe=Wall.Size.Y*.5+.38;
+                    Require(std::abs(Y-Wall.Center.Y)>Safe,"lateral capsule");
+                    Old|=std::abs(Prior-Wall.Center.Y)<Safe;
+                }
+            }
+            Blocked+=Old;
+            Require(std::abs(Y-CanalCenter-Side*TraverseLimit)<1e-6,"hold limit");
+        }
+        for(int J=0;J<=35;++J){
+            double T=.32+J*.001,R=SaltKit::Pi/180.;
+            double X=53.97-5.*.0149+1.405*std::sin(5.*R);
+            double Z=-10.92+.948+1.66*SaltHarbor::Ease((T-.16)/.49)+.08*std::sin(T*SaltKit::Pi)-.92+1.405*std::cos(5.*R);
+            auto P=SaltKit::Rail(54.303-X,Z+9.235);
+            double A=P.Upper*R,B=A+P.Lower*R,C=B+P.Wrist*R;
+            X+=.294*std::sin(A)+.273*std::sin(B)+.1*std::sin(C);
+            Z-=.294*std::cos(A)+.273*std::cos(B)+.1*std::cos(C);
+            Worst=std::fmax(Worst,std::hypot(X-54.403,Z+9.235));
+        }
+        Arrival Signal;
+        while(Signal.Time<Arrival::HornTime)Signal.Step(Dt,true,true,0.,0.);
+        Require(Signal.Glass,"horn opens scope");
+        Signal.Step(Dt,false,false,0.,0.);
+        Require(!Signal.Glass && Signal.Time<0. && Signal.Fix==0.,"left pier");
+        Signal.Step(Dt,true,false,0.,0.);
+        Require(Signal.Time==0.,"missed wake on return");
+        Research Dig;
+        for(double X:{63.,69.,72.}){
+            Dig.Step(Dt,X,3.5,true,false,false);
+            Dig.Step(Dt,X,3.5,false,true,false);
+            Require(!Dig.Active && !Dig.Found(Research::Nearby(X,3.5)),"cancelled");
+            for(int J=0;J<3*Rate;++J)Dig.Step(Dt,X,3.5,J==0,false,false);
+        }
+        Dig.Step(Dt,69.,3.5,false,false,true);
+        Require(Dig.Notes==7 && Dig.Reconstruct && Dig.Clear()==1.,"loom");
+    }
+    Require(Runs==900 && Blocked==900 && Worst<.001,"rail grip");
+    std::printf("PASS: %d long holds, %d old wall hits, zero new, palm target error %.4f m, survey and wake replay\n",Runs,Blocked,Worst);
 }
 void Waterworks()
 {
@@ -165,4 +223,4 @@ void Waterworks()
     std::printf("PASS: %zu vault triangles, 9 districts, water lock and pause at six rates\n",Faces);
 }
 }
-int main(){BoardGrid();Waterworks();}
+int main(){BoardGrid();FieldSurvey();Waterworks();}

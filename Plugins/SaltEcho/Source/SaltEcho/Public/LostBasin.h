@@ -20,9 +20,10 @@ struct Arrival
     void Step(double Dt,bool OnPier,bool Aim,double DX,double DY){
         if(Dt<=0.)return;
         if(End>=0.){End=std::fmin(12.,End+Dt);Time+=Dt;return;}
-        if(Time<0. && !OnPier)return;
+        // Leaving an unfinished survey resets both the show and the horn.
+        if(!OnPier){*this=Arrival{};return;}
         Time=Time<0.?0.:Time+Dt;
-        Glass=OnPier && Aim && Time>=4.;
+        Glass=Aim && Time>=HornTime;
         if(!Glass){Fix=0.;return;}
         Bore=std::fmax(68.,std::fmin(140.,Bore+DX*.065));
         Tilt=std::fmax(-40.,std::fmin(10.,Tilt+DY*.065));
@@ -30,11 +31,49 @@ struct Arrival
         if(Fix>=1.)End=0.;
     }
 };
+constexpr double CanalCenter=3.65;
+constexpr double TraverseLimit=1.74-.29*.5-.38-.055;
+inline double AlongLip(double Y,double Side,double Dt){
+    const double Next=Y+Side*.92*Dt;
+    return std::fmax(CanalCenter-TraverseLimit,std::fmin(CanalCenter+TraverseLimit,Next));
+}
+struct Research
+{
+    // Jamb, ceramic spindle whorl and salt-covered dedication.
+    int Notes=0,Active=0,Last=0;
+    double Time=0.,Message=0.;
+    bool Reconstruct=false;
+    static int Nearby(double X,double Y){
+        if(X>=61. && X<65. && Y<4.8)return 1;
+        if(X>=67. && X<=70.8 && Y<4.55)return 2;
+        if(X>=71. && X<=73.9 && Y>2.7)return 3;
+        return 0;
+    }
+    bool Found(int Id) const {return Id>0 && Id<=3 && (Notes&(1<<(Id-1)))!=0;}
+    double Kneel() const {return Active?SaltHarbor::Ease(Time/.55)*SaltHarbor::Ease((2.05-Time)/.55):0.;}
+    double Clear() const {return Found(3)?1.:(Active==3?SaltHarbor::Ease((Time-.54)/.94):0.);}
+    void Cancel(){Active=0;Time=Message=0.;Reconstruct=false;}
+    void Step(double Dt,double X,double Y,bool Use,bool Walk,bool Glass){
+        if(Dt<=0.)return;
+        const int Id=Nearby(X,Y);
+        Message=std::fmax(0.,Message-Dt);
+        Reconstruct=Notes==7 && X>=65. && X<=74.9 && Glass && !Active;
+        if(Use && Id && !Active && !Reconstruct && !Walk){Active=Id;Time=Message=0.;}
+        if(!Active)return;
+        if(Active!=Id || Walk){Cancel();return;}
+        Time+=Dt;
+        if(Time>=2.05){
+            Notes|=1<<(Active-1);
+            Last=Active;Active=0;Time=0.;Message=4.5;
+        }
+    }
+};
 struct Control
 {
     bool Inside=false,Preview=false,Inscribed=false,Unsealed=false;
     bool Replay=false;
     Arrival Signal;
+    Research Finds;
     int Page=0;
     double Gate=0.,Study=0.,HoldNote=0.;
     bool StairOpen() const {return Age>=8.1;}
@@ -101,6 +140,7 @@ inline void Transfer(Control& Active,Control& Saved,bool Enter,bool Trial){
             Saved.Replay=true;
         }
         Saved.Signal=Arrival{};
+        Saved.Finds.Cancel();
     }
     Active=Enter && !Trial?Saved:Control{};
     Active.Inside=Enter;

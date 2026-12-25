@@ -27,6 +27,7 @@ public:
     const SaltHarbor::Sequence& State() const { return Story; }
     SaltBasin::Control Basin,StoryBasin;
     void Lighting(const FVector& Eye,const FRotator& Direction,float Narrow);
+    void FieldSound(int Id,const FVector& At){FoleyAt=At;Strike(Id+3);}
     bool Sighted=false;
     bool StreamPaused=false, StreamRing=false;
     int StreamSeen=2;
@@ -54,6 +55,9 @@ private:
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Breakers;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Mooring;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> TidePane;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Spindle;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Hoarfrost;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Warp;
     UPROPERTY() TObjectPtr<UMaterialInterface> Base;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Swatches;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Ferry;
@@ -66,10 +70,12 @@ private:
     TArray<FVector> TraceVertices;
     TArray<int32> TraceIndices;
     void FlushStrokes();
-    TWeakObjectPtr<UAudioComponent> Voices[4];
+    TWeakObjectPtr<UAudioComponent> Voices[8];
+    FVector FoleyAt=FVector::ZeroVector;
+    TArray<uint8> Footage[4];
     TArray<uint8> BellPCM,ReplyPCM,HornPCM;
     bool Sounded=false;
-    float Life[4]={};
+    float Life[8]={};
     SaltHarbor::Sequence Story;
     SaltHarbor::Point Visitor{};
     double Age=0;

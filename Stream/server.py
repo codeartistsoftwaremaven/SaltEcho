@@ -40,7 +40,7 @@ class Page(web.RequestHandler):
         if name=='health':
             self.write(dict(ue=bool(latest()),renderer=bool(captured_view()) if native else renderer.proc.poll() is None,
                             viewport='UE5' if native else 'CPU',connected=bool(player)))
-        elif name in ('HarborBell.wav','DistantReply.wav','Inbound.wav'):
+        elif name in ('HarborBell.wav','DistantReply.wav','Inbound.wav','Gravel.wav','Wade.wav','Clasp.wav','Breath.wav'):
             self.set_header('Content-Type','audio/wav')
             self.write((bells/name).read_bytes())
         elif name=='compare':
@@ -55,11 +55,13 @@ class Page(web.RequestHandler):
         elif name in {'proof/'+s+'-'+v+'.jpg' for s in ('shore','pass','hall') for v in ('old','new')}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'040'/name.split('/')[1]).read_bytes())
-        elif name in ('route','city','quarter','berth'):
+        elif name in ('route','city','quarter','berth','field'):
             self.set_header('Content-Type','text/html; charset=utf-8')
             page=(base/'route.html').read_text(encoding='utf-8')
             info=('失落之城','盐面以下一百四十五米','050/opening','走出裂缝','0.5.0') if name=='city' else (
                 '船头测绘','从搁浅船到隐秘航道','041/bow','船头远望','0.4.1')
+            if name=='field':
+                info=('考古者','一户人家留下的线索','080/hang','手握断渠','0.8.0')
             if name=='berth':
                 info=('第五泊位','看不见的进港船','070/hang','断渠悬挂','0.7.0')
             if name=='quarter':
@@ -67,6 +69,9 @@ class Page(web.RequestHandler):
             for key,value in zip(('name','title','first','alt','version'),info):
                 page=page.replace('@'+key+'@',value)
             self.write(page)
+        elif name in {'proof/080/'+key+'.jpg' for key in 'hang marks jamb kneel whorl brush notes loom'.split()}:
+            self.set_header('Content-Type','image/jpeg')
+            self.write((base.parent/'Docs'/'Proof'/'080'/name.split('/')[-1]).read_bytes())
         elif name in {'proof/070/'+key+'.jpg' for key in 'hang marks entry opening tomorrow wake sight inbound'.split()}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'070'/name.split('/')[-1]).read_bytes())
@@ -150,7 +155,7 @@ class Game(websocket.WebSocketHandler):
         except (ValueError,TypeError):return self.close(4002,'Input')
         self.last=time.monotonic()
         self.active=bool(a[0])
-        keys=a[1]&255 if self.active else 0
+        keys=a[1]&1023 if self.active else 0
         if self.active:
             actions.sample(keys,a[4],a[5])
             if a[5]:seen=0

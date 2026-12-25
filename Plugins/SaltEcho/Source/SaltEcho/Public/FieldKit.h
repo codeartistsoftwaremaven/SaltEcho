@@ -7,13 +7,14 @@
 namespace SaltKit
 {
 using namespace SaltScene;
-enum Dye { Ochre=SkinCount, Boot, Khaki, Tape, Lens, Rust, Webbing, Linen, DyeEnd };
+enum Dye { Ochre=SkinCount, Boot, Khaki, Tape, Lens, Rust, Webbing, Linen, Brass, Hem, Slate, DyeEnd };
 constexpr V Dyes[]={{195,81,36},{43,42,41},{102,99,76},{237,205,146},
-                     {44,92,100},{133,50,26},{68,65,54},{172,152,114}};
+                     {44,92,100},{133,50,26},{68,65,54},{172,152,114},{183,134,74},{218,106,53},{38,52,58}};
 constexpr V Pivot[]={{0,0,0},{0,-.103,.906},{0,-.103,.506},{0,-.215,1.405},{0,-.215,1.111},
                              {0, .103,.906},{0, .103,.506},{0, .215,1.405},{0, .215,1.111},
-                             {0,-.103,.125},{0,.103,.125}};
-constexpr int Parent[]={-1,0,1,0,3,0,5,0,7,2,6};
+                             {0,-.103,.125},{0,.103,.125},
+                             {.025,0,1.504},{0,-.215,.838},{0,.215,.838},{-.224,0,1.36}};
+constexpr int Parent[]={-1,0,1,0,3,0,5,0,7,2,6,0,4,8,0};
 constexpr int JointCount=sizeof(Parent)/sizeof(Parent[0]);
 static_assert(JointCount==sizeof(Pivot)/sizeof(Pivot[0]),"rig mismatch");
 struct Gear
@@ -58,6 +59,12 @@ struct Gear
         Tailor(M,Webbing,0,{{.945,0,.16,.21},{1.018,0,.158,.2}},.74);
         Tailor(M,Rust,0,{{1.37,-.025,.156,.242},{1.432,-.054,.194,.222},{1.488,-.056,.184,.20},{1.535,-.05,.132,.136}});
         Tailor(M,Boot,0,{{1.475,.014,.114,.135},{1.556,.022,.128,.128},{1.633,.04,.094,.107}});
+        auto Separate=[&](int Id,std::size_t Start){
+            auto& Part=Pieces[Id].Faces;
+            Part.insert(Part.end(),M.Faces.begin()+Start,M.Faces.end());
+            M.Faces.resize(Start);
+        };
+        const auto Neck=M.Faces.size();
         // Buff over the nose, glacier glasses and a tied coil of hair.
         Tailor(M,Linen,0,{{1.509,.064,.049,.071},{1.571,.064,.087,.094},
             {1.632,.042,.108,.1},{1.692,.02,.109,.094},{1.72,.014,.091,.081}},1.,.009);
@@ -80,17 +87,36 @@ struct Gear
             M.Rod({-.162,Y*.056-.016,1.607+Z*.056},{-.242,Y*.034-.016,1.6+Z*.027},.014,.013,Boot,6);
         }
         M.Rod({-.107,-.006,1.63},{-.139,-.013,1.624},.069,.064,Rust,12);
+        // Copper hinges, leather bridge, double-stitched glacier goggles.
+        for(int S:{-1,1}){
+            for(int I=0;I<20;I++){
+                auto Rim=[&](double A){return V{.165,.054*S+.045*std::sin(A),1.629+.024*std::cos(A)};};
+                M.Rod(Rim(I*Pi/10.),Rim((I+1)*Pi/10.),.003,.003,Brass,5,false);
+            }
+            M.Rod({.123,.093*S,1.633},{-.049,.117*S,1.617},.009,.008,Slate,6);
+            M.Rod({.061,.106*S,1.626},{.073,.105*S,1.626},.011,.011,Brass,6);
+            for(int I=0;I<6;++I)M.Rod({.069,.079*S,1.685+I*.006},
+                {-.052,.119*S,1.635+I*.006},.0045,.003,Webbing,5);
+        }
+        M.Rod({.169,-.015,1.638},{.169,.015,1.638},.006,.006,Boot,6);
+        Separate(11,Neck);
         // Fluted hood lying against the nape, retaining the orange silhouette.
         Tailor(M,Ochre,0,{{1.323,-.108,.099,.152},{1.421,-.11,.14,.237},
             {1.472,-.098,.127,.215},{1.516,-.101,.109,.194},{1.528,-.095,.068,.168}},.91,.071);
         Tailor(M,Rust,0,{{1.473,-.104,.132,.199},{1.497,-.104,.127,.203}},.92,.056);
         M.Rod({.158,0,.989},{.165,0,1.429},.008,.008,Boot,6);
+        const auto Pack=M.Faces.size();
         // Canvas rucksack with a compression lid, lower pocket and laced map sleeve.
         Tailor(M,Khaki,0,{{.969,-.21,.069,.125},{1.012,-.214,.108,.168},{1.2,-.224,.115,.174},
             {1.338,-.216,.106,.16},{1.42,-.198,.072,.14}},.46,.046);
         Tailor(M,Webbing,0,{{1.30,-.226,.118,.173},{1.37,-.215,.128,.181},{1.424,-.2,.094,.153}},.54);
         Tailor(M,Webbing,0,{{1.013,-.286,.065,.117},{1.081,-.293,.073,.149},{1.153,-.295,.067,.14}},.45);
         M.Rod({-.22,-.211,1.44},{-.22,.211,1.44},.061,.061,Linen,12);
+        Tailor(M,Slate,0,{{1.159,-.344,.018,.067},{1.205,-.35,.024,.073},{1.297,-.34,.019,.07}},.47);
+        M.Brick({-.38,0,1.24},{.013,.09,.07},Brass);
+        M.Brick({-.388,0,1.24},{.009,.08,.06},Lens);
+        for(int I=-2;I<=2;I++)M.Brick({-.395,.014*I,1.241},{.003,.004,.032-.004*std::abs(I)},Tape);
+        Separate(14,Pack);
         M.Rod({-.214,.157,1.388},{-.197,.161,1.926},.012,.004,Boot,7);
         M.Rod({-.193,.159,1.914},{-.193,.159,1.935},.012,.012,Tape,7);
         for(int S:{-1,1})
@@ -119,6 +145,23 @@ struct Gear
             auto& Ankle=Pieces[S<0?9:10];
             Tailor(Ankle,Boot,Y,{{.003,.042,.157,.081},{.037,.043,.16,.082},{.085,.038,.143,.077},
                 {.137,0,.09,.073},{.218,0,.086,.074},{.24,0,.089,.074}},.65,.011);
+            // Offset tread, lacing, heel guard, and pleated shell panels.
+            for(int K=0;K<7;K++){
+                Ankle.Brick({-.079+.039*K,Y,.017},{.023,.156,.029},Slate);
+                if(K<4){
+                    double X=.146-K*.021,Z=.088+K*.022;
+                    for(int D:{-1,1}){
+                        Ankle.Rod({X,Y+D*.054,Z},{X-.021,Y-D*.054,Z+.022},.004,.003,Linen,5);
+                        Ankle.Brick({X,Y+D*.055,Z},{.015,.013,.012},Brass);
+                    }
+                }
+            }
+            Tailor(Ankle,Slate,Y,{{.035,.028,.158,.083},{.052,.029,.157,.083}},.65);
+            for(int K=0;K<4;K++){
+                const double Z=1.153+K*.044;
+                Arm.Rod({-.057,ArmY+S*.064,Z+.025},{.028,ArmY+S*.077,Z},.007,.004,K%2?Hem:Rust,6);
+                Hip.Rod({-.072,Y+S*.054,.61+K*.051},{-.102,Y+S*.02,.599+K*.051},.007,.006,Webbing,6);
+            }
             Tailor(Leg,Webbing,Y,{{.166,0,.092,.08},{.238,0,.093,.077},{.264,0,.084,.084}});
             Tailor(Arm,Ochre,ArmY,{{1.072,-.01,.064,.074},{1.13,-.01,.087,.082},
                 {1.161,-.006,.076,.076},{1.215,0,.086,.083},{1.349,0,.097,.092},
@@ -127,9 +170,25 @@ struct Gear
             Tailor(Arm,Tape,ArmY,{{1.306,0,.1,.098},{1.33,0,.101,.098}});
             Tailor(Hand,Ochre,ArmY,{{.842,0,.064,.06},{.896,0,.074,.067},{.939,0,.065,.065},
                 {1.035,-.01,.082,.074},{1.106,-.01,.077,.076},{1.153,-.01,.052,.064}},.95,.062);
-            Tailor(Hand,Boot,ArmY,{{.692,.016,.035,.028},{.726,.01,.057,.033},{.799,0,.061,.048},
+            auto& Palm=Pieces[S<0?12:13];
+            Tailor(Palm,Boot,ArmY,{{.692,.016,.035,.028},{.726,.01,.057,.033},{.799,0,.061,.048},
                 {.838,0,.049,.044},{.883,0,.073,.066}},.88);
-            Hand.Rod({.042,ArmY,.798},{.085,ArmY-.028*S,.747},.029,.016,Boot,7);
+            Palm.Rod({.042,ArmY,.798},{.085,ArmY-.028*S,.747},.029,.016,Boot,7);
+        }
+        // Storm flap and double row of snaps down the front of the shell.
+        for(int K=0;K<7;K++){
+            double Z=1.065+.049*K;
+            M.Brick({.162,.019,Z},{.018,.019,.052},Rust);
+            M.Rod({.166,.02,Z},{.177,.02,Z},.007,.007,Brass,6);
+        }
+        for(int S:{-1,1}){
+            M.Rod({.148,.078*S,1.36},{.139,.127*S,1.33},.012,.009,Hem,6);
+            M.Rod({-.16,.155*S,1.41},{-.196,.14*S,1.462},.008,.008,Hem,6);
+            for(int I=0;I<8;I++){
+                auto P=[&](int J){double R=.25+J*.15;
+                    return V{-.102-.138*std::cos(R),S*.233*std::sin(R),1.433+.013*std::sin(3.*R)};};
+                M.Rod(P(I),P(I+1),.005,.005,Hem,6,false);
+            }
         }
         // Spare line wound around the left shoulder of the pack, and two
         // aluminium locking gates clipped through the lower webbing.
@@ -173,7 +232,7 @@ struct Gear
             Tailor(Hand,Webbing,.215*S,{{.825,0,.079,.068},{.866,0,.082,.072}},.81,.01);
             for(int I=0;I<4;++I){
                 double X=-.033+I*.024;
-                Hand.Rod({X,.229*S,.754},{X+.022,.227*S,.686+.006*std::abs(I-2)},.014,.011,Boot,7);
+                Pieces[S<0?12:13].Rod({X,.229*S,.754},{X+.022,.227*S,.686+.006*std::abs(I-2)},.014,.011,Boot,7);
             }
         }
         M.Rod({-.223,-.199,1.27},{-.223,-.199,1.838},.013,.009,Webbing,9);
@@ -183,6 +242,16 @@ struct Gear
             for(V* P:{&F.A,&F.B,&F.C}) *P=*P-Pivot[I];
     }
 };
+// Two-link planar arm plus an independently pitched glove. Coordinates
+// are relative to the shoulder. Reach the same fixed rail from either side.
+struct GripPose { double Upper,Lower,Wrist; };
+inline GripPose Rail(double Forward,double Drop){
+    constexpr double A=.294,B=.273;
+    const double Theta=std::acos(std::fmax(-1.,std::fmin(1.,
+        (Forward*Forward+Drop*Drop-A*A-B*B)/(2*A*B))));
+    const double First=std::atan2(Forward,Drop)-std::atan2(B*std::sin(Theta),A+B*std::cos(Theta));
+    return {First*180./Pi,Theta*180./Pi,90.-(First+Theta)*180./Pi};
+}
 // During stance the boot travels backwards at exactly the speed of the
 // pelvis. Shorter ground contact at running speed leaves an aerial phase.
 inline double Stance(double Run) { return .50-.215*Run; }
@@ -218,6 +287,7 @@ inline V Sway(double Phase,double Weight,double Run=0.)
 }
 inline double Angle(int I,double Phase,double Weight,double Run=0.)
 {
+    if(I>=11)return 0.;
     const bool Right=I==10 || (I>=5 && I<=8);
     const double T=Right?Phase+Pi:Phase;
     if(I==3 || I==7) return -(24+10*Run)*std::sin(T-.21)*Weight-8-17*Run;
@@ -234,6 +304,7 @@ inline double Angle(int I,double Phase,double Weight,double Run=0.)
 // Hand over hand on the exposed battens, then tuck a knee over the edge.
 inline double Mantle(int I,double U)
 {
+    if(I>=11)return 0.;
     const bool Right=I==10 || (I>=5 && I<=8);
     double A=Right?U-.105:U;
     auto Bump=[](double X,double At,double Width){

@@ -312,7 +312,7 @@ async def check():
                 print('PASS: trial isolated, chapter puzzle solved, kept on second visit')
                 if os.environ.get('SALT_ECHO_FINALE')=='1':
                     from check_quarter import inspect
-                    await inspect(berth=True,chapter=c)
+                    await inspect(berth=True,chapter=c,field=True)
                     print('PASS: surface bells through the inbound signal in one session')
             move(128)
             for _ in range(6):move(128);f=await read()
@@ -322,6 +322,14 @@ async def check():
         move(r=1)
         for _ in range(6):move();f=await read()
         assert abs(f[5]+25)<.2 and abs(f[6]-13)<.2 and f[11]==f[12]==-1
+        if os.environ.get('SALT_ECHO_FINALE')=='1':
+            assert f[52],f
+            for _ in range(6):move(512);f=await read()
+            for _ in range(7):move();f=await read()
+            assert f[27] and not f[33] and f[45]==7 and f[36]==1 and 87.<f[5]<90.,f
+            print('PASS: checkpoint restores the ledger and three finds')
+            move(r=1)
+            for _ in range(6):move();f=await read()
         print('PASS: keyboard route, both bells, two replies, chapter end, reset')
     finally:
         move(r=1)

@@ -6,6 +6,7 @@
 #include "ProceduralMeshComponent.h"
 #include "FieldKit.h"
 #include "Engine/World.h"
+#include "Misc/Paths.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -43,6 +44,7 @@ ASurveyor::ASurveyor()
 void ASurveyor::BeginPlay()
 {
     Super::BeginPlay();
+    HasField=FPaths::FileExists(FPaths::ProjectSavedDir()/TEXT("SaveGames/Field08.txt"));
     if (auto* Mode=GetWorld()->GetAuthGameMode<AEchoGameMode>()) Site=Mode->Harbor;
     using namespace SaltKit;
     auto* Cloth=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/M_Site.M_Site"));
@@ -53,7 +55,8 @@ void ASurveyor::BeginPlay()
         auto* Mat=UMaterialInstanceDynamic::Create(Cloth,this);
         V C=Dye*(1./255.);
         Mat->SetVectorParameterValue(TEXT("Color"),FLinearColor(C.X*C.X,C.Y*C.Y,C.Z*C.Z,1));
-        Mat->SetScalarParameterValue(TEXT("Rough"),.78f);
+        const int Tint=Fabric.Num()+Ochre;
+        Mat->SetScalarParameterValue(TEXT("Rough"),Tint==Lens?.16f:Tint==Brass?.36f:.78f);
         Fabric.Add(Mat);
     }
     // Small stacked penumbras provide contact on the reflective bed even

@@ -3,7 +3,7 @@ import json, os, struct, time
 from pathlib import Path
 from tornado import websocket, httpclient, ioloop, gen
 
-async def inspect(berth=False,chapter=None):
+async def inspect(berth=False,chapter=None,field=False):
     out=Path(__file__).resolve().parent.parent/'Saved'/'Stream'
     origin='http://127.0.0.1:'+str(int(os.environ['SALT_ECHO_PORT']))
     ws=chapter or await websocket.websocket_connect(httpclient.HTTPRequest('ws'+origin[4:]+'/live',headers={'Origin':origin}))
@@ -114,6 +114,14 @@ async def inspect(berth=False,chapter=None):
             await settle(8,15)
             snap('hang')
             assert .32<=f[37]<.355 and f[6]>start+.06,f
+            if field:
+                for side,limit in ((8,4.81),(4,2.49)):
+                    await settle(side,94)
+                    assert .32<=f[37]<.355 and abs(f[6]-limit)<.025,f
+                    snap('right' if side==8 else 'left')
+                    assert 0.<=f[53]<1.,('glove centre off rail in cm',f[53])
+                await settle(8,30)
+                assert .32<=f[37]<.355,f
         while .1<f[37]<.58:await step()
         snap('pull')
         await settle(count=47)
@@ -128,11 +136,49 @@ async def inspect(berth=False,chapter=None):
         if berth:
             snap('marks')
             assert '身高' in cue,(f,cue)
+        async def examine(bit,name):
+            await step(e=1)
+            await settle(count=6)
+            if bit==2:snap('kneel')
+            await settle(count=17)
+            snap(name)
+            assert f[46]==bit and not int(f[45])&(1<<(bit-1)),(f,cue)
+            end=time.monotonic()+5.
+            while f[46]:
+                await step()
+                assert time.monotonic()<end,f
+            assert int(f[45])==(1<<bit)-1,(f,cue)
+        if field:
+            await walk(63.64,3.03,.19)
+            await examine(1,'jamb')
+            await walk(63.74,3.65,.2)
         await walk(69.,3.65)
         snap('house')
         assert -154.55<f[7]<-154.,f
         await face(-87.)
         snap('shelf')
+        if field:
+            await face(0.)
+            await walk(69.,2.43,.19)
+            await face(-77.)
+            await examine(2,'whorl')
+            await face(0.)
+            await walk(69.,3.65,.18)
+            await walk(71.9,4.66,.19)
+            await face(84.)
+            await examine(3,'brush')
+            snap('script')
+            await settle(256,10)
+            assert f[49]
+            snap('notes')
+            await face(0.)
+            await walk(69.,3.82,.24)
+            await face(-93.)
+            await settle(64,10)
+            assert f[48]
+            snap('loom')
+            await settle()
+            assert not f[48]
         await face(0.)
         await walk(80.,3.65)
         snap('archive')
@@ -162,6 +208,14 @@ async def inspect(berth=False,chapter=None):
         while f[36]<1:
             await step()
             assert time.monotonic()<deadline,(f,cue)
+        if field:
+            await walk(91.,3.65)
+            assert '向右' in cue and f[41]<0,(f,cue)
+            await walk(93.6,3.65)
+            await settle(count=41)
+            assert f[41]>0.,f
+            await walk(91.,3.65)
+            assert f[41]<0. and not f[42],f
         await walk(93.6,3.65)
         snap('tomorrow')
         assert '明天' in cue and f[39],(f,cue)
@@ -169,6 +223,13 @@ async def inspect(berth=False,chapter=None):
             await face(104.)
             for _ in range(4):await step(y=-96)
             deadline=time.monotonic()+14.
+            if field:
+                while not f[42]:
+                    await step(64)
+                    assert f[41]<3.8 and time.monotonic()<deadline,f
+                assert f[41]>=3.24,f
+                print('PASS: first horn lens',f[41])
+                await settle()
             while f[41]<4.5:
                 await step()
                 assert time.monotonic()<deadline,(f,cue)
@@ -208,6 +269,7 @@ async def inspect(berth=False,chapter=None):
         rapid('V')
         await settle()
         assert f[27] and f[33] and not f[39] and f[29]<0 and f[35]==0 and f[38]==0
+        if field:assert f[45]==0 and f[46]==0
         print('PASS: V/E bursts, rune, rear, stair, mantle both ways, flood, ledger, gate, berth, preview isolation')
     finally:
         if chapter is None:

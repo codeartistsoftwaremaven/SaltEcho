@@ -112,3 +112,20 @@ python3 -B Stream/check.py
 画面第 41 至 45 项依次为交互对象（0 无、1 案台、2 闸锁）、泊位经过秒数、是否架镜、对准进度和片尾经过秒数。两个时间值为负表示尚未开始。浏览器在时间越过 3.25 秒时播放一次 Inbound.wav。汽笛可用 `python3 Tools/Inbound.py` 重新合成。UE 原生串流使用 Web Audio，非串流模式由游戏在船体位置发声。
 
 在空闲实例上执行 `SALT_ECHO_FINALE=1 SALT_ECHO_PORT=17960 python3 -B Stream/check.py` 可在同一连接内从地表双钟经升降台走到第五泊位，再回到地表并重置。未设置 `SALT_ECHO_FINALE` 时仅检查至第二次在山腹看到点灯，再返回地表。
+
+## 0.8.0 旧居调查
+
+试玩入口的同一服务提供 `/field` 实机图集，浏览图集不占用游戏连接。旧居的三处调查使用 E，按住 J 查阅记录，三处齐全后在屋内按住 Q 复原织机。出生点附近按 L 载入最近的正式检查点。
+
+存档位于运行实例的 `Saved/SaveGames/Field08.txt`。每个实例共用一个槽位。出生点 V 预览独立，正式线路会随街区解锁、调查、读简和开闸更新存档。下列回放会重置会话，正式线路还会写入存档。请使用单独的测试实例，将端口改成该实例的监听端口。
+
+```bash
+# 从仓库根目录运行。前两项连接空闲的 UE 串流实例。
+SALT_ECHO_PORT=17966 python3 -B Stream/check_field.py
+SALT_ECHO_FINALE=1 SALT_ECHO_PORT=17966 python3 -B Stream/check.py
+node Stream/test_spatial.js
+bash Stream/build.sh
+python3 -B Stream/check_fallback.py
+```
+
+输入掩码新增 J（256）和 L（512）。从 1 计数，状态字段 46 至 54 依次为记录位掩码、调查编号、调查用时、织机复原、日志显示、音效序号、音效编号、检查点可用标志和双掌中心最大目标误差（厘米，非悬挂时为 -1）。音效序号用于避免重复帧再次发声。四段探索音效可由 `python3 Tools/FieldSounds.py` 重新生成。

@@ -1,7 +1,17 @@
 const deep=location.pathname==='/city';
 const quarter=location.pathname==='/quarter';
 const berth=location.pathname==='/berth';
-const sites=berth?[
+const field=location.pathname==='/field';
+const sites=field?[
+['hang','握住渠沿','断渠下按 E，在拉起身体前按住 A 或 D。到达两侧墙根会停住，松手翻上去。'],
+['marks','水下的住宅','沿引水渠往前，注意左侧的门框。接近后按 E，可以俯身拓录刻痕。'],
+['jamb','手印','最上面一道刻痕旁有一只小手。这是第一份调查记录。'],
+['kneel','陶器架','走进水中，在左边架子前按 E。调查时移动即可取消，稍后可以再试。'],
+['whorl','陶纺轮','小圆片的轴孔里留着一截蓝线。等调查完成，把纺轮收录到考古日志。'],
+['brush','石板下的字','走到对面案台旁按 E。盐霜剥落后，看看留下的是谁的约定。'],
+['notes','考古日志','按住 J 查看记录。三件线索的调查顺序不限，略过旧居也能抵达泊位。'],
+['loom','复原织机','集齐三条记录后，在旧居内按住 Q。窗下出现了一架旧织机。松手回到原视角。']
+]:berth?[
 ['hang','断渠悬挂','在断渠下按 E，抓牢铜边前按住 A 或 D 横移，松手翻上渠顶。'],
 ['marks','门框上的刻痕','穿过积水前看向门左侧。几道小刻痕一道比一道高，最后一道停在腰间。'],
 ['entry','返航簿','在登记所左侧按 E 展开铜简。只要还在案台旁，第二次按 E 就能读到末页。'],
@@ -39,7 +49,7 @@ const sites=berth?[
 ['reveal','船坞深处','第二口钟就在前方。走近，拉一次钟绳，然后等一等。']
 ];
 const el=id=>document.getElementById(id);
-const imagePath=name=>'/proof/'+(berth?'070/':quarter?'060/':deep?'050/':'041/')+name+'.jpg';
+const imagePath=name=>'/proof/'+(field?'080/':berth?'070/':quarter?'060/':deep?'050/':'041/')+name+'.jpg';
 const nav=document.querySelector('nav');
 const items=sites.map(([name,label])=>{
     const a=document.createElement('a'),img=new Image();

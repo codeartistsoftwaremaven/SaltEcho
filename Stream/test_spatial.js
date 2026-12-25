@@ -57,3 +57,24 @@ for(let id=1;id<=4;++id){
 }
 assert.deepEqual(steps,[1,2,3,4]);
 console.log('PASS: single playback of all four field sounds on repeated frames');
+
+// The notebook follows the current stream, including a return to the surface.
+// A page from the register must not cover the notebook or leak into preview.
+const overlays={};
+document.getElementById=id=>overlays[id]??={classList:{toggle(){}}};
+const pages=Array(61).fill(0);
+pages[27]=1;pages[40]=1;pages[35]=2;pages[44]=-1;pages[45]=7;pages[49]=1;
+client.cue(pages.slice(),'');
+assert.equal(overlays.fieldnotes.hidden,false);
+assert.equal(overlays.book.hidden,true);
+assert.match(overlays.record.textContent,/按住 Q/);
+assert.doesNotMatch(overlays.record.textContent,/一名儿童/);
+pages[54]=7;pages[55]=1;pages[57]=1;pages[58]=1;
+client.cue(pages.slice(),'');
+assert.match(overlays.record.textContent,/一名成人和一名儿童/);
+assert.match(overlays.record.textContent,/◆ 半幅布/);
+pages[49]=0;
+client.cue(pages.slice(),'');
+assert.equal(overlays.fieldnotes.hidden,true);
+assert.equal(overlays.book.hidden,false);
+console.log('PASS: notebook clues, provenance and register exclusion');

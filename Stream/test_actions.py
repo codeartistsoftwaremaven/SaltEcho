@@ -30,6 +30,23 @@ class MailboxTest(unittest.TestCase):
         a.sample(128,0,0)
         self.assertEqual(a.tail,'VV')
 
+    def test_quick_load(self):
+        for bits in range(128):
+            a=Actions([])
+            expected=''
+            for i in range(7):
+                key=512 if (bits>>i)&1 else 128
+                expected+='L' if key==512 else 'V'
+                a.sample(key,0,0)
+                a.sample(0,0,0,False)
+                a=Actions(['0']*7+a.suffix().split()+[str(int(a.held)),str(int(a.load))])
+                a.sample(key,0,0)
+                a.sample(0,0,0)
+            self.assertEqual((a.serial,a.tail),(7,expected))
+            a.sample(512,0,1)
+            a.sample(512,0,0)
+            self.assertEqual(a.suffix(),'0 -')
+
     def test_epoch(self):
         a=Actions([])
         a.sample(128,1,0)

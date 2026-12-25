@@ -2,7 +2,17 @@ const deep=location.pathname==='/city';
 const quarter=location.pathname==='/quarter';
 const berth=location.pathname==='/berth';
 const field=location.pathname==='/field';
-const sites=field?[
+const mill=location.pathname==='/mill';
+const sites=mill?[
+['hall','东岸织造工坊','织机停了，水面上还飘着一截蓝线。'],
+['passage','旧居的侧门','在陶罐架对面找一扇镶着铜条的窄门。调查完旧居的三条线索，记得先按住 Q。'],
+['indigo','池沿的蓝靛','进入工坊往左看。两口染池，只有一口还留着颜色。'],
+['drive','断裂的铜轮','另一侧的传动铜轮缺了几颗齿。断齿散落在脚边。'],
+['textile','半幅布','走到巨型织机跟前，记录布边上的两种菱纹。'],
+['revive','最后一梭','记录三处证据后，在工坊按住 Q，看看断裂的装置如何重新转动。'],
+['blue','蓝色的布','复原过旧居织机，再从泊位观察船身，注意桅杆一侧的布。'],
+['manifest','一大一小','锁定进港信号，读完测绘仪的比对记录。']
+]:field?[
 ['hang','握住渠沿','断渠下按 E，在拉起身体前按住 A 或 D。到达两侧墙根会停住，松手翻上去。'],
 ['marks','水下的住宅','沿引水渠往前，注意左侧的门框。接近后按 E，可以俯身拓录刻痕。'],
 ['jamb','手印','最上面一道刻痕旁有一只小手。这是第一份调查记录。'],
@@ -49,7 +59,7 @@ const sites=field?[
 ['reveal','船坞深处','第二口钟就在前方。走近，拉一次钟绳，然后等一等。']
 ];
 const el=id=>document.getElementById(id);
-const imagePath=name=>'/proof/'+(field?'080/':berth?'070/':quarter?'060/':deep?'050/':'041/')+name+'.jpg';
+const imagePath=name=>'/proof/'+(mill?'090/':field?'080/':berth?'070/':quarter?'060/':deep?'050/':'041/')+name+'.jpg';
 const nav=document.querySelector('nav');
 const items=sites.map(([name,label])=>{
     const a=document.createElement('a'),img=new Image();

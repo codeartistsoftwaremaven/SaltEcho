@@ -85,7 +85,11 @@ inline void Quarter(SaltScene::Mesh& M,SaltScene::Mesh& Entry,SaltScene::Mesh& D
     for(int S:{-1,1}){
         B(64.,Y0+1.74*S,-10.,2.,.29,3.3,Shale,true);
         B(76.,Y0+1.9*S,-9.88,2.,.35,3.74,Shale,true);
-        B(70.,Y0+S*3.91,-8.72,10.,.38,6.,Shale,true);
+        if(S<0)B(70.,Y0-3.91,-8.72,10.,.38,6.,Shale,true);
+        else{
+            B(66.14,Y0+3.91,-8.72,2.28,.38,6.,Shale,true);
+            B(72.61,Y0+3.91,-8.72,4.78,.38,6.,Shale,true);
+        }
         B(82.,Y0+S*4.91,-7.22,10.,.44,6.51,Shale,true);
         for(double X:{65.,75.,77.,86.6}){
             double W=X<76.?2.53:3.53;
@@ -95,8 +99,8 @@ inline void Quarter(SaltScene::Mesh& M,SaltScene::Mesh& Entry,SaltScene::Mesh& D
         }
         for(int I=0;I<5;I++){
             double X=65.88+2.*I;
-            B(X,Y0+S*3.65,-8.1,.26,.4,4.33,Rope);
-            B(X,Y0+S*3.65,-7.3,.28,.45,.13,Bronze);
+            if(S<0 || I!=1)B(X,Y0+S*3.65,-8.1,.26,.4,4.33,Rope);
+            if(S<0 || I!=1)B(X,Y0+S*3.65,-7.3,.28,.45,.13,Bronze);
             B(X+12.,Y0+S*4.43,-6.58,.48,.78,5.51,Patina);
         }
     }

@@ -132,6 +132,18 @@ void ASurveyor::BeginPlay()
             }
             if(Points.IsEmpty()) continue;
             Part->CreateMeshSection(Section,Points,Indices,Normals,UV,TArray<FColor>(),Tangents,false);
+            const bool Arm=I==3 || I==4 || I==7 || I==8;
+            if(I>=1 && I<=8 && ((Arm && Dye==Ochre) || (!Arm && Dye==Khaki))){
+                auto& Skin=Flexible.AddDefaulted_GetRef();
+                Skin.Bone=I;
+                Skin.Section=Section;
+                Skin.Rest=Skin.Posed=Points;
+                Skin.Normals=Skin.Lighting=Normals;
+                for(const FVector& Point:Points){
+                    const double Range=Arm?10.5:13.2;
+                    Skin.ParentWeight.Add(.78*SaltHarbor::Ease((Point.Z+Range)/(Range+6.)));
+                }
+            }
             Part->SetMaterial(Section++,Fabric[Dye-Ochre]);
             OpaqueKit.Add(Fabric[Dye-Ochre]);
             if(FadeBase){
@@ -169,4 +181,25 @@ void ASurveyor::SetNearVisibility(float Amount)
     if(Amount==0.f || BodyAlpha<=0.f)
         for(auto& Joint:Joints) Joint->SetVisibility(Amount>0.f);
     BodyAlpha=Amount;
+}
+
+// Two-bone linear blend skinning in child space. Each section keeps its
+// original topology and UVs. Hard buckles, lenses and shoes stay rigid.
+void ASurveyor::SkinClothing()
+{
+    for(auto& Panel:Flexible){
+        auto* Part=CastChecked<UProceduralMeshComponent>(Joints[Panel.Bone].Get());
+        const FQuat ToParent=Part->GetRelativeTransform().GetRotation().Inverse();
+        if(Panel.Previous.Equals(ToParent,1.e-5))continue;
+        Panel.Previous=ToParent;
+        for(int32 I=0;I<Panel.Rest.Num();++I){
+            const double Weight=Panel.ParentWeight[I];
+            if(Weight<=0.)continue;
+            const FVector P=Panel.Rest[I],N=Panel.Normals[I];
+            Panel.Posed[I]=FMath::Lerp(P,ToParent.RotateVector(P),Weight);
+            Panel.Lighting[I]=FMath::Lerp(N,ToParent.RotateVector(N),Weight).GetSafeNormal();
+        }
+        Part->UpdateMeshSection(Panel.Section,Panel.Posed,Panel.Lighting,
+            TArray<FVector2D>(),TArray<FColor>(),TArray<FProcMeshTangent>());
+    }
 }

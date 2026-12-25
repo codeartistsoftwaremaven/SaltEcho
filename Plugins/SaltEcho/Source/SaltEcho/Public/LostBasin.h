@@ -39,34 +39,56 @@ inline double AlongLip(double Y,double Side,double Dt){
 }
 struct Research
 {
-    // Jamb, ceramic spindle whorl and salt-covered dedication.
-    int Notes=0,Active=0,Last=0;
-    double Time=0.,Message=0.;
-    bool Reconstruct=false;
+    // Two separate sets of three bits. Merely collecting evidence does not
+    // establish the provenance of the cloth. The player has to use the lens.
+    int Notes=0,Mill=0,Active=0,Last=0;
+    double Time=0.,Message=0.,Cycle=0.;
+    bool Reconstruct=false,Running=false,Restored=false,Woven=false,Matched=false;
+    static bool House(double X,double Y){return X>=61. && X<=74.95 && Y<7.55;}
+    static bool Workshop(double X,double Y){return X>62.6 && X<75. && Y>=7.55 && Y<19.;}
     static int Nearby(double X,double Y){
-        if(X>=61. && X<65. && Y<4.8)return 1;
+        if(Workshop(X,Y)){
+            if(Y>=13.65 && X>66.2 && X<71.4)return 6;
+            if(Y>9.45 && Y<13.65 && X>70.25)return 4;
+            if(Y>9.45 && Y<13.65 && X<67.14)return 5;
+        }
+        if(!House(X,Y))return 0;
+        if(X<65. && Y<4.8)return 1;
         if(X>=67. && X<=70.8 && Y<4.55)return 2;
-        if(X>=71. && X<=73.9 && Y>2.7)return 3;
+        if(X>=71. && X<=73.9 && Y>2.7 && Y<5.7)return 3;
         return 0;
     }
-    bool Found(int Id) const {return Id>0 && Id<=3 && (Notes&(1<<(Id-1)))!=0;}
+    bool Found(int Id) const {
+        return Id>0 && Id<=6 && ((Id<=3?Notes:Mill)&(1<<((Id-1)%3)))!=0;
+    }
+    int Pending(double X,double Y) const {
+        const int Id=Nearby(X,Y);
+        return Found(Id)?0:Id;
+    }
+    bool CanRestore(double X,double Y) const {return House(X,Y) && Notes==7;}
+    bool CanRun(double X,double Y) const {return Workshop(X,Y) && Mill==7;}
     double Kneel() const {return Active?SaltHarbor::Ease(Time/.55)*SaltHarbor::Ease((2.05-Time)/.55):0.;}
     double Clear() const {return Found(3)?1.:(Active==3?SaltHarbor::Ease((Time-.54)/.94):0.);}
-    void Cancel(){Active=0;Time=Message=0.;Reconstruct=false;}
+    void Cancel(){Active=0;Time=Message=Cycle=0.;Reconstruct=Running=false;}
     void Step(double Dt,double X,double Y,bool Use,bool Walk,bool Glass){
         if(Dt<=0.)return;
-        const int Id=Nearby(X,Y);
+        const int Id=Pending(X,Y);
         Message=std::fmax(0.,Message-Dt);
-        Reconstruct=Notes==7 && X>=65. && X<=74.9 && Glass && !Active;
-        if(Use && Id && !Active && !Reconstruct && !Walk){Active=Id;Time=Message=0.;}
+        Reconstruct=CanRestore(X,Y) && Glass && !Active;
+        Running=CanRun(X,Y) && Glass && !Active;
+        Cycle=Running?std::fmod(Cycle+Dt,12.):0.;
+        Restored|=Reconstruct;
+        Woven|=Running;
+        if(Use && Id && !Active && !Walk){Active=Id;Time=Message=0.;}
         if(!Active)return;
         if(Active!=Id || Walk){Cancel();return;}
         Time+=Dt;
         if(Time>=2.05){
-            Notes|=1<<(Active-1);
+            (Active<=3?Notes:Mill)|=1<<((Active-1)%3);
             Last=Active;Active=0;Time=0.;Message=4.5;
         }
     }
+    double Epilogue(double End) const {return End-(Restored?4.8:0.);}
 };
 struct Control
 {

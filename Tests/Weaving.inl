@@ -1,0 +1,78 @@
+void EvidenceRoutes(){
+    using namespace SaltBasin;
+    int Orders=0,Repeat=0;
+    const double Sites[][2]={{63.,3.6},{69.,3.5},{71.9,4.5},{71.3,11.4},{66.,11.4},{68.7,14.6}};
+    for(int Rate:{15,24,30,60,120,144})for(int Set:{0,3}){
+        const double Dt=1./Rate;
+        int Order[]={Set,Set+1,Set+2};
+        do{
+            Research R;
+            for(int I:Order){
+                double X=Sites[I][0],Y=Sites[I][1];
+                Require(R.Pending(X,Y)==I+1,"prompt is not actionable");
+                for(int J=0;J<Rate*2.1;++J)R.Step(Dt,X,Y,J==0,false,false);
+                Require(R.Found(I+1) && !R.Active && R.Message>4.,"evidence completion");
+                R.Step(Dt,X,Y,true,false,false);
+                Require(!R.Active && !R.Pending(X,Y),"duplicate animation");
+                ++Repeat;
+            }
+            Require(!R.Restored && !R.Woven,"evidence is not reconstruction");
+            const double X=Sites[Order[2]][0],Y=Sites[Order[2]][1];
+            if(Set==0){
+                Require(R.CanRestore(X,Y),"prompt before leaving home");
+                Require(R.CanRestore(74.9,3.5) && !R.CanRestore(75.,3.5),"exit");
+                R.Step(Dt,X,Y,false,false,true);
+                Require(R.Restored && R.Reconstruct && !R.Woven,"home provenance");
+            }else{
+                Require(R.CanRun(X,Y),"workshop Q prompt");
+                R.Step(Dt,X,Y,false,false,true);
+                Require(R.Woven && R.Running && !R.Restored,"workshop is not home");
+            }
+            R.Cancel();
+            Require(!R.Running && !R.Reconstruct && R.Restored==(Set==0),"history");
+            ++Orders;
+        }while(std::next_permutation(Order,Order+3));
+    }
+    WeavingHall Hall;
+    Require(!Hall.Pennant.Faces.empty() && !Hall.Textile.Faces.empty() && !Hall.Shuttle.Faces.empty(),"cloth missing");
+    Require(WeavingHall::Stroke(0)>1.6 && WeavingHall::Stroke(1)<-1.6,"shuttle stroke");
+    Vault V;V.Build();
+    for(auto* Mesh:{&Hall.Stone,&V.Street})for(const auto& Box:Mesh->Blocks){
+        auto H=Box.Size*.5,C=Box.Center;
+        if(C.Z+H.Z<=Floor-9.9+.001 || C.Z-H.Z>Floor-8.04)continue;
+        auto Clear=[&](double X,double Y){
+            return std::abs(X-C.X)>H.X+.38 || std::abs(Y-C.Y)>H.Y+.38;
+        };
+        for(int I=0;I<110;++I)Require(Clear(68.75,3.76+I*.1),"passage blocked");
+        for(int I=0;I<54;++I)Require(Clear(66.05+I*.1,11.4),"loom floor blocked");
+    }
+    std::printf("PASS: %d site orders, %d repeats, workshop and old home independent\n",Orders,Repeat);
+}
+void GloveSweep(){
+    using namespace SaltKit;
+    Gear Kit;
+    int Hits=0,Checks=0;
+    // A centimetre spacing along the approach. Include the wall-contact start.
+    for(int Start=0;Start<=157;++Start)for(int Step=0;Step<=355;++Step){
+        double T=Step*.001,R=Pi/180.,Lean=5.*SaltHarbor::Ease(T/.114);
+        double Base=52.5+.01*Start;
+        double X=Base+(53.97-Base)*SaltHarbor::Ease(T/.27)-Lean*.0149+1.405*std::sin(Lean*R);
+        double Z=-10.92+.948+1.66*SaltHarbor::Ease((T-.16)/.49)+.08*std::sin(T*Pi)-.92+1.405*std::cos(Lean*R);
+        auto P=ApproachRail(T,54.303-X,Z+9.235);
+        const double A=P.Upper*R,B=A+P.Lower*R,C=B+P.Wrist*R;
+        X+=.294*std::sin(A)+.273*std::sin(B);
+        Z-=.294*std::cos(A)+.273*std::cos(B);
+        const double S=std::sin(C),D=std::cos(C);
+        bool Hit=false;
+        for(int Bone:{12,13})for(const auto& F:Kit.Pieces[Bone].Faces)
+            for(auto V:{F.A,F.B,F.C}){
+                double U=X+D*V.X-S*V.Z,H=Z+S*V.X+D*V.Z;
+                Hit|=U>54.45 && H< -9.26;
+                for(int I=0;I<3 && U>54.34;++I)Hit|=U<54.46 && std::abs(H+9.35+.28*I)<.0525;
+            }
+        if(Hit && Hits<2)std::printf("grip overlap, start %.3f at %.3f\n",Base,T);
+        Hits+=Hit;++Checks;
+    }
+    std::printf("Glove sweep: %d poses, %d hits\n",Checks,Hits);
+    Require(!Hits,"early glove clearance");
+}

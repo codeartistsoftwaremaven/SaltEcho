@@ -58,6 +58,9 @@ private:
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Spindle;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Hoarfrost;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Warp;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> GhostDrive;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> MovingShuttle;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> BluePennant;
     UPROPERTY() TObjectPtr<UMaterialInterface> Base;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Swatches;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Ferry;

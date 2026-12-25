@@ -2,6 +2,7 @@
 #include "BasinMesh.h"
 #include "BerthMesh.h"
 #include "Dwelling.h"
+#include "WeavingHall.h"
 #include "Components/BoxComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
@@ -79,6 +80,34 @@ void ASaltEchoHarbor::BuildBasin()
     Warp->SetCastShadow(false);
     Lamp(Warp,SaltScene::Light,FLinearColor(.06,.91,.89),1.48f);
     Lamp(Warp,SaltScene::Silk,FLinearColor(.99,.46,.084),1.5f);
+    SaltBasin::WeavingHall Hall;
+    auto* Masonry=Add(Hall.Stone);
+    Masonry->SetMaterial(SaltScene::Shale,Lane->GetMaterial(SaltScene::Shale));
+    Masonry->SetMaterial(SaltScene::Rope,Lane->GetMaterial(SaltScene::Rope));
+    Lamp(Masonry,SaltScene::Light,FLinearColor(.11,.67,1.),1.74f);
+    // Pigment receives the actual shaft lights. Only the reconstruction and
+    // the optical afterimage use the brighter emissive blue.
+    auto Indigo=[&](UProceduralMeshComponent* Part,float Gloss){
+        auto* Dye=UMaterialInstanceDynamic::Create(Base.Get(),this);
+        Dye->SetVectorParameterValue(TEXT("Color"),FLinearColor(.018,.084,.19));
+        Dye->SetScalarParameterValue(TEXT("Surface"),3.f);
+        Dye->SetScalarParameterValue(TEXT("Rough"),Gloss);
+        Part->SetMaterial(SaltScene::Hull,Dye);
+    };
+    Indigo(Masonry,.29f);
+    GhostDrive=Add(Hall.Transmission);
+    MovingShuttle=Add(Hall.Shuttle);
+    BluePennant=Add(Hall.Pennant);
+    auto* Cloth=Add(Hall.Textile);
+    for(auto* Part:{GhostDrive.Get(),MovingShuttle.Get(),BluePennant.Get(),Cloth}){
+        Part->SetCastShadow(false);
+        Lamp(Part,SaltScene::Hull,FLinearColor(.012,.061,.49),.85f);
+        Lamp(Part,SaltScene::Light,FLinearColor(.12,.57,1.),1.42f);
+        Lamp(Part,SaltScene::Silk,FLinearColor(1.,.57,.167),Part==MovingShuttle.Get()?4.3f:1.48f);
+    }
+    Indigo(Cloth,.91f);
+    Lamp(Cloth,SaltScene::Light,FLinearColor(.038,.28,.44),.65f);
+    Lamp(Cloth,SaltScene::Silk,FLinearColor(.73,.44,.16),.51f);
     SaltBasin::Berth Quay;
     Add(Quay.Posts);
     Mooring=Add(Quay.Hawser);
@@ -130,6 +159,11 @@ void ASaltEchoHarbor::BuildBasin()
     Pool(69.,2.17,-7.09,FLinearColor(1.,.684,.31),5.8);
     Pool(71.71,4.91,-7.22,FLinearColor(.215,.72,.92),5.4);
     Pool(64.,2.63,-7.89,FLinearColor(.98,.59,.31),4.1);
+    Pool(68.76,8.32,-7.14,FLinearColor(.17,.57,1.),5.);
+    Pool(68.75,14.11,-4.77,FLinearColor(.99,.51,.21),9.);
+    Pool(72.1,11.62,-7.28,FLinearColor(.14,.55,1.),6.);
+    Pool(65.8,11.,-6.5,FLinearColor(.98,.58,.32),5.7);
+    Pool(68.75,15.02,-7.21,FLinearColor(.21,.7,1.),6.);
     Torch=NewObject<USpotLightComponent>(this);
     Torch->SetupAttachment(RootComponent);
     Torch->SetLightColor(FLinearColor(1.f,.873f,.65f));
@@ -195,6 +229,14 @@ void ASaltEchoHarbor::Lighting(const FVector& Eye,const FRotator& Direction,floa
     Pools[16]->SetIntensity(Rise*2450.f);
     Pools[17]->SetIntensity(Rise*1540.f);
     Pools[18]->SetIntensity(Rise*830.f);
+    Pools[19]->SetIntensity(Rise*2100.f);
+    Pools[20]->SetIntensity(Rise*10500.f);
+    Pools[21]->SetIntensity(Rise*2550.f);
+    Pools[22]->SetIntensity(Rise*4790.f);
+    Pools[23]->SetIntensity(Rise*(Basin.Finds.Running?5400.f:680.f));
+    GhostDrive->SetVisibility(Basin.Finds.Running);
+    MovingShuttle->SetVisibility(Basin.Finds.Running);
+    MovingShuttle->SetRelativeLocation(FVector(100.*SaltBasin::WeavingHall::Stroke(Basin.Finds.Cycle),0.,0.));
     const double Clock=FMath::Max(0.,Basin.Age);
     TidePane->SetRelativeLocation(FVector(5.1*std::sin(Clock*.91),3.6*std::cos(Clock*.72),
         600.*Basin.Level+.9*std::sin(Clock*1.73)));
@@ -212,6 +254,8 @@ void ASaltEchoHarbor::Lighting(const FVector& Eye,const FRotator& Direction,floa
     Breakers->SetVisibility(Signal.Time>.25);
     Breakers->SetRelativeLocation(FVector(-995.*(1.-SaltHarbor::Ease((Signal.Time-.25)/4.)),
         3.5*std::sin(Clock*1.94),1.5*std::sin(Clock*2.81)));
+    BluePennant->SetVisibility(Signal.Glass && Basin.Finds.Restored);
+    BluePennant->SetRelativeLocation(FVector(0.,1.7*std::sin(Clock*1.25),2.8*std::sin(Clock*1.67)));
     Phantom->SetVisibility(Signal.Glass);
     Phantom->SetRelativeLocation(FVector(0.,0.,2.8*std::sin(Clock*1.67)));
     const FRotator Rot(0.,0.,Basin.Level*15.+SaltHarbor::Ease(Basin.Age/8.)*120.);

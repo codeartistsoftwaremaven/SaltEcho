@@ -106,8 +106,10 @@ async def inspect(berth=False,chapter=None,field=False):
         await step(y=98)
         await walk(53.47,3.65)
         snap('reach')
+        before=f[50]
         await step(e=1)
         await settle(count=7)
+        if field:assert f[51]==3 and f[50]>before,('clasp',f)
         assert f[37]>=0.,f
         if berth:
             start=f[6]
@@ -138,16 +140,25 @@ async def inspect(berth=False,chapter=None,field=False):
             assert '身高' in cue,(f,cue)
         async def examine(bit,name):
             await step(e=1)
-            await settle(count=6)
+            end=time.monotonic()+4.
+            while f[46]!=bit or f[47]<.22:
+                await step()
+                assert time.monotonic()<end,(bit,f,cue)
             if bit==2:snap('kneel')
-            await settle(count=17)
+            while f[47]<1.06:
+                await step()
+                assert time.monotonic()<end and f[46],(bit,f,cue)
             snap(name)
-            assert f[46]==bit and not int(f[45])&(1<<(bit-1)),(f,cue)
+            assert f[46]==bit and not int(f[45 if bit<=3 else 54])&(1<<((bit-1)%3)),(f,cue)
             end=time.monotonic()+5.
             while f[46]:
                 await step()
                 assert time.monotonic()<end,f
-            assert int(f[45])==(1<<bit)-1,(f,cue)
+            assert int(f[45 if bit<=3 else 54])==(1<<((bit-1)%3+1))-1,(f,cue)
+            if bit in (3,6):assert 'Q' in cue,(f,cue)
+            await step(e=1)
+            await settle(count=5)
+            assert not f[46],('repeat',f,cue)
         if field:
             await walk(63.64,3.03,.19)
             await examine(1,'jamb')
@@ -178,7 +189,34 @@ async def inspect(berth=False,chapter=None,field=False):
             assert f[48]
             snap('loom')
             await settle()
-            assert not f[48]
+            assert not f[48] and f[55]
+            await face(0.)
+            await walk(68.75,3.77,.14)
+            await face(90.)
+            snap('passage')
+            await face(0.)
+            await walk(68.75,11.37,.2)
+            await face(90.)
+            await step(y=65)
+            await settle()
+            snap('hall')
+            await step(y=-65)
+            await face(0.)
+            await walk(71.25,11.4,.19)
+            await examine(4,'indigo')
+            await walk(66.07,11.44,.18)
+            await examine(5,'drive')
+            await walk(68.77,11.49,.18)
+            await walk(68.77,14.58,.23)
+            await examine(6,'textile')
+            await settle(64,13)
+            snap('revive')
+            assert f[56] and f[57] and f[59]>0,f
+            await settle()
+            assert not f[56] and f[57]
+            await walk(68.75,4.02,.2)
+            await walk(69.4,3.64,.15)
+            print('PASS: workshop round trip, three finds, no duplicate shots, moving shuttle')
         await face(0.)
         await walk(80.,3.65)
         snap('archive')
@@ -249,15 +287,26 @@ async def inspect(berth=False,chapter=None,field=False):
                 await step(64)
                 assert time.monotonic()<deadline,(f,cue)
             await settle(count=6)
-            snap('inbound')
-            assert '进港信号' in cue,(f,cue)
-            deadline=time.monotonic()+14.
-            while f[44]<2.2:
+            snap('blue' if field else 'inbound')
+            assert '进港信号' in cue and bool(f[58])==field,(f,cue)
+            deadline=time.monotonic()+20.
+            if field:
+                while f[44]<2.2:
+                    await step()
+                    assert time.monotonic()<deadline
+                assert '东岸住宅区' in cue,(f,cue)
+                while f[44]<4.1:
+                    await step()
+                    assert time.monotonic()<deadline
+                snap('manifest')
+                assert '一名成人，一名儿童' in cue,(f,cue)
+            offset=4.8 if field else 0.
+            while f[44]<2.2+offset:
                 await step()
                 assert time.monotonic()<deadline,f
             snap('countdown')
             assert '23 小时 59 分' in cue,(f,cue)
-            while f[44]<7.4:
+            while f[44]<7.1+offset:
                 await step()
                 assert time.monotonic()<deadline,f
             snap('ending')
@@ -269,7 +318,7 @@ async def inspect(berth=False,chapter=None,field=False):
         rapid('V')
         await settle()
         assert f[27] and f[33] and not f[39] and f[29]<0 and f[35]==0 and f[38]==0
-        if field:assert f[45]==0 and f[46]==0
+        if field:assert not any(f[54:59]) and f[45]==0 and f[46]==0
         print('PASS: V/E bursts, rune, rear, stair, mantle both ways, flood, ledger, gate, berth, preview isolation')
     finally:
         if chapter is None:

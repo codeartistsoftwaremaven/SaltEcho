@@ -1,4 +1,6 @@
 #include "BasinMesh.h"
+#include "WeavingHall.h"
+#include <algorithm>
 #include "FieldKit.h"
 #include "BerthMesh.h"
 #include "BowSurvey.h"
@@ -51,6 +53,7 @@ void BoardGrid()
     std::printf("Bow: %d valid starts, old %d, new %d collisions\n",Valid,Previous,Current);
     Require(Valid>21000 && Previous>300 && Current==0,"approach sweep");
 }
+#include "Weaving.inl"
 void FieldSurvey(){
     using namespace SaltBasin;
     Vault Scene;
@@ -223,4 +226,4 @@ void Waterworks()
     std::printf("PASS: %zu vault triangles, 9 districts, water lock and pause at six rates\n",Faces);
 }
 }
-int main(){BoardGrid();FieldSurvey();Waterworks();}
+int main(){EvidenceRoutes();GloveSweep();BoardGrid();FieldSurvey();Waterworks();}

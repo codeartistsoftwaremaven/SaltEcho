@@ -324,10 +324,11 @@ async def check():
         assert abs(f[5]+25)<.2 and abs(f[6]-13)<.2 and f[11]==f[12]==-1
         if os.environ.get('SALT_ECHO_FINALE')=='1':
             assert f[52],f
-            for _ in range(6):move(512);f=await read()
+            move(512);move()  # key-up can reach the mailbox before a single UE tick
             for _ in range(7):move();f=await read()
             assert f[27] and not f[33] and f[45]==7 and f[36]==1 and 87.<f[5]<90.,f
-            print('PASS: checkpoint restores the ledger and three finds')
+            assert f[54:59]==[7,1,0,1,1],f
+            print('PASS: quick L restores the ledger, six finds, both reconstructions and manifest')
             move(r=1)
             for _ in range(6):move();f=await read()
         print('PASS: keyboard route, both bells, two replies, chapter end, reset')

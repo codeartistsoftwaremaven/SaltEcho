@@ -190,6 +190,7 @@ struct Gear
                 M.Rod(P(I),P(I+1),.005,.005,Hem,6,false);
             }
         }
+        const auto Harness=M.Faces.size();
         // Spare line wound around the left shoulder of the pack, and two
         // aluminium locking gates clipped through the lower webbing.
         for(int J=0;J<5;++J){
@@ -206,8 +207,11 @@ struct Gear
                 M.Rod(Arc(I*Pi/6.),Arc((I+1)*Pi/6.),.005,.005,I>=7 && I<=9?Rust:Tape,6,false);
             }
         }
+        // These items are sewn to the moving rucksack, not the jacket.
+        Separate(14,Harness);
         M.Rod({.085,-.157,1.446},{.176,-.157,1.446},.041,.034,Boot,12);
         M.Rod({.176,-.157,1.446},{.186,-.157,1.446},.031,.029,Tape,12);
+        const auto Bedroll=M.Faces.size();
         // Rolled groundsheet, strap keepers, survey receiver and tool loops.
         M.Rod({-.289,-.245,.938},{-.289,.245,.938},.093,.093,Linen,19);
         for(int S:{-1,1}){
@@ -238,6 +242,33 @@ struct Gear
         M.Rod({-.223,-.199,1.27},{-.223,-.199,1.838},.013,.009,Webbing,9);
         M.Rod({-.223,-.199,1.83},{-.223,-.199,1.887},.048,.049,Tape,12);
         M.Rod({-.223,-.199,1.849},{-.223,-.199,1.865},.05,.051,Lens,12);
+        Separate(14,Bedroll);
+        // A rolled survey map, stitched storm flap, weather seals, folds and
+        // two sun-bleached bands on the climbing harness.
+        auto& Bag=Pieces[14];
+        Bag.Rod({-.32,.189,1.003},{-.255,.202,1.493},.039,.037,Khaki,16);
+        Bag.Rod({-.255,.202,1.493},{-.251,.203,1.528},.043,.043,Brass,16);
+        for(int I=0;I<13;++I){
+            double Y=-.139+.022*I;
+            Bag.Rod({-.323,Y,1.379},{-.326,Y+.012,1.379},.002,.002,Linen,4);
+        }
+        for(int Side:{-1,1}){
+            auto& Leg=Pieces[Side<0?1:5];
+            auto& Jacket=Pieces[Side<0?3:7];
+            double Y=Side*.103;
+            Tailor(Leg,Boot,Y,{{.596,0,.108,.098},{.634,0,.107,.098}},.95);
+            Leg.Brick({-.026,Side*.205,.616},{.045,.014,.041},Brass);
+            for(int I=0;I<6;++I){
+                double Z=.662+I*.031;
+                Leg.Rod({-.112,Y,Z},{-.092,Y-.05*Side,Z+.014},.006,.002,I%3?Khaki:Webbing,5);
+                Z=1.133+I*.033;
+                Jacket.Rod({-.089,.22*Side,Z},{-.064,.276*Side,Z-.019},.007,.003,I%2?Rust:Hem,5);
+            }
+            for(int I=0;I<12;++I){
+                double X=-.068+.01*I;
+                Jacket.Rod({X,.315*Side,1.334},{X+.006,.315*Side,1.334},.0016,.0016,Linen,4);
+            }
+        }
         for(int I=1;I<JointCount;++I) for(auto& F:Pieces[I].Faces)
             for(V* P:{&F.A,&F.B,&F.C}) *P=*P-Pivot[I];
     }
@@ -251,6 +282,20 @@ inline GripPose Rail(double Forward,double Drop){
         (Forward*Forward+Drop*Drop-A*A-B*B)/(2*A*B))));
     const double First=std::atan2(Forward,Drop)-std::atan2(B*std::sin(Theta),A+B*std::cos(Theta));
     return {First*180./Pi,Theta*180./Pi,90.-(First+Theta)*180./Pi};
+}
+// The wrist travels upwards on the player side of the lip before reaching
+// across it. A joint-space blend from the vault pose cut through the wall.
+inline GripPose ApproachRail(double U,double Forward,double Drop)
+{
+    const double ReachOut=SaltHarbor::Ease((U-.16)/.122);
+    // Interpolate the wrist in Cartesian space. Interpolating Euler angles
+    // swings a straight arm through the copper battens before it can fold.
+    const double Rise=SaltHarbor::Ease(U/.14);
+    const double X=-.0076+.0516*Rise+(Forward-.044)*ReachOut;
+    const double Z=.562*(1.-Rise)+(Drop-.046*(1.-ReachOut))*Rise;
+    auto Goal=Rail(X,Z);
+    Goal.Wrist=7.+83.*Rise-Goal.Upper-Goal.Lower;
+    return Goal;
 }
 // During stance the boot travels backwards at exactly the speed of the
 // pelvis. Shorter ground contact at running speed leaves an aerial phase.
@@ -300,6 +345,34 @@ inline double Angle(int I,double Phase,double Weight,double Run=0.)
     if(I==1 || I==5) return Hip*180./Pi;
     if(I==2 || I==6) return -K*180./Pi;
     return (K-Hip)*180./Pi-14.*Weight*Swing;
+}
+// A small pose search over the procedural walk/run cycles. Keep the
+// distance-driven phase on steady ground. During a speed transition compare
+// the two ankles and their short-term motion around the expected phase.
+inline double MatchStep(double Phase,double Distance,double PreviousRun,double Run,double Weight)
+{
+    const double Advance=Distance*2.*Pi/Cycle(Weight,Run);
+    const double Predicted=Phase+Advance;
+    if(Weight<.99 || std::abs(PreviousRun-Run)<.002 || Advance>.88)
+        return std::fmod(Predicted,2.*Pi);
+    double Best=Predicted,Score=1.e9;
+    const double Span=std::fmin(.18,Advance*.42);
+    for(int I=-8;I<=8;++I){
+        const double Shift=Span*I/8.,Candidate=Predicted+Shift;
+        double Cost=.013*Shift*Shift;
+        for(double Leg:{0.,Pi}){
+            const double From=Phase+Leg,To=Candidate+Leg;
+            const bool Down=Raise(From,PreviousRun)<.001;
+            const double Prior=Reach(From,1.,PreviousRun);
+            const double Offset=Reach(To,1.,Run)-Prior+Distance;
+            const double Height=.26*(Raise(To,Run)-Raise(From,PreviousRun));
+            const double Velocity=(Reach(To+.09,1.,Run)-Reach(To,1.,Run))-
+                (Prior-Reach(From-.09,1.,PreviousRun));
+            Cost+=Offset*Offset*(Down?5.:.31)+Height*Height+Velocity*Velocity;
+        }
+        if(Cost<Score){Score=Cost;Best=Candidate;}
+    }
+    return std::fmod(Best,2.*Pi);
 }
 // Hand over hand on the exposed battens, then tuck a knee over the edge.
 inline double Mantle(int I,double U)

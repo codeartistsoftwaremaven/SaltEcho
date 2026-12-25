@@ -82,6 +82,7 @@ struct Dwelling
             double X=65.58+Ruin.Random()*8.8;
             V A=P(X,3.65+S*3.706,-9.85+Ruin.Random()*3.8);
             double W=.08+Ruin.Random()*.27;
+            if(S>0 && X>66.8 && X<70.3)continue;
             Ruin.Rod(A,A+V{W,-.074*S,-W*.64},.146,.027,I%6?Shale:Granite,5);
             if(I%4==0)Ruin.Rod(A,A+V{.046,-.143*S,-.23},.052,.012,Salt,5);
         }

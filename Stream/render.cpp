@@ -5,6 +5,7 @@
 #include "BasinMesh.h"
 #include "Dwelling.h"
 #include "BerthMesh.h"
+#include "WeavingHall.h"
 #include <sstream>
 #include <algorithm>
 #include <cstdio>
@@ -112,11 +113,22 @@ void transform(Mesh& m,size_t first,double a,V t){
         Face& f=m.Faces[j];f.A=move(f.A);f.B=move(f.B);f.C=move(f.C);
     }
 }
+SaltBasin::Control basin;
+double haul=-1.;
 void surveyor(Mesh& m){
     using namespace SaltKit;
     static const Gear kit;
     V origin[SaltKit::JointCount]={Sway(phase,moving)};
     double angle[SaltKit::JointCount]={};
+    const double U=haul>=0.?haul:mantle;
+    const double lift=Ease(U/.114)*Ease((1.-U)/.14);
+    const double load=lift*Ease((U-.40)/.38),study=basin.Finds.Kneel();
+    const double lean=load*18.+lift*5.+study*26.;
+    angle[0]=-lean*Pi/180.;
+    origin[0]=origin[0]+V{-lean*.0149,0,-load*.062-.39*study};
+    const auto pose=ApproachRail(U,54.303-person.X-origin[0].X+1.405*sin(angle[0]),
+        person.Z-.937+origin[0].Z+1.405*cos(angle[0])-SaltBasin::Floor+9.235);
+    const double grip=haul>=0.?Ease((.487-U)/.135):0.;
     auto rotate=[](V p,double c,double s){
         return V{c*p.X-s*p.Z,p.Y,s*p.X+c*p.Z};
     };
@@ -124,8 +136,13 @@ void surveyor(Mesh& m){
         if(j){
             int k=Parent[j];
             double swing=Angle(j,phase,moving);
-            double lift=Ease(mantle/.114)*Ease((1.-mantle)/.14);
-            angle[j]=angle[k]+(swing+lift*(Mantle(j,mantle)-swing))*Pi/180.;
+            swing+=lift*(Mantle(j,U)-swing);
+            if(j==3 || j==7)swing+=grip*(pose.Upper+lean-swing);
+            if(j==4 || j==8)swing+=grip*(pose.Lower-swing);
+            if(j==12 || j==13)swing+=grip*(pose.Wrist-swing);
+            double bend=j==1 || j==5?86.:j==2 || j==6?-120.:j==9 || j==10?60.:
+                        j==7?51.:j==8?43.:j==3?36.:j==4?61.:0.;
+            angle[j]=angle[k]+(swing+study*(bend-swing))*Pi/180.;
             origin[j]=origin[k]+rotate(Pivot[j]-Pivot[k],cos(angle[k]),sin(angle[k]));
         }
         double c=cos(angle[j]),s=sin(angle[j]);
@@ -137,7 +154,6 @@ void surveyor(Mesh& m){
 }
 // The legacy viewport receives the same level and district clock as UE.
 // Its lighting is approximate, but V never leaves the player in an empty map.
-SaltBasin::Control basin;
 void cavern(){
     static const SaltBasin::Vault city=[](){
         SaltBasin::Vault v;v.Build();return v;
@@ -152,6 +168,13 @@ void cavern(){
     };
     add(city.Stone,{});
     add(city.Street,{});
+    static const SaltBasin::WeavingHall hall;
+    add(hall.Stone,{});add(hall.Textile,{});
+    if(basin.Finds.Running){
+        add(hall.Transmission,{});
+        add(hall.Shuttle,{SaltBasin::WeavingHall::Stroke(basin.Finds.Cycle),0.,0.});
+    }
+    if(basin.Signal.Glass && basin.Finds.Restored)add(hall.Pennant,{});
     add(city.Entry,{0.,0.,-1.24*Ease((basin.Age-6.9)/1.2)});
     add(city.Door,{0.,0.,3.12*Ease(basin.Gate)});
     add(city.Tide,{0.,0.,6.*basin.Level});
@@ -191,7 +214,7 @@ void cavern(){
 }
 void memory(){
     live.Faces.clear(); water.Faces.clear();
-    if(!basin.Signal.Glass && !basin.Finds.Reconstruct && !(basin.Finds.Active && basin.Finds.Time>.53 && basin.Finds.Time<1.95) && std::hypot(eye.X-person.X,eye.Y-person.Y)>.90)surveyor(live);
+    if(!basin.Signal.Glass && !basin.Finds.Running && !basin.Finds.Reconstruct && !(basin.Finds.Active && basin.Finds.Time>.53 && basin.Finds.Time<1.95) && std::hypot(eye.X-person.X,eye.Y-person.Y)>.90)surveyor(live);
     if(basin.Inside){
         tide=glow=0.;
         cavern();
@@ -369,11 +392,16 @@ int main(int argc,char**){
         input>>unused>>unused>>basin.Inside>>basin.Level>>basin.Age;
         for(int i=30;i<36;i++) input>>unused;
         input>>basin.Gate;
-        for(int i=37;i<41;i++) input>>unused;
+        haul=-1.;input>>haul;
+        for(int i=38;i<41;i++) input>>unused;
         auto& signal=basin.Signal;
         input>>signal.Time>>signal.Glass>>signal.Fix>>signal.End;
         F=W*.5/tan(field*Pi/360.);
         input>>basin.Finds.Notes>>basin.Finds.Active>>basin.Finds.Time>>basin.Finds.Reconstruct;
+        for(int i=49;i<54;i++)input>>unused;
+        auto& dig=basin.Finds;
+        input>>dig.Mill>>dig.Restored>>dig.Running>>dig.Woven>>dig.Matched>>dig.Cycle;
+        signal.End=dig.Epilogue(signal.End);
         render(angle,elev);
         if(signal.End>4.5){
             const double fade=Ease((signal.End-4.5)/1.6);

@@ -31,6 +31,17 @@ void KitAndMarks()
                 Check(std::abs(Z-.125)<1e-6 && std::abs(C)<1e-6,"boot not planted");
         }
     }
+    int Matched=0;
+    for(int Rate:{15,24,30,60,120,144})for(int I=0;I<120;++I){
+        const double Old=I*Pi/60.,Distance=3.94/Rate;
+        double Next=MatchStep(Old,Distance,.25,.61,1.);
+        const double Default=Old+Distance*2.*Pi/Cycle(1.,.61);
+        const double Error=std::abs(std::remainder(Next-Default,2.*Pi));
+        Check(std::isfinite(Next) && Error<=.181,"gait phase jump");
+        Check(std::abs(MatchStep(Old,Distance,.61,.61,1.)-std::fmod(Default,2.*Pi))<1.e-8,"steady phase");
+        Matched+=Error>.0001;
+    }
+    Check(Matched>0,"transition search never selects another pose");
     auto CountMarks=[](double T,int Left,int Right){
         int A=0,B=0;
         AnswerMarks(T,[&](double X,double Y,double Z,double U,double W){

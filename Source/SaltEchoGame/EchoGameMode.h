@@ -36,17 +36,29 @@ protected:
 private:
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Joints;
     TWeakObjectPtr<ASaltEchoHarbor> Site;
-    float Stride=0, Pitch=5, Yaw=float(SaltHarbor::StartYaw);
+    float PreviousGait=0, Stride=0, Pitch=5, Yaw=float(SaltHarbor::StartYaw);
     SaltSurvey::Station Bow;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> OpaqueKit;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Veils;
     void SetNearVisibility(float Amount);
+    // Retain bind data only for deformable sleeve and trouser panels.
+    struct FPanelSkin
+    {
+        int32 Bone=0,Section=0;
+        TArray<FVector> Rest,Normals,Posed,Lighting;
+        TArray<double> ParentWeight;
+        FQuat Previous=FQuat::Identity;
+    };
+    TArray<FPanelSkin> Flexible;
+    void SkinClothing();
     float BodyAlpha=-1.f,PanelTime=0.f;
     bool FacingPlates=false,ReadPlates=false;
     bool VaultHeld=false,StreamVault=false,FacingRunes=false;
     int32 ActionCursor=0;
     bool Journal=false,HasField=false;
     int SavedField=-1;
+    double RetryFieldAt=0.;
+    float PackTilt=0.f,PackRate=0.f;
     void RecordField();
     bool ResumeField();
     double Pace=0.,Exertion=0.;

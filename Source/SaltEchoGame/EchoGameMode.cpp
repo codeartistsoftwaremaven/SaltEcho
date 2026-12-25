@@ -143,8 +143,19 @@ void AEchoHUD::DrawHUD()
         Label(Glass.Logged && Signal.Glass?TEXT("T - 23 h 59 m"):Glass.Logged?FString::Printf(TEXT("%.1f m"),SaltSurvey::Distance()):
             FString::Printf(TEXT("%.0f %%"),100.*Glass.Fix),355,1,Paper);
     }
-    if(Signal.End>2.8){
-        const float Fade=float(SaltHarbor::Ease((Signal.End-2.8)/3.4));
+    if(Signal.Glass && Mode->Harbor->Basin.Finds.Restored && Signal.End>=1.55 && Signal.End<6.4){
+        const float Scale=Canvas->SizeY/720.f;
+        const float X=Canvas->SizeX*.5f-205*Scale,Y=Canvas->SizeY*.699f;
+        DrawRect(FLinearColor(.005,.035,.059,.92),X,Y,410*Scale,64*Scale);
+        DrawRect(FLinearColor(.085,.84,.95),X,Y,3*Scale,64*Scale);
+        DrawText(TEXT("05     /     EAST BANK     +     TEXTILE MATCH"),FLinearColor(.46,.88,.97),
+            X+18*Scale,Y+8*Scale,GEngine->GetMediumFont(),Scale);
+        DrawText(Signal.End<3.7?TEXT("RESIDENTIAL DISTRICT"):TEXT("01    ADULT           01    CHILD"),
+            FLinearColor(.95,.82,.57),X+18*Scale,Y+33*Scale,GEngine->GetMediumFont(),1.12f*Scale);
+    }
+    const double Ending=Mode->Harbor->Basin.Finds.Epilogue(Signal.End);
+    if(Ending>2.8){
+        const float Fade=float(SaltHarbor::Ease((Ending-2.8)/3.4));
         DrawRect(FLinearColor(.001,.005,.009,Fade),0,0,Canvas->SizeX,Canvas->SizeY);
         if(Fade>.5f){
             const float K=Canvas->SizeY/720.f;
@@ -160,7 +171,7 @@ void AEchoHUD::DrawHUD()
             Center(TEXT("23 H   59 MIN"),0.f,GEngine->GetLargeFont(),2.1f);
         }
     }
-    if(Pawn && Pawn->ReadingNotes() && Signal.End<0.){
+    if(!SaltViewport::Enabled() && Pawn && Pawn->ReadingNotes() && Signal.End<0.){
         const auto& Basin=Mode->Harbor->Basin;
         const auto& Log=Basin.Inside?Basin.Finds:Mode->Harbor->StoryBasin.Finds;
         const float K=Canvas->SizeY/720.f;
@@ -177,7 +188,9 @@ void AEchoHUD::DrawHUD()
         Note(Log.Found(1)?TEXT("02     NINE HEIGHT MARKS"):TEXT("02     DOOR JAMB   /   ..."),184,Log.Found(1));
         Note(Log.Found(2)?TEXT("03     SPINDLE WHORL  +  BLUE THREAD"):TEXT("03     CERAMICS   /   ..."),252,Log.Found(2));
         Note(Log.Found(3)?TEXT("04     SALT TABLET   /   TRANSCRIBED"):TEXT("04     SALT TABLET   /   ..."),320,Log.Found(3));
-        Note(Log.Notes==7?TEXT("Q     RECONSTRUCT THE LOOM"):TEXT("HOUSEHOLD   /   INCOMPLETE"),417,Log.Notes==7);
+        Note(Log.Restored?TEXT("HOUSEHOLD   /   LOOM RESTORED"):Log.Notes==7?TEXT("Q     RECONSTRUCT THE LOOM"):TEXT("HOUSEHOLD   /   INCOMPLETE"),368,Log.Notes==7);
+        Note(Log.Woven?TEXT("MILL   /   DRIVE RESTORED"):Log.Mill==7?TEXT("Q     RECONSTRUCT THE MILL"):TEXT("MILL   /   DYE   GEAR   CLOTH"),412,Log.Mill==7);
+        if(Log.Matched)Note(TEXT("05    /    ONE ADULT    ONE CHILD"),450,true);
     }
     if (SaltViewport::Enabled()) return;
     const FString Caption=Pawn?Pawn->FieldCaption():Mode->Harbor->Caption();

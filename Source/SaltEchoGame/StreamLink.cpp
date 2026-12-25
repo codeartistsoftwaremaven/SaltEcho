@@ -80,13 +80,14 @@ int32 ASurveyor::PollStream(float& DX,float& DY)
     if(Count>=9){
         // The sender rewrites the mailbox between ticks. Consume the journal
         // exactly once in order, including key presses released before a tick.
-        Keys&=~128;
+        Keys&=~(128|512);
         if(Serial>ActionCursor && Actions[0]!='-'){
             const int First=Serial-int(std::strlen(Actions));
             ActionCursor=FMath::Max(ActionCursor,First);
             const char Edge=Actions[ActionCursor-First];
             ++ActionCursor;
             StreamVault=Edge=='V';
+            if(Edge=='L')Keys|=512;
             if(Edge=='E') {SurveyPress=true; Site->StreamRing=true;}
         }
     }
@@ -122,6 +123,7 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
     static const FString Temp=StreamFile(TEXT("frame.tmp"));
     static const FString Dest=StreamFile(TEXT("frame"));
     const FString Words=FieldCaption();
+    const auto& Dig=(Site->Basin.Inside?Site->Basin:Site->StoryBasin).Finds;
     double PalmError=-1.;
     if(Haul>=.32f && Haul<.355f){
         for(int Side:{-1,1}){
@@ -133,7 +135,7 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
     }
     if (auto* File=std::fopen(TCHAR_TO_UTF8(*Temp),"wb"))
     {
-        std::fprintf(File,"%.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.3f %.4f %.3f %.4f %.4f %d %d %d %.3f %d %.3f %.1f %d %d %.3f %.3f %.3f %.3f %d %d %.3f %.3f %.3f %.3f %d %d %d %d %.3f %.3f %d %d %d %.3f %d %.3f %.3f %d %d %.3f %d %d %d %d %d %.4f\n%s\n",
+        std::fprintf(File,"%.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.3f %.4f %.3f %.4f %.4f %d %d %d %.3f %d %.3f %.1f %d %d %.3f %.3f %.3f %.3f %d %d %.3f %.3f %.3f %.3f %d %d %d %d %.3f %.3f %d %d %d %.3f %d %.3f %.3f %d %d %.3f %d %d %d %d %d %.4f %d %d %d %d %d %.3f %d\n%s\n",
             C.X,C.Y,C.Z,View.Rotation.Yaw,View.Rotation.Pitch,P.X,P.Y,P.Z,double(GetActorRotation().Yaw),
             double(Stride),double(Weight),S.Voyage,S.Answer,int(S.HasRung),LastPacket,LastReset,double(Pitch),S.ReplyStage(),ChartView.Blend,
             double(View.FOV),int(Bow.State),int(Bow.Logged),Bow.Fix,double(StepSide),Bow.T,double(BodyAlpha),int(ReadPlates),
@@ -144,6 +146,7 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
             Site->Basin.Signal.Fix,Site->Basin.Signal.End,
             (Site->Basin.Inside?Site->Basin:Site->StoryBasin).Finds.Notes,Site->Basin.Finds.Active,Site->Basin.Finds.Time,
             int(Site->Basin.Finds.Reconstruct),int(Journal),SoundCount,SoundType,int(HasField),PalmError,
+            Dig.Mill,int(Dig.Restored),int(Dig.Running),int(Dig.Woven),int(Dig.Matched),Dig.Cycle,int(RetryFieldAt>0.),
             TCHAR_TO_UTF8(*Words));
         if (!std::fclose(File) && !std::rename(TCHAR_TO_UTF8(*Temp),TCHAR_TO_UTF8(*Dest)))
             SaltViewport::Capture(Site->StreamPaused);

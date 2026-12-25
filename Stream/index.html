@@ -41,7 +41,8 @@ body:not(.playing) #help{display:none}
 #book .veil,.veil b{color:#798582!important}
 body:not(.playing) #book,body:not(.playing) #fieldnotes{display:none}
 #fieldnotes{position:absolute;pointer-events:none;left:4%;top:15%;width:32%;padding:2cqw;color:#dec08c;background:linear-gradient(115deg,#071919fa,#091a1dee);border-left:2px solid #c59458;box-shadow:0 1cqw 3cqw #0006;font:1.8cqw SimSun,serif;letter-spacing:.11em}
-#record{white-space:pre-line;border-top:1px solid #dfc17d55;margin:1.3cqw 0 0;padding-top:.7cqw;letter-spacing:0;color:#e4ede5;font:1.1cqw/2.8 'Microsoft YaHei',sans-serif}
+#record.complete{border-color:#6ec2bf}
+#record{white-space:pre-line;border-top:1px solid #dfc17d55;margin:1.3cqw 0 0;padding-top:.7cqw;letter-spacing:0;color:#e4ede5;font:1.12cqw/2.15 'Microsoft YaHei',sans-serif}
 </style>
 <main><div id="stage">
 <canvas id="view" width="896" height="504"></canvas>
@@ -57,13 +58,13 @@ body:not(.playing) #book,body:not(.playing) #fieldnotes{display:none}
 <div id="lastSlip" class="last veil">伍　预计返航<b id="eta">封存</b></div>
 </aside>
 <div id="help">移动鼠标环视　·　按住 F 跟船　·　C 平视　·　Esc 暂停</div>
-<div id="menu"><div id="eyebrow">SALT ECHO　·　0.8.0 预览　/　考古者<span id="mode"></span></div>
+<div id="menu"><div id="eyebrow">SALT ECHO　·　0.9.0 预览　/　文明的残影<span id="mode"></span></div>
 <h1>盐海回声</h1>
 <div id="chapter">第一章　/　最后一班渡船　　 V 预览水闸　·　J 日志　·　L 读档</div>
 <button id="go" disabled>连接中</button>
 <div id="keys"><b>W A S D</b>移动　　 <b>Shift</b>奔跑　　 <b>移动鼠标 / 方向键</b>环视　　 <b>E</b>攀爬 / 观察 / 敲钟　　 <b>按住 Q</b>测绘　　 <b>按住 F</b>跟船　　 <b>C</b>平视　　 <b>R</b>重来　　 <b>Esc</b>暂停</div>
 </div>
-<div id="tools"><a href="/field" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">旧居调查</a><a href="/berth" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">第五泊位</a><a href="/quarter#steps" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">街区实景</a><a href="/city#opening" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">山腹实景</a><a href="/route" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">船头路线</a><a href="/compare#shore" style="color:inherit;text-decoration:none">画面对照</a><span id="status">正在连接昆仑古港</span><button id="mute">声音　开</button><button id="full">全屏</button></div>
+<div id="tools"><a href="/mill" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">织造工坊</a><a href="/field" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">旧居调查</a><a href="/berth" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">第五泊位</a><a href="/quarter#steps" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">街区实景</a><a href="/city#opening" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">山腹实景</a><a href="/route" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">船头路线</a><a href="/compare#shore" style="color:inherit;text-decoration:none">画面对照</a><span id="status">正在连接昆仑古港</span><button id="mute">声音　开</button><button id="full">全屏</button></div>
 </div></main>
 <script src="/game.js"></script>
 </html>

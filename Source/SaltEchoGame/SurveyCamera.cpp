@@ -28,6 +28,7 @@ void ASurveyor::Tick(float DeltaSeconds)
     bool Pressed=Cloud?SurveyPress:PC->WasInputKeyJustPressed(EKeys::E);
     const bool VaultKey=Cloud?bool(Keys&128):PC->IsInputKeyDown(EKeys::V);
     const bool Held=Cloud ? (Keys&32)!=0 : PC->IsInputKeyDown(EKeys::F);
+    const bool WasClimbing=Haul>=0.f;
     if(Site.IsValid() && Dt>0.){
         const auto Here=GetActorLocation()*.01;
         const bool Lift=Site->State().Answer>=SaltHarbor::CreditsEnd &&
@@ -46,6 +47,7 @@ void ASurveyor::Tick(float DeltaSeconds)
                 auto& Basin=Site->Basin;
                 Basin.Finds.Step(Dt,Here.X,Here.Y,Pressed,Forward!=0 || Right!=0,Scope);
                 Basin.Signal.Step(Dt,Basin.OnPier(Here.X),Scope,DX,DY);
+                if(Basin.Signal.End>=0. && Basin.Finds.Restored)Basin.Finds.Matched=true;
                 CanalStep(Dt,Pressed,Right);
                 RecordField();
                 Site->StreamRing=false;
@@ -60,13 +62,14 @@ void ASurveyor::Tick(float DeltaSeconds)
     const bool Deep=Site.IsValid() && Site->Basin.Inside;
     Traverse(Dt,Pressed,Scope,DX,DY);
     SurveyPress=false;
-    const bool AtLens=Deep && (Site->Basin.Signal.Glass || Site->Basin.Finds.Reconstruct);
+    const bool AtLens=Deep && (Site->Basin.Signal.Glass || Site->Basin.Finds.Reconstruct || Site->Basin.Finds.Running);
     const bool Studying=Deep && Site->Basin.Finds.Active!=0;
     if(AtLens || Studying)GetCharacterMovement()->StopMovementImmediately();
     if(Studying){
         const auto P=GetActorLocation();
         const int Id=Site->Basin.Finds.Active;
-        const FVector To=Id==1?FVector(6456,232,P.Z):Id==2?FVector(6900,147,P.Z):FVector(7190,540,P.Z);
+        const FVector To=Id==1?FVector(6456,232,P.Z):Id==2?FVector(6900,147,P.Z):Id==3?FVector(7190,540,P.Z):
+            Id==4?FVector(7300,1140,P.Z):Id==5?FVector(6430,1140,P.Z):FVector(6875,1630,P.Z);
         SetActorRotation(FRotator(0,FMath::FixedTurn(float(GetActorRotation().Yaw),float((To-P).Rotation().Yaw),Dt*420.f),0));
     }
     if(AtLens || Studying || Bow.Glass || HadGlass || Dt==0) DX=DY=0;
@@ -115,7 +118,8 @@ void ASurveyor::Tick(float DeltaSeconds)
     const bool Approach=Bow.InMotion() && Bow.T<0.;
     const float Weight=Approach?float(FMath::Min(1.,Travel/(.001+Dt*2.4))):WalkWeight;
     if(Weight>.01f && Dt>0 && Travel<2.)
-        Stride=float(std::fmod(Stride+Travel*2.*SaltKit::Pi/SaltKit::Cycle(Weight,Run),2.*SaltKit::Pi));
+        Stride=float(SaltKit::MatchStep(Stride,Travel,PreviousGait,Run,Weight));
+    if(Dt>0.)PreviousGait=Run;
     const double U=Haul>=0.f?double(Haul):Bow.T;
     const double Lift=SaltHarbor::Ease(U/.114)*SaltHarbor::Ease((1.-U)/.14);
     const auto Sway=SaltKit::Sway(Stride,Weight,Run);
@@ -125,11 +129,19 @@ void ASurveyor::Tick(float DeltaSeconds)
     const double Crouch=.39*Study;
     Joints[0]->SetRelativeLocation(FVector(-Lean*1.49,Sway.Y*100.,-92.+Sway.Z*100.-Load*6.2-Crouch*100.));
     Joints[0]->SetRelativeRotation(FRotator(-Lean,2.1f*Weight*FMath::Sin(Stride),0));
-    const double Grip=Haul<0.f?0.:SaltHarbor::Ease((U-.18)/.12)*SaltHarbor::Ease((.487-U)/.135);
+    const double Grip=Haul<0.f?0.:SaltHarbor::Ease((.487-U)/.135);
     const double Slope=Lean*SaltKit::Pi/180.;
     const double ShoulderX=Feet.X*.01-Lean*.0149+1.405*std::sin(Slope);
     const double ShoulderZ=Feet.Z*.01-.92-Load*.062+1.405*std::cos(Slope);
-    const auto Pose=SaltKit::Rail(54.303-ShoulderX,ShoulderZ-(SaltBasin::Floor-9.235));
+    const auto Pose=SaltKit::ApproachRail(U,54.303-ShoulderX,ShoulderZ-(SaltBasin::Floor-9.235));
+    // A damped harness on the pack. Substep to avoid overshoot on slow frames.
+    const double AimTilt=Weight*4.1*std::sin(Stride*2.-.39)+Load*4.+Study*5.;
+    for(double Left=FMath::Min(.15,double(Dt));Left>0.;){
+        const double H=FMath::Min(Left,1./120.);
+        PackRate+=float((370.*(AimTilt-PackTilt)-21.*PackRate)*H);
+        PackTilt+=float(PackRate*H);
+        Left-=H;
+    }
     for(int I=1;I<SaltKit::JointCount;++I){
         double A=SaltKit::Angle(I,Stride,Weight,Run);
         if(I==1 || I==5) A+=5.*Run;
@@ -143,7 +155,7 @@ void ASurveyor::Tick(float DeltaSeconds)
             Joints[I]->SetRelativeRotation(FRotator(Pitch*.23-Study*14.,FMath::Clamp(Turn,-50.f,50.f)*.52*(1.-Study),0));
             continue;
         }
-        if(I==14)A=Weight*2.4*std::sin(Stride*2.-.39);
+        if(I==14)A=PackTilt;
         if(Study>0.){
             const double Brush=std::sin(Site->Basin.Finds.Time*12.);
             const double Bend=I==1 || I==5?86.:I==2 || I==6?-120.:I==9 || I==10?60.:
@@ -162,6 +174,7 @@ void ASurveyor::Tick(float DeltaSeconds)
         }
         Joints[I]->SetRelativeRotation(FRotator(A,0,Roll));
     }
+    if(Dt>0.f)SkinClothing();
     if(Site.IsValid() && Dt>0.f){
         auto Foley=[&](int Id){
             ++SoundCount;SoundType=Id;
@@ -175,7 +188,7 @@ void ASurveyor::Tick(float DeltaSeconds)
                 Foley(Deep && Feet.Z<(SaltBasin::Floor-9.1)*100.?2:1);
             }
         }
-        if((Haul>=0.f && Haul<.6f && Haul-Dt/1.7f<0.f) ||
+        if((!WasClimbing && Haul>=0.f) ||
             (Studying && Site->Basin.Finds.Time<=Dt))Foley(3);
         if(Run>.3f || Haul>=0.f)Exertion+=Dt;
         else Exertion=FMath::Max(0.,Exertion-Dt*.23);
@@ -192,13 +205,15 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
         const auto& Dig=Site->Basin.Finds;
         // Detail inserts only follow explicit inspection. Do not turn the
         // controller or let the instrument move the free camera underneath.
-        if(Dig.Reconstruct || (Dig.Active && Dig.Time>.53 && Dig.Time<1.95)){
-            const int Shot=Dig.Reconstruct?0:Dig.Active;
-            const FVector Eyes[]={{69.35,4.91,-7.84},{63.39,3.03,-8.62},{68.74,2.1,-8.55},{72.32,4.11,-8.43}};
-            const FVector Focus[]={{69.,.68,-7.98},{64.54,2.315,-9.04},{69.,1.315,-9.125},{71.9,5.43,-8.728}};
+        if(Dig.Running || Dig.Reconstruct || (Dig.Active && Dig.Time>.53 && Dig.Time<1.95)){
+            const int Shot=Dig.Running?7:Dig.Reconstruct?0:Dig.Active;
+            const FVector Eyes[]={{69.35,4.91,-7.84},{63.39,3.03,-8.62},{68.74,2.1,-8.55},{72.32,4.11,-8.43},
+                {71.21,10.59,-7.97},{68.56,10.53,-7.63},{69.57,12.95,-7.72},{69.02,9.23,-7.36}};
+            const FVector Focus[]={{69.,.68,-7.98},{64.54,2.315,-9.04},{69.,1.315,-9.125},{71.9,5.43,-8.728},
+                {73.08,11.6,-9.03},{64.57,11.58,-8.12},{68.74,16.21,-7.98},{68.75,16.19,-6.68}};
             OutResult.Location=(Eyes[Shot]+FVector(0.,0.,SaltBasin::Floor))*100.;
             OutResult.Rotation=(Focus[Shot]-Eyes[Shot]).Rotation();
-            OutResult.FOV=Shot==2?48.f:Shot==0?56.f:83.f;
+            OutResult.FOV=Shot==2?48.f:Shot==0?56.f:Shot==7?77.f:Shot==5?78.f:Shot==6?73.f:Shot>=4?65.f:83.f;
             SetNearVisibility(0.f);
             Site->Lighting(OutResult.Location,OutResult.Rotation,1.f);
             return;

@@ -204,12 +204,13 @@ struct Vault
                 }
                 for(int Window=-2;Window<=2;Window++){
                     double B=D*Window*.155;
-                    if(!Lost && Rand()>.25){
+                    // Weathered shutters interrupt consecutive floors in broad patches.
+                    if(!Lost && Rand()>.25 && (I*17+Row*5+K*7+Window*Window)%11>2){
                         Fire.Brick({X-D*.5-.03,Y+B,Floor+H+1.62},{.061,D*.066,1.31},Light);
                         Fire.Brick({X+B,Y+(Y>0?-1:1)*(D*.5+.03),Floor+H+1.59},{D*.051,.0601,1.21},Silk);
                     }
                 }
-                if(!Lost && K%2==0)Fire.Brick({X-D*.5-.07,Y,Floor+H+3.21},{.16,D*.84,.09},Silk);
+                if(!Lost && K%2==0 && (I+Row)%3==1)Fire.Brick({X-D*.5-.07,Y,Floor+H+3.21},{.16,D*.84,.09},Silk);
                 H+=3.43;
                 D*=.891;
             }
@@ -306,6 +307,13 @@ struct Vault
         M.Ring(Centre,16.86,.44,false,Bronze);
         M.Ring(Centre,9.41,.57,false,Bronze);
         M.Ring(Centre,4.12,.3,false,Patina);
+        for(int I=0;I<5;++I){
+            double Angle=2.*Pi*I/5.;
+            V Spoke{0.,std::sin(Angle),std::cos(Angle)};
+            V Axis=Centre+V{-1.18,0.,0.};
+            Lamps[8].Rod(Axis+Spoke*9.46,Axis+Spoke*14.31,.47,.18,Bronze,8);
+            Lamps[8].Rod(Axis+Spoke*13.22,Axis+Spoke*13.53,.42,.45,Silk,8);
+        }
         Lamps[8].Ring(Centre+V{-1.4,0,0},19.,.19,false,Light);
         Lamps[8].Ring(Centre+V{-.66,0,0},9.41,.19,false,Silk);
         for(int I=0;I<96;I++){

@@ -23,3 +23,19 @@ for(const y of [21,41]){
 assert.equal(placement(sample(15),94,31,5).pan,0);
 assert(placement(sample(90,0,31),94,31,5).level<.07);
 console.log('PASS: two galleries, inverted heading, seamless yaw, centre and distance');
+
+// The frame clock may skip the exact horn time or present it twice.
+const sounds=[];
+client.strike=(buffer,frame,index)=>sounds.push(index);
+vm.runInNewContext('playing=true',client);
+const f=Array(45).fill(0);
+f[27]=1;
+for(const t of [-1,1.61,3.24,3.91,3.91,4.3]){
+    f[41]=t;
+    client.cue(f.slice(),'');
+}
+assert.deepEqual(sounds,[3]);
+const pier=sample(0,93.6,3.65);
+assert(placement(pier,91.5,15.9,14).pan>.8);
+assert(Math.abs(placement(sample(100,93.6,3.65),91.5,15.9,14).pan)<.02);
+console.log('PASS: one horn across delayed frames, right-side arrival and turn to face it');

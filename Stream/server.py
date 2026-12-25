@@ -40,7 +40,7 @@ class Page(web.RequestHandler):
         if name=='health':
             self.write(dict(ue=bool(latest()),renderer=bool(captured_view()) if native else renderer.proc.poll() is None,
                             viewport='UE5' if native else 'CPU',connected=bool(player)))
-        elif name in ('HarborBell.wav','DistantReply.wav'):
+        elif name in ('HarborBell.wav','DistantReply.wav','Inbound.wav'):
             self.set_header('Content-Type','audio/wav')
             self.write((bells/name).read_bytes())
         elif name=='compare':
@@ -55,16 +55,21 @@ class Page(web.RequestHandler):
         elif name in {'proof/'+s+'-'+v+'.jpg' for s in ('shore','pass','hall') for v in ('old','new')}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'040'/name.split('/')[1]).read_bytes())
-        elif name in ('route','city','quarter'):
+        elif name in ('route','city','quarter','berth'):
             self.set_header('Content-Type','text/html; charset=utf-8')
             page=(base/'route.html').read_text(encoding='utf-8')
             info=('失落之城','盐面以下一百四十五米','050/opening','走出裂缝','0.5.0') if name=='city' else (
                 '船头测绘','从搁浅船到隐秘航道','041/bow','船头远望','0.4.1')
+            if name=='berth':
+                info=('第五泊位','看不见的进港船','070/hang','断渠悬挂','0.7.0')
             if name=='quarter':
                 info=('沉没的街区','从石梯到第五泊位','060/steps','沿水道下降','0.6.0')
             for key,value in zip(('name','title','first','alt','version'),info):
                 page=page.replace('@'+key+'@',value)
             self.write(page)
+        elif name in {'proof/070/'+key+'.jpg' for key in 'hang marks entry opening tomorrow wake sight inbound'.split()}:
+            self.set_header('Content-Type','image/jpeg')
+            self.write((base.parent/'Docs'/'Proof'/'070'/name.split('/')[-1]).read_bytes())
         elif name in {'proof/060/'+key+'.jpg' for key in 'lettering basin steps pull house ledger seal tomorrow'.split()}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'060'/name.split('/')[-1]).read_bytes())
@@ -105,7 +110,7 @@ def input_frame(active):
     if active:
         seq=seq%2000000000+1
         look.record(seq,y)
-    tmp.write_text('%d %d %d %d %d %d %d %s\n'%(seq if active else 0,keys if active else 0,x,y,bell,reset,seen,actions.suffix()))
+    tmp.write_text('%d %d %d %d %d %d %d %s\n'%(seq if active else 0,keys if active else 0,x,y,bell,reset,seen,actions.suffix()+' '+str(int(actions.held))))
     os.replace(str(tmp),str(root/'input'))
 input_frame(False)
 

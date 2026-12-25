@@ -300,7 +300,20 @@ async def check():
                 move(e=1)
                 for _ in range(10):move();f=await read()
                 assert f[27] and f[29]>=0 and f[28]==2 and not f[33],f
+                if len(f)>=45:
+                    assert f[29]==0.,f
+                    limit=time.monotonic()+21
+                    while f[5]<28.:
+                        move(1);f=await read()
+                        if f[5]<24.9:assert f[29]==0.,f
+                        assert time.monotonic()<limit,f
+                    assert 0.<f[29]<6.,f
+                    print('PASS: interrupted lighting replays in sight of the city')
                 print('PASS: trial isolated, chapter puzzle solved, kept on second visit')
+                if os.environ.get('SALT_ECHO_FINALE')=='1':
+                    from check_quarter import inspect
+                    await inspect(berth=True,chapter=c)
+                    print('PASS: surface bells through the inbound signal in one session')
             move(128)
             for _ in range(6):move(128);f=await read()
             for _ in range(6):move();f=await read()

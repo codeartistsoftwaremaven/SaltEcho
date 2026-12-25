@@ -88,20 +88,37 @@ FString ASurveyor::FieldCaption() const
                 if(Basin.Age<13.)return TEXT("整座城，还在等最后一班渡船。");
                 return TEXT("闸台右侧的石梯通向下层水道");
             }
-            if(Haul>=0.f)return TEXT("");
+            if(Haul>=0.f)return TEXT("按住 A 或 D　悬挂横移　·　松手翻上断渠");
             if(Here.X<40.)return TEXT("沉没的街区　 /　 东岸旧渠");
             if(Here.X>=52.5 && Here.X<=56.4)return Here.X<54.45?
                 TEXT("E　抓住铜箍，翻上断渠"):TEXT("E　沿断渠退回石梯");
-            if(Here.X>66. && Here.X<72.)return TEXT("门槛上刻着一排身高记号。最后一笔只到腰间。");
+            if(Here.X>60.5 && Here.X<65.)return TEXT("门槛上刻着一排身高记号。最后一笔只到腰间。");
             if(Basin.Unsealed){
                 if(Basin.Gate<1.)return TEXT("第五泊位　 /　 水门开启");
+                const auto& Signal=Basin.Signal;
+                if(Signal.End>=7.)return TEXT("第五泊位　 /　 本章完　　 V　返回地表");
+                if(Signal.End>=1.6)return TEXT("距离靠岸还有 23 小时 59 分。");
+                if(Signal.End>=0.)return TEXT("检测到进港信号。");
+                if(Signal.Glass){
+                    if(Signal.Aligned())return FString::Printf(TEXT("信号重合　 /　 保持测绘镜稳定　 %d%%"),int(Signal.Fix*100.));
+                    if(FMath::Abs(Signal.Horizontal())>FMath::Abs(Signal.Vertical()))
+                        return Signal.Horizontal()>0.?TEXT("向右微调，对准桅杆上的菱形"):TEXT("向左微调，对准桅杆上的菱形");
+                    return Signal.Vertical()>0.?TEXT("抬高测绘镜，对准菱形"):TEXT("压低测绘镜，对准菱形");
+                }
+                if(Basin.OnPier(Here.X) && Signal.Time>=4.)return TEXT("按住 Q　架起测绘镜，查看右侧水面");
+                if(Basin.OnPier(Here.X) && Signal.Time>=1.45)return TEXT("右边的缆绳……被什么拉住了。");
                 return Here.X>88.?TEXT("第五艘船的预计返航时间，是明天。"):TEXT("沿石阶进入第五泊位");
             }
-            if(Basin.AtSeal(Here.X,Here.Y)){
-                if(Basin.Page==2)return TEXT("E　将第五枚船牌嵌入闸锁");
-                if(Basin.HoldNote>0. && !Basin.Page)return TEXT("锁眼是船牌的形状。左侧还有一册铜简。");
+            const auto Focus=Basin.Interaction(Here.X,Here.Y);
+            if(Focus==SaltBasin::Focus::Seal){
+                if(Basin.Page==2){
+                    if(Basin.AtDesk(Here.X,Here.Y) && Basin.HoldNote>2.)
+                        return TEXT("第五艘船预计明天返航　　 E　将船牌嵌入闸锁");
+                    return TEXT("E　将第五枚船牌嵌入闸锁");
+                }
+                return TEXT("锁眼是船牌的形状。先读完左侧案台的返航簿。");
             }
-            if(Basin.AtDesk(Here.X,Here.Y) || (Basin.Page && Basin.HoldNote>0.)){
+            if(Focus==SaltBasin::Focus::Desk){
                 if(!Basin.Page)return TEXT("E　展开船舶登记所的返航簿");
                 if(Basin.Page==1)return TEXT("一至四号船　 /　 已返航，距今六千余年　　 E　翻到末页");
                 if(Basin.HoldNote>2.)return TEXT("第五艘船　 /　 预计返航时间：明天");
@@ -176,7 +193,7 @@ void ASurveyor::SwitchDepth(bool Enter,bool Preview)
 
 // A single broken reach of the aqueduct, with a grip, a vertical pull and
 // a roll onto dry stone. Both directions use the same swept path.
-void ASurveyor::CanalStep(float Dt,bool Use)
+void ASurveyor::CanalStep(float Dt,bool Use,float Side)
 {
     auto* Move=GetCharacterMovement();
     if(Haul<0.f){
@@ -195,7 +212,10 @@ void ASurveyor::CanalStep(float Dt,bool Use)
     while(Left>0.){
         const double Slice=FMath::Min(1./90.,Left);
         Left-=Slice;
-        Haul=FMath::Clamp(Haul+float(Slice*(ClimbingUp?1.:-1.)/1.7),0.f,1.f);
+        // Hold the lip while traversing. Release resumes the same swept climb.
+        if(ClimbingUp && Haul>=.32f && Haul<.355f && Side!=0.f){
+            GrabFrom.Y=FMath::Clamp(GrabFrom.Y+Side*Slice*92.,215.,515.);
+        }else Haul=FMath::Clamp(Haul+float(Slice*(ClimbingUp?1.:-1.)/1.7),0.f,1.f);
         const double T=Haul;
         const double Low=ClimbingUp?GrabFrom.X:5350.;
         const double High=ClimbingUp?5560.:GrabFrom.X;

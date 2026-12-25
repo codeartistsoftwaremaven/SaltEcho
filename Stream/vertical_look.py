@@ -41,10 +41,15 @@ class VerticalLook:
         # Q can be held away from the station. Only the perched stage (2)
         # routes input to the scope. Older streams lack these fields.
         scoped = scope and len(state) > 20 and int(state[20]) == 2
+        berth = scope and len(state)>42 and int(state[42])==1
+        scoped = scoped or berth
         if scoped != self.scoped:
             self.scoped = scoped
             self.fraction = 0.
-        if scoped:
+        if berth:
+            unit, low, high = .065, -40., 10.
+            pitch = float(state[4])
+        elif scoped:
             unit, low, high = SCOPE_UNIT, SCOPE_LOW, SCOPE_HIGH
             if float(state[19]) != 12.:
                 # The first Q packet can precede an optical frame. Let UE

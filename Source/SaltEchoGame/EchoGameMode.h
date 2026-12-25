@@ -47,7 +47,7 @@ private:
     float Haul=-1.f;
     FVector GrabFrom=FVector::ZeroVector;
     bool ClimbingUp=true;
-    void CanalStep(float Dt,bool Use);
+    void CanalStep(float Dt,bool Use,float Side);
     FVector ReturnTo=FVector::ZeroVector;
     FRotator ReturnLook=FRotator::ZeroRotator;
     void SwitchDepth(bool Enter,bool Preview=false);

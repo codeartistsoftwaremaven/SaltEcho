@@ -93,8 +93,13 @@ void AEchoHUD::DrawHUD()
     AEchoGameMode* Mode=GetWorld()->GetAuthGameMode<AEchoGameMode>();
     if (!Canvas || !GEngine || !Mode || !Mode->Harbor) return;
     ASurveyor* Pawn=Cast<ASurveyor>(GetOwningPawn());
-    if(Pawn && Pawn->Survey().Glass){
-        const auto& Glass=Pawn->Survey();
+    const auto& Signal=Mode->Harbor->Basin.Signal;
+    if(Pawn && (Pawn->Survey().Glass || Signal.Glass)){
+        auto Glass=Pawn->Survey();
+        if(Signal.Glass){
+            Glass.Logged=Signal.End>=0.;Glass.Fix=Signal.Fix;
+            Glass.Bore=Signal.Bore;Glass.Tilt=Signal.Tilt;
+        }
         const float U=Canvas->SizeX*.5f,V=Canvas->SizeY*.5f,K=V/360.f;
         const FLinearColor Brass(.96f,.72f,.38f,.95f),Paper(.97f,.92f,.76f,.89f);
         const FLinearColor Sea(.28f,.95f,.81f,.94f);
@@ -130,13 +135,30 @@ void AEchoHUD::DrawHUD()
         auto Label=[&](const FString& Text,float X,float Y,FLinearColor Color){
             DrawText(Text,Color,U+X*K,V+Y*K,GEngine->GetMediumFont(),K*1.1f);
         };
-        Label(TEXT("KUNLUN    /    01"),-505,-66,Brass);
-        Label(TEXT("FOV   12.0 deg"),-505,-26,Paper);
+        Label(Signal.Glass?TEXT("BERTH    /    05"):TEXT("KUNLUN    /    01"),-505,-66,Brass);
+        Label(Signal.Glass?TEXT("FOV   60.0 deg"):TEXT("FOV   12.0 deg"),-505,-26,Paper);
         Label(FString::Printf(TEXT("AZ     %+.2f"),Glass.Bore),-505,6,Paper);
         Label(FString::Printf(TEXT("EL     %+.2f"),Glass.Tilt),-505,38,Paper);
-        Label(Glass.Logged?TEXT("FIX    /    01"):TEXT("SURVEY"),355,-38,Accent);
-        Label(Glass.Logged?FString::Printf(TEXT("%.1f m"),SaltSurvey::Distance()):
+        Label(Glass.Logged && Signal.Glass?TEXT("INBOUND"):Glass.Logged?TEXT("FIX    /    01"):TEXT("SURVEY"),355,-38,Accent);
+        Label(Glass.Logged && Signal.Glass?TEXT("T - 23 h 59 m"):Glass.Logged?FString::Printf(TEXT("%.1f m"),SaltSurvey::Distance()):
             FString::Printf(TEXT("%.0f %%"),100.*Glass.Fix),355,1,Paper);
+    }
+    if(Signal.End>2.8){
+        const float Fade=float(SaltHarbor::Ease((Signal.End-2.8)/3.4));
+        DrawRect(FLinearColor(.001,.005,.009,Fade),0,0,Canvas->SizeX,Canvas->SizeY);
+        if(Fade>.5f){
+            const float K=Canvas->SizeY/720.f;
+            const float U=Canvas->SizeX*.5f,V=Canvas->SizeY*.5f;
+            const FLinearColor Pearl(.72,.91,.89,2*Fade-1);
+            DrawLine(U-118*K,V-20*K,U+118*K,V-20*K,Pearl,K);
+            auto Center=[&](const FString& Text,float Y,UFont* Face,float Size){
+                float Width=0.f,Height=0.f;
+                GetTextSize(Text,Width,Height,Face,Size*K);
+                DrawText(Text,Pearl,U-Width*.5f,V+Y*K,Face,Size*K);
+            };
+            Center(TEXT("05     /     INBOUND"),-56.f,GEngine->GetMediumFont(),1.2f);
+            Center(TEXT("23 H   59 MIN"),0.f,GEngine->GetLargeFont(),2.1f);
+        }
     }
     if (SaltViewport::Enabled()) return;
     const FString Caption=Pawn?Pawn->FieldCaption():Mode->Harbor->Caption();

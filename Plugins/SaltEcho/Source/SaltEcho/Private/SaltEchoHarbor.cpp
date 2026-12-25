@@ -78,14 +78,19 @@ void ASaltEchoHarbor::EndPlay(const EEndPlayReason::Type Reason)
 void ASaltEchoHarbor::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    if (StreamPaused || Basin.Inside) { StreamRing=false; return; }
-    Age+=DeltaSeconds;
-    for (int32 I=0;I<3;++I)
+    if (StreamPaused) { StreamRing=false; return; }
+    const bool Calling=Basin.Inside && Basin.Signal.Time>=SaltBasin::Arrival::HornTime;
+    if(Calling && !Sounded)Strike(3);
+    if(!Calling && Sounded && Voices[3].IsValid())Voices[3]->Stop();
+    Sounded=Calling;
+    for (int32 I=0;I<4;++I)
     {
         if (Life[I]<=0) continue;
         Life[I]-=DeltaSeconds;
         if (Life[I]<=0 && Voices[I].IsValid()) Voices[I]->Stop();
     }
+    if(Basin.Inside){StreamRing=false;return;}
+    Age+=DeltaSeconds;
     APlayerController* PC=UGameplayStatics::GetPlayerController(this,0);
     if (!PC || !PC->GetPawn()) return;
     bool KeyPressed=PC->WasInputKeyJustPressed(EKeys::E);

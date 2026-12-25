@@ -3,6 +3,7 @@
 // The UE process owns camera collision, character movement and the story.
 #include "HarborScene.h"
 #include "BasinMesh.h"
+#include "BerthMesh.h"
 #include <sstream>
 #include <algorithm>
 #include <cstdio>
@@ -52,7 +53,7 @@ inline void fill(Screen a,Screen b,Screen c,int index,Pixel *buf,int w,int h,int
 }
 inline Screen project(V p){
     double z=1/Dot(p,front);
-    return {float(W*.5+F*z*Dot(p,rightV)),float(H*(field==12.?.5:.411)-F*z*Dot(p,up)),float(z)};
+    return {float(W*.5+F*z*Dot(p,rightV)),float(H*((field==12. || field==60.)?.5:.411)-F*z*Dot(p,up)),float(z)};
 }
 #include "FieldKit.h"
 void prepare(const Mesh& m){
@@ -155,11 +156,36 @@ void cavern(){
     add(city.Tide,{0.,0.,6.*basin.Level});
     add(city.Float,{0.,.64*basin.Level,0.});
     add(city.Dial,{},.42);
-    for(int i=0;i<SaltBasin::Districts;i++)add(city.Lamps[i],{},basin.Lights(i));
+    static const SaltBasin::Berth dock;
+    add(dock.Posts,{});
+    const auto& signal=basin.Signal;
+    if(signal.Time>.25)add(dock.Wake,{-9.95*(1.-Ease((signal.Time-.25)/4.)),0.,0.});
+    if(signal.Glass)add(dock.Trace,{});
+    auto roll=[](size_t start,V pivot,double a,double sy,double sz){
+        const double c=std::cos(a),s=std::sin(a);
+        auto spin=[&](V p){
+            p=p-pivot;
+            return pivot+V{p.X,c*p.Y*sy+s*p.Z*sz,c*p.Z*sz-s*p.Y*sy};
+        };
+        for(size_t i=start;i<live.Faces.size();++i){
+            auto& f=live.Faces[i];
+            f.A=spin(f.A);f.B=spin(f.B);f.C=spin(f.C);
+        }
+    };
+    const V cleat{94.,6.51,SaltBasin::Floor-5.12};
+    const double wind=Ease((signal.Time-1.1)/3.),drop=5.63-2.31*wind;
+    size_t first=live.Faces.size();
+    add(dock.Hawser,cleat);
+    roll(first,cleat,std::atan2(drop,8.53),std::hypot(8.53,drop)/8.53,1.-.977*wind);
+    for(int i=0;i<SaltBasin::Districts;i++){
+        first=live.Faces.size();
+        add(city.Lamps[i],{},basin.Lights(i));
+        if(i==8)roll(first,{103.,0.,SaltBasin::Floor+8.},2.*Pi*Ease((signal.Time-2.25)/7.),1.,1.);
+    }
 }
 void memory(){
     live.Faces.clear(); water.Faces.clear();
-    if(std::hypot(eye.X-person.X,eye.Y-person.Y)>.90)surveyor(live);
+    if(!basin.Signal.Glass && std::hypot(eye.X-person.X,eye.Y-person.Y)>.90)surveyor(live);
     if(basin.Inside){
         tide=glow=0.;
         cavern();
@@ -265,6 +291,11 @@ void render(double angle,double elev){
         double u=(x-W*.5)/F,v=(H*.411-y)/F;
         int i=y*W+x;
         V col=radiance(i,front+rightV*u+up*v)*(1-.128*(u*u+v*v));
+        if(basin.Signal.Glass){
+            int dx=std::abs(x-W/2),dy=std::abs(y-H/2);
+            if((dx==0 && dy<56) || (dy==0 && dx<56))col={249.,203.,121.};
+            col=col*(1.-.95*Ease((basin.Signal.End-2.8)/3.4));
+        }
         auto byte=[](double c){return (unsigned char)min(255.,max(0.,c));};
         rgb[i*3]=byte(col.X);rgb[i*3+1]=byte(col.Y);rgb[i*3+2]=byte(col.Z);
     }
@@ -306,6 +337,9 @@ int main(int argc,char**){
         input>>unused>>unused>>basin.Inside>>basin.Level>>basin.Age;
         for(int i=30;i<36;i++) input>>unused;
         input>>basin.Gate;
+        for(int i=37;i<41;i++) input>>unused;
+        auto& signal=basin.Signal;
+        input>>signal.Time>>signal.Glass>>signal.Fix>>signal.End;
         F=W*.5/tan(field*Pi/360.);
         render(angle,elev);sendFrame(argc>1);
     }

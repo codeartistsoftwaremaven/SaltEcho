@@ -1,4 +1,5 @@
 #include "BasinMesh.h"
+#include "BerthMesh.h"
 #include "BowSurvey.h"
 #include <cstdio>
 #include <cstdlib>
@@ -52,6 +53,24 @@ void BoardGrid()
 void Waterworks()
 {
     using namespace SaltBasin;
+    Berth Dock;
+    Require(!Dock.Wake.Faces.empty() && !Dock.Trace.Faces.empty() && !Dock.Posts.Faces.empty() &&
+            !Dock.Hawser.Faces.empty(),"berth geometry");
+    int Samples=0;
+    for(int I=0;I<75;++I)for(int J=0;J<70;++J)for(int Page=0;Page<3;++Page){
+        Control Book;
+        Book.Inside=true;Book.Age=10.;Book.Page=Page;
+        const double X=77.+I*.14,Y=1.+J*.08;
+        const bool Desk=Book.AtDesk(X,Y),Lock=Book.AtSeal(X,Y);
+        const bool Opens=Page==2 && Lock;
+        const Focus Expected=Desk && !Opens?Focus::Desk:(Lock?Focus::Seal:Focus::None);
+        Require(Book.Interaction(X,Y)==Expected,"registry prompt");
+        Book.Step(.025,X,Y,true,false);
+        Require(Book.Page==(Desk && Page<2?Page+1:Page) && Book.Unsealed==Opens,"registry action");
+        ++Samples;
+    }
+    std::printf("PASS: %d registry samples, %zu berth triangles\n",Samples,
+        Dock.Trace.Faces.size()+Dock.Wake.Faces.size()+Dock.Posts.Faces.size()+Dock.Hawser.Faces.size());
     Vault City;
     City.Build();
     size_t Faces=City.Stone.Faces.size()+City.Tide.Faces.size()+City.Dial.Faces.size()+City.Float.Faces.size();
@@ -102,9 +121,8 @@ void Waterworks()
         Control Saved{};
         C.Preview=true;
         C.Step(Dt,83.4,4.,true,false);
-        Require(!C.Unsealed,"premature gate");
-        C.Step(Dt,80.,3.7,true,false);
-        Require(C.Page==1,"register");
+        Require(!C.Unsealed && C.Page==1,"overlap opens register");
+        Require(C.Interaction(83.4,4.)==Focus::Desk,"turn page first");
         C.Step(Dt,80.,3.7,true,false);
         C.Step(Dt,83.4,4.,true,false);
         Hold(3.,false);
@@ -116,6 +134,9 @@ void Waterworks()
         Require(!C.Ready() && C.Feedback==0. && C.Held==0.,"settling feedback");
         Hold(3.,true);
         Require(C.Online(),"early hold");
+        Transfer(C,Saved,false,false);Transfer(C,Saved,true,false);
+        for(int I=0;I<15*Fps;++I)C.Step(Dt,10.,0.,false,false);
+        Require(C.Age==0. && !C.StairOpen(),"lighting discarded in corridor");
         Hold(10.,false);
         double Elapsed=C.Age;
         Transfer(C,Saved,false,false);Transfer(C,Saved,true,true);
@@ -126,6 +147,20 @@ void Waterworks()
         Require(!C.Inscribed && C.Study==0.,"accidental glance");
         for(int J=0;J<Fps;J++)C.Observe(true,Dt);
         Require(C.Inscribed,"inscription");
+        C.Unsealed=true;C.Gate=1.;C.Page=2;
+        auto& Signal=C.Signal;
+        Signal.Step(Dt,C.OnPier(91.),true,0,0);
+        Require(Signal.Time<0.,"early wake");
+        for(int I=0;I<5*Fps;++I)Signal.Step(Dt,C.OnPier(94.),true,0,0);
+        Require(Signal.Glass && Signal.Fix==0.,"must aim");
+        Signal.Step(Dt,true,true,151,-82);
+        Require(Signal.Fix>0.,"sight acquired");
+        Signal.Step(Dt,true,false,0,0);
+        Require(Signal.Fix==0. && !Signal.Glass,"release");
+        for(int I=0;I<2*Fps;++I)Signal.Step(Dt,true,true,0,0);
+        Require(Signal.End>=0. && Signal.Fix==1.,"inbound signal");
+        Transfer(C,Saved,false,false);Transfer(C,Saved,true,false);
+        Require(C.Page==2 && C.Gate==1. && C.Signal.Time<0. && !C.Signal.Glass,"return to pier");
     }
     std::printf("PASS: %zu vault triangles, 9 districts, water lock and pause at six rates\n",Faces);
 }

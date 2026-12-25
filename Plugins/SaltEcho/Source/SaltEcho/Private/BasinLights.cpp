@@ -1,5 +1,6 @@
 #include "SaltEchoHarbor.h"
 #include "BasinMesh.h"
+#include "BerthMesh.h"
 #include "Components/BoxComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
@@ -65,12 +66,24 @@ void ASaltEchoHarbor::BuildBasin()
     Lamp(TidePane,SaltScene::Lake,FLinearColor(.009,.071,.086),.29f)->SetScalarParameterValue(TEXT("Reveal"),.39f);
     Meter=Add(City.Float);
     Lamp(Meter,SaltScene::Light,FLinearColor(.14,.85,1.),2.1f);
+    SaltBasin::Berth Quay;
+    Add(Quay.Posts);
+    Mooring=Add(Quay.Hawser);
+    Phantom=Add(Quay.Trace);
+    Breakers=Add(Quay.Wake);
+    for(auto* Part:{Phantom.Get(),Breakers.Get()}){
+        Part->SetCastShadow(false);
+        Lamp(Part,SaltScene::Light,FLinearColor(.066,.72,.91),Part==Phantom.Get()?2.3f:1.4f);
+        Lamp(Part,SaltScene::Silk,Part==Phantom.Get()?FLinearColor(1.,.57,.12):FLinearColor(.03,.47,.55),
+            Part==Phantom.Get()?3.6f:.85f);
+    }
     Wheel=Add(City.Dial);
     Wheel->SetCastShadow(false);
     Lamp(Wheel,SaltScene::Light,FLinearColor(.42,.88,.93),.36f);
     for(int I=0;I<SaltBasin::Districts;++I){
         auto* District=Add(City.Lamps[I]);
         District->SetCastShadow(false);
+        if(I==8)Crest=District;
         Lines.Add(Lamp(District,SaltScene::Light,FLinearColor(.043,.72,1.),0.f));
         Lines.Add(Lamp(District,SaltScene::Silk,FLinearColor(.84,.38,.095),0.f));
     }
@@ -166,7 +179,20 @@ void ASaltEchoHarbor::Lighting(const FVector& Eye,const FRotator& Direction,floa
     TidePane->SetRelativeLocation(FVector(5.1*std::sin(Clock*.91),3.6*std::cos(Clock*.72),
         600.*Basin.Level+.9*std::sin(Clock*1.73)));
     Meter->SetRelativeLocation(FVector(0,64.*Basin.Level,0));
+    const auto& Signal=Basin.Signal;
+    const double Wind=SaltHarbor::Ease((Signal.Time-1.1)/3.);
+    Mooring->SetRelativeLocation(FVector(94.,6.51,SaltBasin::Floor-5.12)*100.);
+    const double Drop=5.63-2.31*Wind;
+    Mooring->SetRelativeRotation(FRotator(0.,0.,FMath::RadiansToDegrees(std::atan2(Drop,8.53))));
+    Mooring->SetRelativeScale3D(FVector(1.,std::hypot(8.53,Drop)/8.53,1.-Wind*.977));
+    Breakers->SetVisibility(Signal.Time>.25);
+    Breakers->SetRelativeLocation(FVector(-995.*(1.-SaltHarbor::Ease((Signal.Time-.25)/4.)),
+        3.5*std::sin(Clock*1.94),1.5*std::sin(Clock*2.81)));
+    Phantom->SetVisibility(Signal.Glass);
+    Phantom->SetRelativeLocation(FVector(0.,0.,2.8*std::sin(Clock*1.67)));
     const FRotator Rot(0.,0.,Basin.Level*15.+SaltHarbor::Ease(Basin.Age/8.)*120.);
     const FVector Axis(10300.,0.,(SaltBasin::Floor+8.)*100.);
+    const FRotator Spin(0.,0.,360.*SaltHarbor::Ease((Signal.Time-2.25)/7.));
+    Crest->SetRelativeLocationAndRotation(Axis-Spin.RotateVector(Axis),Spin);
     Wheel->SetRelativeLocationAndRotation(Axis-Rot.RotateVector(Axis),Rot);
 }

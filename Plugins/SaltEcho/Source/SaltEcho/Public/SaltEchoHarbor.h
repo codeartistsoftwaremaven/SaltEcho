@@ -49,6 +49,10 @@ private:
     UPROPERTY(Transient) TObjectPtr<USpotLightComponent> Torch;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Meter;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Wheel;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Crest;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Phantom;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Breakers;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> Mooring;
     UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> TidePane;
     UPROPERTY() TObjectPtr<UMaterialInterface> Base;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Swatches;
@@ -62,9 +66,10 @@ private:
     TArray<FVector> TraceVertices;
     TArray<int32> TraceIndices;
     void FlushStrokes();
-    TWeakObjectPtr<UAudioComponent> Voices[3];
-    TArray<uint8> BellPCM,ReplyPCM;
-    float Life[3]={};
+    TWeakObjectPtr<UAudioComponent> Voices[4];
+    TArray<uint8> BellPCM,ReplyPCM,HornPCM;
+    bool Sounded=false;
+    float Life[4]={};
     SaltHarbor::Sequence Story;
     SaltHarbor::Point Visitor{};
     double Age=0;

@@ -172,7 +172,19 @@ inline void Quarter(SaltScene::Mesh& M,SaltScene::Mesh& Entry,SaltScene::Mesh& D
     Slab(92.5,96.,-6.62,6.);
     B(95.86,Y0,-6.04,.32,6.,1.37,Patina,true);
     for(int S:{-1,1}){
-        B(94.25,Y0+S*2.86,-6.04,3.5,.31,1.37,Shale,true);
+        if(S<0)B(94.25,Y0-2.86,-6.04,3.5,.31,1.37,Shale,true);
+        else{
+            // Open sightline under the bronze rail. Keep a continuous capsule stop.
+            B(94.25,6.51,-6.52,3.5,.33,.37,Shale);
+            B(94.25,6.51,-6.31,3.5,.34,.063,Bronze);
+            M.Blocks.push_back({P(94.25,6.51,-6.04),{3.5,.31,1.37}});
+            Bar(P(92.55,6.51,-5.45),P(95.84,6.51,-5.45),.035,Patina);
+            for(double X:{92.98,95.18}){
+                M.Rod(P(X,6.51,-6.33),P(X,6.51,-5.39),.142,.109,Patina,12);
+                for(int I=0;I<5;++I)
+                    B(X,6.374,-6.12+.088*I,.115,.035,.03,I==4?Light:Bronze);
+            }
+        }
         B(92.57,Y0+S*2.34,-6.04,.21,1.31,1.37,Shale,true);
     }
     for(int S:{-1,1}){

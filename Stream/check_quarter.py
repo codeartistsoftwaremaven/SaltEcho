@@ -3,10 +3,10 @@ import json, os, struct, time
 from pathlib import Path
 from tornado import websocket, httpclient, ioloop, gen
 
-async def inspect():
+async def inspect(berth=False,chapter=None):
     out=Path(__file__).resolve().parent.parent/'Saved'/'Stream'
     origin='http://127.0.0.1:'+str(int(os.environ['SALT_ECHO_PORT']))
-    ws=await websocket.websocket_connect(httpclient.HTTPRequest('ws'+origin[4:]+'/live',headers={'Origin':origin}))
+    ws=chapter or await websocket.websocket_connect(httpclient.HTTPRequest('ws'+origin[4:]+'/live',headers={'Origin':origin}))
     f=[]; cue=''; picture=b''
     async def step(k=0,e=0,r=0,x=0,y=0,active=1):
         nonlocal f,cue,picture
@@ -52,33 +52,47 @@ async def inspect():
         await settle()
     try:
         await step()
-        await step(r=1)
-        await settle()
-        rapid('VVV')
-        await settle(count=14)
-        assert f[27] and f[33] and f[32]==3,f
-        await advance(9.)
-        await settle(count=20)
-        assert not f[34] and '三道' not in cue
-        await face(-90.)
-        for _ in range(2):await step(y=-100)
-        await settle(count=29)
-        snap('lettering')
-        assert f[34] and '三道' in cue
-        await face(0.)
-        for _ in range(2):await step(y=100)
-        await advance(31.)
-        await settle(count=29)
-        await face(179.)
-        snap('rear')
-        await face(0.)
-        rapid('EEEEEE')
-        await settle(count=10)
-        assert f[38]==2 and f[32]==9,(f,cue)
-        deadline=time.monotonic()+5.
-        while f[29]<0.:
-            await step(32)
-            assert '水压' not in cue and time.monotonic()<deadline,(f,cue)
+        if chapter is not None:
+            assert f[27] and not f[33] and f[29]>=0.,f
+            await advance(31.)
+            deadline=time.monotonic()+5.
+        else:
+            await step(r=1)
+            await settle()
+            if berth:
+                await settle(128,8)
+                assert f[27] and f[32]==1,f
+                await gen.sleep(.69)
+                await settle(128,10)
+                assert f[27] and f[32]==1,('repeated V',f)
+                await settle()
+                rapid('VV')
+            else:
+                rapid('VVV')
+            await settle(count=14)
+            assert f[27] and f[33] and f[32]==3,f
+            await advance(9.)
+            await settle(count=20)
+            assert not f[34] and '三道' not in cue
+            await face(-90.)
+            for _ in range(2):await step(y=-100)
+            await settle(count=29)
+            snap('lettering')
+            assert f[34] and '三道' in cue
+            await face(0.)
+            for _ in range(2):await step(y=100)
+            await advance(31.)
+            await settle(count=29)
+            await face(179.)
+            snap('rear')
+            await face(0.)
+            rapid('EEEEEE')
+            await settle(count=10)
+            assert f[38]==2 and f[32]==9,(f,cue)
+            deadline=time.monotonic()+5.
+            while f[29]<0.:
+                await step(32)
+                assert '水压' not in cue and time.monotonic()<deadline,(f,cue)
         while f[29]<9.:
             await step()
             assert time.monotonic()<deadline+15
@@ -95,6 +109,11 @@ async def inspect():
         await step(e=1)
         await settle(count=7)
         assert f[37]>=0.,f
+        if berth:
+            start=f[6]
+            await settle(8,15)
+            snap('hang')
+            assert .32<=f[37]<.355 and f[6]>start+.06,f
         while .1<f[37]<.58:await step()
         snap('pull')
         await settle(count=47)
@@ -106,6 +125,9 @@ async def inspect():
         await settle(count=62)
         await walk(62.,3.65)
         snap('canal')
+        if berth:
+            snap('marks')
+            assert '身高' in cue,(f,cue)
         await walk(69.,3.65)
         snap('house')
         assert -154.55<f[7]<-154.,f
@@ -120,9 +142,15 @@ async def inspect():
         snap('copper')
         await step(e=1);await settle()
         assert f[35]==1 and '六千' in cue,(f,cue)
+        if berth:
+            await face(0.)
+            await walk(82.71,3.72,.19)
+            snap('entry')
+            assert f[40]==1 and '翻到末页' in cue,(f,cue)
         await step(e=1);await settle()
         snap('ledger')
-        assert f[35]==2 and '明天' in cue and not f[39],(f,cue)
+        assert f[35]==2 and not f[39],(f,cue)
+        assert (f[40]==2 and '闸锁' in cue and '明天' in cue) if berth else '明天' in cue,(f,cue)
         await face(0.)
         await step(y=119)
         await walk(83.57,4.04,.19)
@@ -137,6 +165,43 @@ async def inspect():
         await walk(93.6,3.65)
         snap('tomorrow')
         assert '明天' in cue and f[39],(f,cue)
+        if berth:
+            await face(104.)
+            for _ in range(4):await step(y=-96)
+            deadline=time.monotonic()+14.
+            while f[41]<4.5:
+                await step()
+                assert time.monotonic()<deadline,(f,cue)
+            snap('wake')
+            assert not f[42] and 'Q' in cue,(f,cue)
+            await settle(64,9)
+            snap('sight')
+            assert f[42] and f[43]==0 and f[19]==60,f
+            await settle()
+            assert not f[42] and abs(f[3]-104.)<.3,f
+            await settle(64,7)
+            await step(64,x=151,y=-72)
+            await step(64,y=-72)
+            await step(64,y=-20)
+            deadline=time.monotonic()+6.
+            while f[44]<0.:
+                await step(64)
+                assert time.monotonic()<deadline,(f,cue)
+            await settle(count=6)
+            snap('inbound')
+            assert '进港信号' in cue,(f,cue)
+            deadline=time.monotonic()+14.
+            while f[44]<2.2:
+                await step()
+                assert time.monotonic()<deadline,f
+            snap('countdown')
+            assert '23 小时 59 分' in cue,(f,cue)
+            while f[44]<7.4:
+                await step()
+                assert time.monotonic()<deadline,f
+            snap('ending')
+            assert '本章完' in cue,(f,cue)
+            if chapter is not None:return
         rapid('V')
         await settle()
         assert not f[27] and abs(f[5]+25)<.2,f
@@ -145,7 +210,9 @@ async def inspect():
         assert f[27] and f[33] and not f[39] and f[29]<0 and f[35]==0 and f[38]==0
         print('PASS: V/E bursts, rune, rear, stair, mantle both ways, flood, ledger, gate, berth, preview isolation')
     finally:
-        await step(r=1)
-        await settle()
-        ws.close()
-ioloop.IOLoop.current().run_sync(inspect)
+        if chapter is None:
+            await step(r=1)
+            await settle()
+            ws.close()
+if __name__=='__main__':
+    ioloop.IOLoop.current().run_sync(inspect)

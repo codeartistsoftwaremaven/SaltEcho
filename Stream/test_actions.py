@@ -18,6 +18,18 @@ class MailboxTest(unittest.TestCase):
             # Restarting the web service must keep the current journal.
             self.assertEqual(Actions(['0']*7+a.suffix().split()).suffix(),a.suffix())
 
+    def test_dropout(self):
+        a=Actions([])
+        a.sample(128,0,0)
+        for _ in range(4):
+            a.sample(0,0,0,False)
+            a=Actions(['0']*7+a.suffix().split()+[str(int(a.held))])
+            a.sample(128,0,0)
+            self.assertEqual(a.tail,'V')
+        a.sample(0,0,0)
+        a.sample(128,0,0)
+        self.assertEqual(a.tail,'VV')
+
     def test_epoch(self):
         a=Actions([])
         a.sample(128,1,0)

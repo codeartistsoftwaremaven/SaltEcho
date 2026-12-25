@@ -39,7 +39,9 @@ void ASurveyor::Tick(float DeltaSeconds)
             else {
                 Site->Basin.Observe(FacingRunes,Dt);
                 Site->Basin.Step(Dt,Here.X,Here.Y,Pressed && Haul<0,Held);
-                CanalStep(Dt,Pressed);
+                auto& Basin=Site->Basin;
+                Basin.Signal.Step(Dt,Basin.OnPier(Here.X),Scope,DX,DY);
+                CanalStep(Dt,Pressed,Right);
                 Site->StreamRing=false;
             }
             Pressed=false;
@@ -52,7 +54,9 @@ void ASurveyor::Tick(float DeltaSeconds)
     const bool Deep=Site.IsValid() && Site->Basin.Inside;
     Traverse(Dt,Pressed,Scope,DX,DY);
     SurveyPress=false;
-    if(Bow.Glass || HadGlass || Dt==0) DX=DY=0;
+    const bool AtLens=Deep && Site->Basin.Signal.Glass;
+    if(AtLens)GetCharacterMovement()->StopMovementImmediately();
+    if(AtLens || Bow.Glass || HadGlass || Dt==0) DX=DY=0;
     // Holding F explicitly lends the camera to the ferry. Release preserves
     // the current world-space view, even while the ferry is moving.
     if(!Deep && Site.IsValid() && !ChartView.AcceptLook(Site->State().Answer,Dt,DX,DY))
@@ -85,7 +89,7 @@ void ASurveyor::Tick(float DeltaSeconds)
     Walk->MaxWalkSpeed=FMath::Lerp(Walk->MaxWalkSpeed,105.f,StepSide);
     if(Deep && GetActorLocation().X>3300.)
         Walk->MaxWalkSpeed=GetActorLocation().Z<(SaltBasin::Floor-9.1)*100.?164.f:293.f;
-    if(!Bow.Mounted() && Haul<0.f && Dt>0){
+    if(!AtLens && !Bow.Mounted() && Haul<0.f && Dt>0){
         AddMovementInput(FRotator(0,Yaw,0).Vector(),Forward);
         AddMovementInput(FRotator(0,Yaw+90,0).Vector(),Right);
     }
@@ -111,6 +115,11 @@ void ASurveyor::Tick(float DeltaSeconds)
         if(I==1 || I==5) A+=5.*Run;
         A+=Lift*(SaltKit::Mantle(I,U)-A);
         double Roll=0;
+        if(Haul>=.32f && Haul<.355f && Right!=0.f && (I==3 || I==7)){
+            const float Beat=FMath::Sin(float(GetActorLocation().Y)*.12f)*(I==3?1.f:-1.f);
+            Roll=Right*13.+Beat*8.;
+            A+=Beat*6.;
+        }
         if(StepSide>0.f){
             const bool Left=I<=4 || I==9;
             if(I==1 || I==5) Roll=12.*std::sin(Stride)*Weight;
@@ -129,6 +138,15 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
 {
     const FRotator Flat(0,Yaw,0);
     FacingPlates=FacingRunes=false;
+    if(Site.IsValid() && Site->Basin.Inside && Site->Basin.Signal.Glass){
+        const auto& Signal=Site->Basin.Signal;
+        SetNearVisibility(0.f);
+        OutResult.Location=FVector(94.,5.74,SaltBasin::Floor-4.67)*100.;
+        OutResult.Rotation=FRotator(Signal.Tilt,Signal.Bore,0.);
+        OutResult.FOV=60.f;
+        Site->Lighting(OutResult.Location,OutResult.Rotation,0.f);
+        return;
+    }
     if(Bow.Glass){
         SetNearVisibility(0.f);
         const auto P=SaltSurvey::Eye;
@@ -146,7 +164,11 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     const float Across=FMath::Lerp(Shoulder+Reveal*132.f,128.f,Braced)*(1.f-StepSide);
     const float Boom=FMath::Lerp(ArmLength-68.f*Braced+Reveal*266.f,215.f,StepSide);
     const float Reach=Boom*FMath::Cos(FMath::DegreesToRadians(Down));
-    const float Height=23+Boom*FMath::Sin(FMath::DegreesToRadians(Down));
+    // Lean over the rail only as the player looks down at the moorings.
+    // This changes neither the control rotation nor the walk direction.
+    const double Over=Deep?SaltHarbor::Ease((GetActorLocation().X-9150.)/130.)*
+        SaltHarbor::Ease((Flat.Vector().Y-.35)/.54)*SaltHarbor::Ease((Down-3.)/14.):0.;
+    const float Height=23+Boom*FMath::Sin(FMath::DegreesToRadians(Down))+float(128.*Over);
     const FVector Target=Pivot+Flat.RotateVector(FVector(-Reach,Across,Height+16.f*Braced+Reveal*168.f));
     FHitResult Hit;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(SaltCamera),false,this);

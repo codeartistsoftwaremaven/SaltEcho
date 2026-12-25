@@ -4,7 +4,7 @@ const view=$('view'),ctx=view.getContext('2d',{alpha:false});
 const statusEl=$('status'),go=$('go'),caption=$('caption'),body=document.body;
 const keys=new Set(),buttons={KeyW:1,KeyS:2,KeyA:4,KeyD:8,ShiftLeft:16,ShiftRight:16,KeyF:32,KeyQ:64,KeyV:128};
 let socket,playing=false,resume=false,dx=0,dy=0,last=null;
-let ac,gain,muted=false,bell,reply;
+let ac,gain,muted=false,bell,reply,horn;
 async function loadBell(name){
     const r=await fetch('/'+name+'.wav');
     return ac.decodeAudioData(await r.arrayBuffer());
@@ -15,8 +15,8 @@ function audio(){
         gain=ac.createGain();
         gain.connect(ac.destination);
         gain.gain.value=muted?0:.82;
-        Promise.all([loadBell('HarborBell'),loadBell('DistantReply')])
-            .then(v=>[bell,reply]=v)
+        Promise.all([loadBell('HarborBell'),loadBell('DistantReply'),loadBell('Inbound')])
+            .then(v=>[bell,reply,horn]=v)
             .catch(()=>{$('mute').textContent='音效不可用';});
     }
     ac.resume().catch(()=>{});
@@ -48,7 +48,8 @@ function strike(buffer,f,index){
     if(panner)src.connect(panner).connect(volume);
     else src.connect(volume);
     volume.connect(gain);
-    const voice=index?
+    const voice=index===3?
+        {x:91.5,y:15.9,reference:14,trim:.88,volume,panner,horn:true}:index?
         {x:118,y:index===1?21:41,reference:28,trim:index===1 ? .83 : .94,volume,panner}:
         {x:f[12]>=0?94:27,y:f[12]>=0?31:0,reference:5,trim:.76,volume,panner};
     aim(voice,f,true);
@@ -66,6 +67,8 @@ function cue(f,text){
         for(const v of voices.values())aim(v,f);
         if((f[11]>=0 && (last[11]<0 || f[11]<last[11])) ||
            (f[12]>=0 && last[12]<0))strike(bell,f,0);
+        if(f[41]>=3.25 && last[41]<3.25)strike(horn,f,3);
+        if(!f[27])for(const [src,v] of voices)if(v.horn)src.stop();
         if(f[17]>last[17])strike(reply,f,f[17]);
     }
     // Never acknowledge an undecoded, superseded or paused frame.
@@ -73,13 +76,14 @@ function cue(f,text){
         socket.send('shown '+f[15]+' '+f[17]);
     if(playing || !same)last=f;
     caption.textContent=text;
-    const reading=f[27] && f[35]>0 && !f[39] && f[5]>=78 && f[5]<83.7 && f[6]<4.6;
+    const reading=f[40]===1 && f[35]>0;
     $('book').hidden=!reading;
     if(reading){
         $('lastSlip').classList.toggle('veil',f[35]===1);
         $('eta').textContent=f[35]===1?'封存':'明天';
     }
-    $('help').textContent=f[27]?(f[29]>=8.1?
+    $('help').textContent=f[44]>=0?'V 返回地表　·　R 重新开始':
+        f[42]?'移动鼠标校准　·　松开 Q 收镜':f[27]?(f[29]>=8.1?
         'E 攀爬 / 查阅 / 开闸　·　V 返回地表　·　Esc 暂停':
         'E 调水位　·　按住 F 合闸　·　V 返回　·　Esc 暂停'):f[19]===12?'移动鼠标校准　·　松开 Q 收镜':
         f[20]===2?'按住 Q 测绘　·　E 下船':

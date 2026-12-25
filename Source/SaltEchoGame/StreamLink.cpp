@@ -123,13 +123,15 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
     const FString Words=FieldCaption();
     if (auto* File=std::fopen(TCHAR_TO_UTF8(*Temp),"wb"))
     {
-        std::fprintf(File,"%.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.3f %.4f %.3f %.4f %.4f %d %d %d %.3f %d %.3f %.1f %d %d %.3f %.3f %.3f %.3f %d %d %.3f %.3f %.3f %.3f %d %d %d %d %.3f %.3f %d %d\n%s\n",
+        std::fprintf(File,"%.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.3f %.4f %.3f %.4f %.4f %d %d %d %.3f %d %.3f %.1f %d %d %.3f %.3f %.3f %.3f %d %d %.3f %.3f %.3f %.3f %d %d %d %d %.3f %.3f %d %d %d %.3f %d %.3f %.3f\n%s\n",
             C.X,C.Y,C.Z,View.Rotation.Yaw,View.Rotation.Pitch,P.X,P.Y,P.Z,double(GetActorRotation().Yaw),
             double(Stride),double(Weight),S.Voyage,S.Answer,int(S.HasRung),LastPacket,LastReset,double(Pitch),S.ReplyStage(),ChartView.Blend,
             double(View.FOV),int(Bow.State),int(Bow.Logged),Bow.Fix,double(StepSide),Bow.T,double(BodyAlpha),int(ReadPlates),
             int(Site->Basin.Inside),Site->Basin.Level,Site->Basin.Age,Site->Basin.Reveal,Site->Basin.Held,
             ActionCursor,int(Site->Basin.Preview),int(Site->Basin.Inscribed),Site->Basin.Page,
             Site->Basin.Gate,double(Haul),Site->Basin.Detent,int(Site->Basin.Unsealed),
+            int(Site->Basin.Interaction(P.X,P.Y)),Site->Basin.Signal.Time,int(Site->Basin.Signal.Glass),
+            Site->Basin.Signal.Fix,Site->Basin.Signal.End,
             TCHAR_TO_UTF8(*Words));
         if (!std::fclose(File) && !std::rename(TCHAR_TO_UTF8(*Temp),TCHAR_TO_UTF8(*Dest)))
             SaltViewport::Capture(Site->StreamPaused);

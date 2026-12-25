@@ -1,6 +1,16 @@
 const deep=location.pathname==='/city';
 const quarter=location.pathname==='/quarter';
-const sites=quarter?[
+const berth=location.pathname==='/berth';
+const sites=berth?[
+['hang','断渠悬挂','在断渠下按 E，抓牢铜边前按住 A 或 D 横移，松手翻上渠顶。'],
+['marks','门框上的刻痕','穿过积水前看向门左侧。几道小刻痕一道比一道高，最后一道停在腰间。'],
+['entry','返航簿','在登记所左侧按 E 展开铜简。只要还在案台旁，第二次按 E 就能读到末页。'],
+['opening','第五枚船牌','读完末页，走到右侧的锁眼前按 E。等水门打开，沿石阶一直往上走。'],
+['tomorrow','空泊位','脚下没有船。抬头看巨环，再转向右侧的系船桩。'],
+['wake','逆水的浪','注意水纹和两根缆绳。汽笛从地下水道的尽头传来。'],
+['sight','测绘镜中的轮廓','按住 Q，移动鼠标把十字线对准桅杆上的金色菱形。松开 Q 能回到原来的视角。'],
+['inbound','进港信号','保持稳定，直到镜圈合拢。返航簿上的日期，和测绘仪收到的信号吻合了。']
+]:quarter?[
 ['lettering','手电下的石刻','侧身时转向岩壁，稍稍压低光束，等视野里出现完整的水纹。直行穿过裂缝也可以。'],
 ['basin','停在黑暗里的城区','调整水位，按住 F 合闸。近岸的灯依次亮起，倾斜的楼群却没有回应。'],
 ['steps','退水石梯','等最后一圈灯亮，闸台右侧的铜栏会沉入地下。沿石梯向水面走。'],
@@ -29,7 +39,7 @@ const sites=quarter?[
 ['reveal','船坞深处','第二口钟就在前方。走近，拉一次钟绳，然后等一等。']
 ];
 const el=id=>document.getElementById(id);
-const imagePath=name=>'/proof/'+(quarter?'060/':deep?'050/':'041/')+name+'.jpg';
+const imagePath=name=>'/proof/'+(berth?'070/':quarter?'060/':deep?'050/':'041/')+name+'.jpg';
 const nav=document.querySelector('nav');
 const items=sites.map(([name,label])=>{
     const a=document.createElement('a'),img=new Image();

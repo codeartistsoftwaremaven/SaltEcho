@@ -14,7 +14,7 @@ void ASaltEchoHarbor::LoadBells()
     {
         TArray<uint8> Raw;
         const auto Path=FPaths::Combine(Plugin->GetBaseDir(),TEXT("Resources"),Name);
-        // Fixed headers of the two supplied PCM recordings only.
+        // Fixed headers of the bundled mono samples only.
         const uint8 Format[]={1,0,1,0,68,172,0,0,136,88,1,0,2,0,16,0};
         if (FFileHelper::LoadFileToArray(Raw,*Path) && Raw.Num()>44 && Raw.Num()%2==0 &&
             !FMemory::Memcmp(Raw.GetData(),"RIFF",4) &&
@@ -28,11 +28,12 @@ void ASaltEchoHarbor::LoadBells()
     };
     Read(TEXT("HarborBell.wav"),BellPCM);
     Read(TEXT("DistantReply.wav"),ReplyPCM);
+    Read(TEXT("Inbound.wav"),HornPCM);
 }
 
 void ASaltEchoHarbor::Strike(int32 Index)
 {
-    const TArray<uint8>& PCM=Index?ReplyPCM:BellPCM;
+    const TArray<uint8>& PCM=Index==3?HornPCM:Index?ReplyPCM:BellPCM;
     if (!PCM.Num()) return;
     if (Voices[Index].IsValid()) Voices[Index]->Stop();
     auto* Voice=NewObject<UAudioComponent>(this);
@@ -49,7 +50,7 @@ void ASaltEchoHarbor::Strike(int32 Index)
     Voice->SetupAttachment(RootComponent);
     const auto P=Story.Answer>=0?SaltHarbor::Inner:SaltHarbor::Outer;
     // Two successive returns arrive from opposite galleries.
-    const FVector Source=Index?FVector(118,Index==1?21.:41.,6):FVector(P.X,P.Y,2.8);
+    const FVector Source=Index==3?FVector(91.5,15.9,SaltBasin::Floor-7.):Index?FVector(118,Index==1?21.:41.,6):FVector(P.X,P.Y,2.8);
     Voice->SetRelativeLocation(Source*100.);
     auto* Wave=NewObject<USoundWaveProcedural>(Voice);
     Wave->SetSampleRate(44100);

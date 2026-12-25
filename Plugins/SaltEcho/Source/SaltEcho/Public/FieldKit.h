@@ -131,6 +131,24 @@ struct Gear
                 {.838,0,.049,.044},{.883,0,.073,.066}},.88);
             Hand.Rod({.042,ArmY,.798},{.085,ArmY-.028*S,.747},.029,.016,Boot,7);
         }
+        // Spare line wound around the left shoulder of the pack, and two
+        // aluminium locking gates clipped through the lower webbing.
+        for(int J=0;J<5;++J){
+            auto Coil=[&](double A){
+                return V{-.356-.009*J+.017*std::cos(A),-.098+.083*std::sin(A),1.224+.144*std::cos(A)+.007*J};
+            };
+            for(int I=0;I<24;++I)
+                M.Rod(Coil(I*Pi/12.),Coil((I+1)*Pi/12.),.008,.008,J%2?Ochre:Rust,5,false);
+        }
+        for(int J=0;J<2;++J){
+            V Hook{-.381,.042+.062*J,1.088+.029*J};
+            for(int I=0;I<12;++I){
+                auto Arc=[&](double A){return Hook+V{0,.026*std::sin(A)+.012*std::cos(A),.054*std::cos(A)};};
+                M.Rod(Arc(I*Pi/6.),Arc((I+1)*Pi/6.),.005,.005,I>=7 && I<=9?Rust:Tape,6,false);
+            }
+        }
+        M.Rod({.085,-.157,1.446},{.176,-.157,1.446},.041,.034,Boot,12);
+        M.Rod({.176,-.157,1.446},{.186,-.157,1.446},.031,.029,Tape,12);
         // Rolled groundsheet, strap keepers, survey receiver and tool loops.
         M.Rod({-.289,-.245,.938},{-.289,.245,.938},.093,.093,Linen,19);
         for(int S:{-1,1}){

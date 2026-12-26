@@ -48,6 +48,10 @@ async def inspect(berth=False,chapter=None,field=False):
             if max(abs(a),abs(b))<eps:break
             mask=(1 if a>0 else 2) if abs(a)>abs(b) else (8 if b>0 else 4)
             await step(mask)
+            # Near a narrow investigation mark, wait for key-up and braking
+            # before reversing. Otherwise late frames cause a limit cycle.
+            if eps<.4 and max(abs(a),abs(b))<.76:
+                await settle(count=4)
             assert time.monotonic()<deadline,('blocked',x,y,f,cue)
         await settle()
     try:
@@ -245,7 +249,10 @@ async def inspect(berth=False,chapter=None,field=False):
             snap('beat')
             await settle()
             assert not f[56] and f[57]
+            assert '东岸登记所' in cue and '旧居' not in cue,cue
             await walk(68.75,4.02,.2)
+            assert '东岸登记所' in cue and '工坊' not in cue,cue
+            print('PASS: both rooms now point to registry')
             await walk(69.4,3.64,.15)
             print('PASS: workshop round trip, three finds, no duplicate shots, moving shuttle')
         await face(0.)

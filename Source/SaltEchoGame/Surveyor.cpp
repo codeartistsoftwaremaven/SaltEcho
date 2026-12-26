@@ -7,6 +7,8 @@
 #include "FieldKit.h"
 #include "Engine/World.h"
 #include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -44,7 +46,8 @@ ASurveyor::ASurveyor()
 void ASurveyor::BeginPlay()
 {
     Super::BeginPlay();
-    HasField=FPaths::FileExists(FPaths::ProjectSavedDir()/TEXT("SaveGames/Field08.txt"));
+    FirstPlay=FParse::Param(FCommandLine::Get(),TEXT("SaltEchoFirstPlay"));
+    HasField=!FirstPlay && FPaths::FileExists(FPaths::ProjectSavedDir()/TEXT("SaveGames/Field08.txt"));
     if (auto* Mode=GetWorld()->GetAuthGameMode<AEchoGameMode>()) Site=Mode->Harbor;
     using namespace SaltKit;
     auto* Cloth=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/M_Site.M_Site"));
@@ -56,7 +59,10 @@ void ASurveyor::BeginPlay()
         V C=Dye*(1./255.);
         Mat->SetVectorParameterValue(TEXT("Color"),FLinearColor(C.X*C.X,C.Y*C.Y,C.Z*C.Z,1));
         const int Tint=Fabric.Num()+Ochre;
-        Mat->SetScalarParameterValue(TEXT("Rough"),Tint==Lens?.16f:Tint==Brass?.36f:.78f);
+        const bool Hardware=Tint==Brass || Tint==Slate;
+        Mat->SetScalarParameterValue(TEXT("Metal"),Hardware?.71f:0.f);
+        Mat->SetScalarParameterValue(TEXT("Rough"),Tint==Lens?.16f:Hardware?.38f:
+            Tint==Tape?.41f:Tint==Ochre?.58f:Tint==Boot?.68f:.87f);
         Fabric.Add(Mat);
     }
     // Small stacked penumbras provide contact on the reflective bed even

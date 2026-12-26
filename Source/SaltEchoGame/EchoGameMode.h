@@ -54,9 +54,9 @@ private:
     void SkinClothing();
     float BodyAlpha=-1.f,PanelTime=0.f;
     bool FacingPlates=false,ReadPlates=false;
-    bool VaultHeld=false,StreamVault=false,FacingRunes=false;
+    bool VaultHeld=false,StreamVault=false,StreamChart=false,FacingRunes=false;
     int32 ActionCursor=0;
-    bool Journal=false,HasField=false;
+    bool Journal=false,HasField=false,FirstPlay=false;
     TCheckpointQueue<FString> FieldQueue;
     bool CanResume() const {return HasField || FieldQueue.Dirty();}
     void FlushField();

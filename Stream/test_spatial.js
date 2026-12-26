@@ -93,3 +93,12 @@ client.cue(pages.slice(),'');
 assert.equal(overlays.fieldnotes.hidden,true);
 assert.equal(overlays.book.hidden,false);
 console.log('PASS: notebook clues, provenance and register exclusion');
+
+const canal=Array(62).fill(0);
+canal[27]=1;canal[5]=53;canal[6]=3.8;canal[41]=canal[44]=-1;
+for(const t of [21.8,22.1,22.1,32.9,33.1,43.8,44,55]){
+    canal[29]=t;canal[49]=+(t===33.1);
+    client.cue(canal.slice(),'');
+}
+assert.deepEqual(sounds,[3,4,4]);
+console.log('PASS: canal ambience, journal silence, stalled and duplicate frames');

@@ -270,6 +270,24 @@ struct Gear
                 Jacket.Rod({X,.315*Side,1.334},{X+.006,.315*Side,1.334},.0016,.0016,Linen,4);
             }
         }
+        // Reinforced survey pack: bar tacks, brass toggles and a folded
+        // field notebook retained by two worn leather straps.
+        Bag.Brick({-.365,.073,1.266},{.038,.135,.157},Webbing);
+        Bag.Brick({-.387,.073,1.316},{.01,.129,.057},Khaki);
+        for(int Side:{-1,1}){
+            double Y=.073+Side*.041;
+            Bag.Brick({-.394,Y,1.26},{.009,.014,.143},Rust);
+            Bag.Brick({-.4,Y,1.282},{.009,.026,.018},Brass);
+            for(int K=0;K<6;K++){
+                const double H=1.211+.009*K;
+                Bag.Rod({-.399,Y-.005,H},{-.399,Y+.005,H},.0012,.0012,Linen,4);
+            }
+            auto& Sleeve=Pieces[Side<0?3:7];
+            for(int K=0;K<9;K++){
+                double H=1.23+.013*K;
+                Sleeve.Rod({-.069,.279*Side,H},{-.071,.278*Side,H+.008},.002,.002,Linen,4);
+            }
+        }
         for(int I=1;I<JointCount;++I) for(auto& F:Pieces[I].Faces)
             for(V* P:{&F.A,&F.B,&F.C}) *P=*P-Pivot[I];
     }
@@ -417,5 +435,19 @@ inline double Mantle(int I,double U)
     const double Alternate=Bump(A,.17,.22)*24.+(Right?1.:-1.)*Bump(U,.69,.18)*13.;
     if(I==3 || I==7) return 124-132*Pull-Alternate;
     return 18+50*Bump(U,.53,.23)+Alternate*.41;
+}
+// The canal lip is vertical and has three projecting battens. Leave the
+// boat's mantle and the hand solve untouched. Apply after the lift blend.
+inline double CanalLeg(int I,double U,double A)
+{
+    if(I==1 || I==5){
+        const double Pull=SaltHarbor::Ease(U/.10)*SaltHarbor::Ease((.68-U)/.14);
+        return A-24.*Pull*SaltHarbor::Ease((A-29.)/55.);
+    }
+    if(I==2 || I==6 || I==9 || I==10){
+        const double Land=SaltHarbor::Ease((U-.69)/.12)*SaltHarbor::Ease((1.-U)/.10);
+        return A+(I==2 || I==6?-8.:30.)*Land;
+    }
+    return A;
 }
 }

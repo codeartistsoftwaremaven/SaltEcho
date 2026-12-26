@@ -32,8 +32,7 @@ void ASurveyor::Tick(float DeltaSeconds)
     const bool WasClimbing=Haul>=0.f;
     if(Site.IsValid() && Dt>0.){
         const auto Here=GetActorLocation()*.01;
-        const bool Lift=Site->State().Answer>=SaltHarbor::CreditsEnd &&
-            SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Inner)<6.5 && ChartView.Blend<=0.;
+        const bool Lift=Site->State().LiftReady({Here.X,Here.Y},ChartView.Blend);
         const bool Preview=SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Start)<6. && !Site->State().Sailing();
         const bool Hot=StreamVault || (VaultKey && !VaultHeld);
         Journal=Cloud?bool(Keys&256):PC->IsInputKeyDown(EKeys::J);
@@ -50,7 +49,7 @@ void ASurveyor::Tick(float DeltaSeconds)
                 Basin.Signal.Step(Dt,Basin.OnPier(Here.X),Scope,DX,DY);
                 if(Basin.Signal.End==0.)Basin.Finds.Identify();
                 CanalStep(Dt,Pressed,Right);
-                RecordField();
+                if(!FirstPlay)RecordField();
                 Site->StreamRing=false;
             }
             Pressed=false;
@@ -98,6 +97,7 @@ void ASurveyor::Tick(float DeltaSeconds)
     {
         const auto Here=GetActorLocation();
         const bool Near=SaltHarbor::Distance({Here.X*.01,Here.Y*.01},SaltHarbor::Inner)<7.;
+        if(Cloud && StreamChart)ChartView.WasHeld=false;
         ChartView.Step(Site->State().Answer,Dt,DX!=0 || DY!=0 || Forward!=0 || Right!=0,Held,Near);
     }
     PC->SetControlRotation(FRotator(Pitch,Yaw,0));
@@ -149,6 +149,7 @@ void ASurveyor::Tick(float DeltaSeconds)
         double A=SaltKit::Angle(I,Stride,Weight,Run);
         if(I==1 || I==5) A+=5.*Run;
         A+=Lift*(SaltKit::Mantle(I,U)-A);
+        if(Haul>=0.f)A=SaltKit::CanalLeg(I,U,A);
         double Roll=0;
         if(I==3 || I==7)A+=Grip*(Pose.Upper+Lean-A);
         if(I==4 || I==8)A+=Grip*(Pose.Lower-A);

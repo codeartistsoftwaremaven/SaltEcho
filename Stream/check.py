@@ -257,9 +257,21 @@ async def check():
             if '第五艘船' in cue and 'question' not in marks:
                 marks.add('question')
                 await read('chart')
-            if '第一章' in cue:break
+            assert '第一章' not in cue and '本章完' not in cue,cue
+            if '地表测绘完成' in cue:break
         print('CRANE:',rise_samples,'samples with two-unit pointer jitter')
-        assert rise_samples>=12 and shown==2 and len(marks)==4 and '第一章' in cue,(marks,cue)
+        assert rise_samples>=12 and shown==2 and len(marks)==4 and '升降台' in cue,(marks,cue)
+        # Leave the chart open past the old credit cutoff. F is actionable
+        # from the overhead shot. E should not be offered until it closes.
+        wait_until=60. if os.environ.get('SALT_ECHO_HOLD_CHART')=='1' else 21.
+        deadline=time.monotonic()+wait_until+15.
+        while f[12]<wait_until:
+            move()
+            f=await read()
+            assert f[18]==1 and '升降台' in cue and '第一章' not in cue,(f,cue)
+            if f[12]>20.65:assert 'F' in cue and '收起沙盘' in cue,cue
+            assert time.monotonic()<deadline,f
+        print('PASS: still overhead',f[12],cue)
         move(x=100-back,y=22)
         for _ in range(6):move();f=await read()
         assert not f[18] and 13<f[3]<18 and 0<f[4]<4,('manual return',f)
@@ -270,6 +282,14 @@ async def check():
             move()
             f=await read()
         assert f[18]==1 and f[4]<-85,('reopen',f)
+        move(32)
+        deadline=time.monotonic()+5.
+        while f[18] and time.monotonic()<deadline:
+            move();f=await read()
+        assert not f[18] and 'E' in cue and '乘升降台' in cue,('F then E',f,cue)
+        move(32)
+        for _ in range(6):move(32);f=await read()
+        assert f[18]>0,f
         move(1)
         for _ in range(5):move(1);f=await read()
         assert not f[18] and f[4]>-18,('walk exit',f)
@@ -278,7 +298,12 @@ async def check():
             while f[12]<20.85 and time.monotonic()<deadline:
                 move();f=await read()
             assert '升降台' in cue and f[27]==0,(cue,f)
+            # The 60 s hold makes the walking exit immediately eligible
+            # for lift use. Sample the departure *after* key-up and braking.
+            for _ in range(10):
+                move();f=await read()
             old=f[5:7]
+            print('lift departure',old)
             move(e=1)
             for _ in range(10):move();f=await read()
             assert f[27]==1 and f[7]<-143.,('lift',f)
@@ -317,12 +342,17 @@ async def check():
             move(128)
             for _ in range(6):move(128);f=await read()
             for _ in range(6):move();f=await read()
-            assert not f[27] and max(abs(a-b) for a,b in zip(old,f[5:7]))<.2
-            print('PASS: post-credits lift to the cistern and return to bell')
+            print('lift return',f[5:7])
+            assert not f[27] and max(abs(a-b) for a,b in zip(old,f[5:7]))<.2,(old,f[5:8],f[27])
+            print('PASS: surface lift to the cistern and return to bell')
         move(r=1)
         for _ in range(6):move();f=await read()
         assert abs(f[5]+25)<.2 and abs(f[6]-13)<.2 and f[11]==f[12]==-1
         if os.environ.get('SALT_ECHO_FINALE')=='1':
+            if os.environ.get('SALT_ECHO_TRIAL')=='1':
+                assert not f[52],f
+                print('PASS: trial complete, no checkpoints')
+                return
             assert f[52],f
             move(512);move()  # key-up can reach the mailbox before a single UE tick
             for _ in range(7):move();f=await read()

@@ -116,6 +116,8 @@ FString ASurveyor::FieldCaption() const
             case 6:return TEXT("E　记录巨型织机上的半幅布");
             default:break;
             }
+            if(Finds.ToRegistry(X,Y))
+                return TEXT("两架织机的记录已经补全。沿水道前往东岸登记所。");
             if(const int Id=Finds.Discovery(X,Y)){
                 const TCHAR* Lines[]={TEXT(""),
                     TEXT("九道身高刻痕，最浅的那道旁边刻着一只小手。"),
@@ -179,9 +181,12 @@ FString ASurveyor::FieldCaption() const
         if(Basin.Feedback>0.) return TEXT("水压不对。再看看裂缝里的水纹。");
         return FString::Printf(TEXT("水位　%d / 4　　 E　调整　　 按住 F　合闸"),Basin.Detent+1);
     }
-    if(Site.IsValid() && Site->State().Answer>=SaltHarbor::CreditsEnd &&
-        SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Inner)<6.5 && ChartView.Blend<=0.)
-        return TEXT("E　乘升降台下行　·　F　查看沙盘");
+    if(Site.IsValid() && Site->State().AtLift({Here.X,Here.Y})){
+        if(Site->State().LiftReady({Here.X,Here.Y},ChartView.Blend))
+            return TEXT("E　乘升降台下行　·　F　查看沙盘");
+        return ChartView.Cancelled?TEXT("正在收起沙盘　·　升降台就在内钟旁"):
+            TEXT("F　收起沙盘，查看内钟旁的升降台");
+    }
     if(Bow.InMotion()) return TEXT("");
     if(Bow.Glass) return Bow.Logged?TEXT("船徽已记录　·　菱形记号在帆的右侧"):
         TEXT("将十字线对准船徽中心，保持片刻");

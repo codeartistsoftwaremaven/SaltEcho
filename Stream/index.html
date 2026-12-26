@@ -43,8 +43,17 @@ body:not(.playing) #book,body:not(.playing) #fieldnotes{display:none}
 #fieldnotes{position:absolute;pointer-events:none;left:4%;top:15%;width:32%;padding:2cqw;color:#dec08c;background:linear-gradient(115deg,#071919fa,#091a1dee);border-left:2px solid #c59458;box-shadow:0 1cqw 3cqw #0006;font:1.8cqw SimSun,serif;letter-spacing:.11em}
 #record.complete{border-color:#6ec2bf}
 #record{white-space:pre-line;border-top:1px solid #dfc17d55;margin:1.3cqw 0 0;padding-top:.7cqw;letter-spacing:0;color:#e4ede5;font:1.12cqw/2.15 'Microsoft YaHei',sans-serif}
+#trial[hidden],#trial label[hidden],#trial button[hidden]{display:none}
+#trial{margin-top:1.35cqw;width:43cqw;color:#d7e3df;font:1.06cqw/1.8 "Microsoft YaHei",sans-serif;letter-spacing:.04em}
+#trial label{display:flex;gap:.65em;align-items:flex-start;cursor:pointer}
+#trial input{flex:none;margin:.32em 0;width:1.15em;height:1.15em;accent-color:#b1dacd}
+#trial button{border-bottom:1px solid #efcb92;color:#f9dcab;padding:.2em 0}
+#stage.waiting canvas{visibility:hidden}
+#stage.waiting{background:linear-gradient(125deg,#142f32,#0c1c26 58%,#8b603e)}
+#stage.waiting #caption,#stage.waiting #help,#stage.waiting #book,#stage.waiting #fieldnotes{visibility:hidden}
+#stage.waiting:after{content:"";position:absolute;right:18%;top:35%;width:16cqw;aspect-ratio:1;border-radius:50%;border:.12cqw solid #f6d79596;box-shadow:0 0 0 .55cqw #08141c,0 0 0 .62cqw #f6d79565;pointer-events:none;background:linear-gradient(90deg,transparent 49.8%,#efd2a75c 50%,transparent 50.3%),linear-gradient(transparent 49.8%,#efd2a75c 50%,transparent 50.3%),repeating-conic-gradient(#edcf974f 0 .45deg,transparent .45deg 6deg);mask:radial-gradient(transparent 61%,black 61.5%)}
 </style>
-<main><div id="stage">
+<main><div id="stage" data-private="0">
 <canvas id="view" width="896" height="504"></canvas>
 <div id="caption"></div>
 <aside id="fieldnotes" hidden>昆仑北麓　/　考古日志<div id="record"></div></aside>
@@ -58,13 +67,18 @@ body:not(.playing) #book,body:not(.playing) #fieldnotes{display:none}
 <div id="lastSlip" class="last veil">伍　预计返航<b id="eta">封存</b></div>
 </aside>
 <div id="help">移动鼠标环视　·　按住 F 跟船　·　C 平视　·　Esc 暂停</div>
-<div id="menu"><div id="eyebrow">SALT ECHO　·　0.9.1 预览　/　最后一梭<span id="mode"></span></div>
+<div id="menu"><div id="eyebrow">SALT ECHO　·　0.9.2　/　第一章试玩版<span id="mode"></span></div>
 <h1>盐海回声</h1>
 <div id="chapter">第一章　/　最后一班渡船　　 V 预览水闸　·　J 日志　·　L 读档</div>
 <button id="go" disabled>连接中</button>
+<div id="trial" hidden>
+<label id="choice"><input id="consent" type="checkbox"><span>自愿生成匿名试玩记录<br>仅在本页记下探索节点和用时，不上传。暂停时可导出，关闭页面即清除。</span></label>
+<button id="export" hidden>导出匿名记录</button>
+</div>
 <div id="keys"><b>W A S D</b>移动　　 <b>Shift</b>奔跑　　 <b>移动鼠标 / 方向键</b>环视　　 <b>E</b>攀爬 / 观察 / 敲钟　　 <b>按住 Q</b>测绘　　 <b>按住 F</b>跟船　　 <b>C</b>平视　　 <b>R</b>重来　　 <b>Esc</b>暂停</div>
 </div>
 <div id="tools"><a href="/shuttle" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">最后一梭</a><a href="/field" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">旧居调查</a><a href="/berth" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">第五泊位</a><a href="/quarter#steps" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">街区实景</a><a href="/city#opening" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">山腹实景</a><a href="/route" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">船头路线</a><a href="/compare#shore" style="color:inherit;text-decoration:none">画面对照</a><span id="status">正在连接昆仑古港</span><button id="mute">声音　开</button><button id="full">全屏</button></div>
 </div></main>
+<script src="/firstplay.js"></script>
 <script src="/game.js"></script>
 </html>

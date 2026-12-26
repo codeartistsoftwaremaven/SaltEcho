@@ -165,7 +165,13 @@ void Verify()
             A+=E.ReplyA; B+=E.ReplyB;
             Check(!E.Ring,"repeated inputs");
         }
-        Check(S.ChapterComplete() && A==1 && B==1,"ending");
+        Check(S.SurfaceMapped() && A==1 && B==1,"surface survey");
+        S.Answer=60.;
+        Check(S.AtLift(Inner) && !S.LiftReady(Inner,1.) && S.LiftReady(Inner,0.)
+            && !S.AtLift({Inner.X+6.5,Inner.Y}),"lift prompt after chart");
+        S.Answer=CreditsEnd-.001;
+        Check(!S.LiftReady(Inner,0.),"early lift");
+        S.Answer=CreditsEnd;
     }
     std::printf("PASS: full walk, sightlines, 4001 hull checks, overhead %.2fs, chart, replies at six frame rates.\n",Over);
 }

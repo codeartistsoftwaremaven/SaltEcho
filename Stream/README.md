@@ -2,6 +2,10 @@
 
 单人串流支持两种渲染方式。UE5 原生模式直接采集 Vulkan 游戏视口，软件模式使用独立的 CPU 预览程序。两种方式都由 UE 负责角色、碰撞、镜头与剧情，浏览器通过 WebSocket 收取 JPEG、同步字幕并播放钟声与汽笛。
 
+## 第一章私下试玩
+
+[0.9.2 主持说明](../Docs/FirstPlay092.md) 介绍独立 Linux 包、A/B 两种入口与本地匿名记录。两个入口均隐藏图集。专用试玩进程不写入或读取正式存档，普通服务仍可存读档。
+
 ## UE5 原生 GPU 模式
 
 使用有 Vulkan SM5 设备和驱动的 Linux 主机，按[工程说明](../README.md)构建 UE 5.4.4 项目。用有项目写权限的普通用户运行，需要 flock、Python 3 和 Tornado。两个终端都在项目根目录运行。第一个启动游戏，第二个在首帧出现后启动网页服务。
@@ -82,7 +86,7 @@ SALT_ECHO_PORT=17954 python3 -B Stream/check_lookout.py
 
 ## 失落之城预览
 
-保留 [050 实机图](../Docs/Proof/050) 目录后，浏览器菜单中的「山腹实景」会打开 `/city#opening`。查看图集不占用游戏连接。V 使用按键掩码 128。在出生点附近按 V 直达，或等第一章片尾结束后在内钟旁按 E。山腹内用 E 调水位，按住 F 合闸，按 V 返回地表。
+保留 [050 实机图](../Docs/Proof/050) 目录后，浏览器菜单中的「山腹实景」会打开 `/city#opening`。查看图集不占用游戏连接。V 使用按键掩码 128。在出生点附近按 V 直达，或等地表测绘结束，按 F 收起沙盘，在内钟旁按 E。山腹内用 E 调水位，按住 F 合闸，按 V 返回地表。
 
 第 26 至 32 项依次为角色可见度、已读铜片、是否在山腹、实际水位档位（从零起算）、合闸后的时间（未合闸为负）、镜头拉远程度、持续合闸时间。CPU 预览可查看地形与灯区状态，仅近似表现光照和近距隐藏。灯光、机械旋转和角色渐隐以 UE5 原生画面为准。
 
@@ -154,3 +158,21 @@ SALT_ECHO_SAVE_TEST=1 SALT_ECHO_PORT=17967 python3 -B Stream/check_save_retry.py
 工坊里打纬和滴水对应音效 5 和 6。使用 `python3 Tools/LoomSounds.py` 可重新生成两个单声道 WAV。原生串流使用浏览器混音，桌面版的声音来自织机和染池。
 
 `check_field.py` 走 V 预览路线，最后调查铜轮，走回房间中央再检查台词和 Q 提示。`check.py` 开启 `SALT_ECHO_FINALE=1` 时走正式路线，最后调查布匹，检查片尾及读档。请在无玩家的独立测试包中执行，这些脚本会重置本轮进度。
+
+## 0.9.2 第一章私下试玩
+
+从已打包的 Linux 目录和干净的项目源码构建独立包。引擎二进制须与本次源码一致，输入目录内的游戏资源须包含九个音效文件。打包脚本只选取运行文件与主持材料，排除存档、运行日志、测试截图和调试符号。
+
+```bash
+bash Tools/trial_bundle.sh /path/to/package/Linux /path/to/private/firstplay.tar.gz
+node Stream/test_firstplay.js
+python3 -B Tests/TrialReport.py
+```
+
+解压启动后，在同一台主机使用 `python3 -B Stream/check_firstplay.py` 核验菜单、图集和音效资源，不占用玩家连接。要在**空闲测试实例**模拟整章，使用以下命令。自动回放会重置本局，包含预览和重开，不能作为盲测样本。
+
+```bash
+SALT_ECHO_PORT=17970 SALT_ECHO_TRIAL=1 SALT_ECHO_FINALE=1 SALT_ECHO_HOLD_CHART=1 python3 -uB Stream/check.py
+```
+
+F 的按下沿加入输入队列，输入文件第 12 字段保存上一次 F 的按住状态。内钟响起后按事件切换沙盘，渡船跟随与水闸维持连续按住。普通开发服务仍然支持正式检查点。专用包通过 `-SaltEchoFirstPlay` 隔离保存与读取，并通过 `SALT_ECHO_TRIAL=1` 隐藏攻略、关闭访问日志、启用首次开始重置。

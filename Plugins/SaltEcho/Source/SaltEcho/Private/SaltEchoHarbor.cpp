@@ -145,7 +145,7 @@ FString ASaltEchoHarbor::Caption() const
         if (Story.Answer<ChartEnd) return TEXT("");
         if (Story.Answer<Question) return TEXT("那里还有人。");
         if (Story.Answer<EndTitle) return TEXT("第五艘船，现在在哪里？");
-        return TEXT("第一章  ·  最后一班渡船     完");
+        return TEXT("地表测绘完成。内钟旁，还有一座通往地下的升降台。");
     }
     if (Story.Answer<0 && InReach && Story.Near(Visitor,Inner))
         return TEXT("E     敲响船坞的钟");

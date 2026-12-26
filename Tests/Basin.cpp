@@ -227,4 +227,4 @@ void Waterworks()
     std::printf("PASS: %zu vault triangles, 9 districts, water lock and pause at six rates\n",Faces);
 }
 }
-int main(){EvidenceRoutes();GloveSweep();BoardGrid();FieldSurvey();Waterworks();}
+int main(){EvidenceRoutes();GloveSweep();CanalBoots();BoardGrid();FieldSurvey();Waterworks();}

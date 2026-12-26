@@ -2,6 +2,44 @@
 const $=id=>document.getElementById(id);
 const view=$('view'),ctx=view.getContext('2d',{alpha:false});
 const statusEl=$('status'),go=$('go'),caption=$('caption'),body=document.body;
+// Both variants hide route links. Private trial packages start a fresh
+// run on first click, never on pause/resume or a routine reconnection.
+const firstPlay=location.search;
+const blind=firstPlay==='?firstplay=A' || firstPlay==='?firstplay=B';
+const isolated=blind && $('stage').dataset?.private==='1';
+let notes=null,waitReset=null;
+if(blind){
+    if(isolated)$('stage').classList.add('waiting');
+    $('trial').hidden=false;
+    $('export').onclick=()=>{
+        if(!notes)return;
+        const link=document.createElement('a');
+        const blob=new Blob([JSON.stringify(notes.report(),null,2)],{type:'application/json'});
+        link.href=URL.createObjectURL(blob);
+        link.download='SaltEcho-firstplay.json';
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    };
+    document.querySelectorAll('#tools a').forEach(link=>link.remove());
+    $('chapter').textContent='第一章　/　最后一班渡船　　 J 日志';
+    const title=$('eyebrow').firstChild;
+    title.nodeValue=title.nodeValue.replace(/　\/　(最后一梭|第一章试玩版)/,'');
+}
+function firstPlayCaption(f,text){
+    if(!blind || f[27] || !(f[12]>=0))return text;
+    // Native 0.9.2 already contains the revised hints. Restore the 0.9.1
+    // captions only for A. B can also run on the original 0.9.1 binary.
+    if(firstPlay==='?firstplay=A'){
+        if(text.startsWith('地表测绘完成'))return '第一章  ·  最后一班渡船     完';
+        if(f[18]>0 && text.includes('收起沙盘'))return 'F　切换沙盘视角';
+        return text;
+    }
+    if(text.includes('第一章') && text.endsWith('完'))
+        return '地表测绘完成。内钟旁，还有一座通往地下的升降台。';
+    if(f[12]>=20.6 && f[18]>0 && text==='F　切换沙盘视角')
+        return 'F　收起沙盘，查看内钟旁的升降台';
+    return text;
+}
 const keys=new Set(),buttons={KeyW:1,KeyS:2,KeyA:4,KeyD:8,ShiftLeft:16,ShiftRight:16,KeyF:32,KeyQ:64,KeyV:128,KeyJ:256,KeyL:512};
 let socket,playing=false,resume=false,dx=0,dy=0,last=null;
 const fieldSounds=[];
@@ -52,7 +90,8 @@ function strike(buffer,f,index){
     if(panner)src.connect(panner).connect(volume);
     else src.connect(volume);
     volume.connect(gain);
-    const voice=index===3?
+    const voice=index===4?
+        {x:54.6,y:6.2,reference:4.5,trim:.14,volume,panner,drip:true}:index===3?
         {x:91.5,y:15.9,reference:14,trim:.88,volume,panner,horn:true}:index?
         {x:118,y:index===1?21:41,reference:28,trim:index===1 ? .83 : .94,volume,panner}:
         {x:f[12]>=0?94:27,y:f[12]>=0?31:0,reference:5,trim:.76,volume,panner};
@@ -91,6 +130,12 @@ function cue(f,text){
             sound.onended=()=>{pan?.disconnect();level.disconnect();};
             sound.start();
         }
+        // The broken canal drips into the water below. Schedule by basin time,
+        // never by browser timers, and leave investigation dialogue quiet.
+        if(f[27] && last[27] && last[29]>=8.1 && f[29]-last[29]<1 &&
+           Math.floor(f[29]/11)>Math.floor(last[29]/11) && f[5]>39 && f[5]<64 &&
+           !f[46] && !f[48] && !f[49] && !f[56])strike(fieldSounds[6],f,4);
+        if(!f[27])for(const [src,v] of voices)if(v.drip)src.stop();
         if(f[41]>=3.25 && last[41]<3.25)strike(horn,f,3);
         if(!f[27] || f[41]<0)for(const [src,v] of voices)if(v.horn)src.stop();
         if(f[17]>last[17])strike(reply,f,f[17]);
@@ -99,7 +144,8 @@ function cue(f,text){
     if(playing && f[17] && (!same || f[17]!==last[17] || f[12]===last[12]))
         socket.send('shown '+f[15]+' '+f[17]);
     if(playing || !same)last=f;
-    caption.textContent=text;
+    caption.textContent=firstPlayCaption(f,text);
+    if(playing && notes)notes.sample(f,caption.textContent,performance.now());
     const notebook=!!f[49] && (f[44]<0 || f[44]>=(f[61]?15:f[55]?11.8:7));
     $('fieldnotes').hidden=!notebook;
     if(notebook){
@@ -146,6 +192,7 @@ function send(e=0,r=0,center=false){
 function pause(){
     if(!playing)return;
     playing=false;
+    if(notes){notes.pause();$('export').hidden=false;}
     keys.clear();resetLook();send();
     if(document.pointerLockElement===view)document.exitPointerLock();
     if(ac)ac.suspend().catch(()=>{});
@@ -154,10 +201,16 @@ function pause(){
 }
 function begin(){
     if(go.disabled||playing)return;
+    const fresh=blind && !resume;
+    if(fresh){
+        if($('consent').checked)notes=new TrialNotes(firstPlay.slice(-1));
+        $('choice').hidden=true;
+        if(isolated)waitReset=last[15];
+    }
     playing=resume=true;
     body.classList.add('playing');
     startLook();
-    send();
+    send(0,+(waitReset!==null));
     try{audio();}catch{$('mute').textContent='音效不可用';}
 }
 go.onclick=begin;
@@ -289,6 +342,21 @@ function connect(){
                     ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,194,0,Math.PI*2);
                     ctx.moveTo(-68,0);ctx.lineTo(68,0);ctx.moveTo(0,-68);ctx.lineTo(0,68);
                     ctx.stroke();ctx.restore();
+                }
+                // Never show the preceding participant's last frame.
+                if(waitReset!==null && frame[15]===waitReset){
+                    // Reconnect before the first reset packet reached UE.
+                    if(go.disabled){
+                        go.disabled=false;go.textContent='继续探索';
+                        body.classList.add('ready');
+                    }
+                    img.close();
+                    return;
+                }
+                if(waitReset!==null){
+                    waitReset=null;
+                    $('stage').classList.remove('waiting');
+                    last=null;
                 }
                 cue(frame,text);
                 if(go.disabled){

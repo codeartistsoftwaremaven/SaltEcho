@@ -139,6 +139,7 @@ void surveyor(Mesh& m){
             int k=Parent[j];
             double swing=Angle(j,phase,moving);
             swing+=lift*(Mantle(j,U)-swing);
+            if(haul>=0.)swing=CanalLeg(j,U,swing);
             if(j==3 || j==7)swing+=grip*(pose.Upper+lean-swing);
             if(j==4 || j==8)swing+=grip*(pose.Lower-swing);
             if(j==12 || j==13)swing+=grip*(pose.Wrist-swing);

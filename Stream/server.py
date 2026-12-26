@@ -11,6 +11,7 @@ bells=base.parent/'Plugins'/'SaltEcho'/'Resources'
 port=int(os.environ.get('SALT_ECHO_PORT','17954'))
 hosts={'127.0.0.1:'+str(port),'localhost:'+str(port)}
 native=os.environ.get('SALT_ECHO_VIEWPORT')=='1'
+trial=os.environ.get('SALT_ECHO_TRIAL')=='1'
 
 def captured_view():
     # UE publishes two lines of state followed by the JPEG via atomic rename.
@@ -37,6 +38,12 @@ class Page(web.RequestHandler):
         self.set_header('X-Frame-Options','DENY')
         self.set_header('Referrer-Policy','no-referrer')
         self.set_header('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:{0} ws://localhost:{0}; img-src 'self' blob:".format(port))
+        if trial:
+            if name not in ('','game.js','firstplay.js','health') and not name.endswith('.wav'):
+                raise web.HTTPError(404)
+            if not name and self.request.query not in ('firstplay=A','firstplay=B'):
+                self.redirect('/?firstplay=B')
+                return
         if name=='health':
             self.write(dict(ue=bool(latest()),renderer=bool(captured_view()) if native else renderer.proc.poll() is None,
                             viewport='UE5' if native else 'CPU',connected=bool(player)))
@@ -94,12 +101,17 @@ class Page(web.RequestHandler):
         elif name in {'proof/041/'+key+'.jpg' for key in ('flat','boards','mantle','bow','fix','glint','split','reveal')}:
             self.set_header('Content-Type','image/jpeg')
             self.write((base.parent/'Docs'/'Proof'/'041'/name.split('/')[-1]).read_bytes())
-        elif name in ('game.js','compare.js','route.js'):
+        elif name in ('game.js','firstplay.js','compare.js','route.js'):
             self.set_header('Content-Type','application/javascript; charset=utf-8')
             self.write((base/name).read_bytes())
         elif not name:
             self.set_header('Content-Type','text/html; charset=utf-8')
             html=(base/'index.html').read_text(encoding='utf-8')
+            if trial:
+                html=html.replace('data-private="0"','data-private="1"')
+                html=re.sub(r'<div id="tools">.*?<span id="status">','<div id="tools"><span id="status">',html)
+                html=re.sub(r'<div id="chapter">.*?</div>','<div id="chapter">第一章　/　最后一班渡船　　 J 日志</div>',html)
+                html=html.replace('　/　第一章试玩版','')
             if native:
                 html=html.replace('<span id="mode"></span>', ' · UE5 GPU')
             self.write(html)
@@ -125,7 +137,7 @@ def input_frame(active):
     if active:
         seq=seq%2000000000+1
         look.record(seq,y)
-    tmp.write_text('%d %d %d %d %d %d %d %s\n'%(seq if active else 0,keys if active else 0,x,y,bell,reset,seen,actions.suffix()+' '+str(int(actions.held))+' '+str(int(actions.load))))
+    tmp.write_text('%d %d %d %d %d %d %d %s\n'%(seq if active else 0,keys if active else 0,x,y,bell,reset,seen,actions.suffix()+' '+str(int(actions.held))+' '+str(int(actions.load))+' '+str(int(actions.follow))))
     os.replace(str(tmp),str(root/'input'))
 input_frame(False)
 
@@ -230,7 +242,10 @@ async def next_frame():
         await p.write_message(struct.pack('<H',len(meta))+meta+frame,binary=True)
     except websocket.WebSocketClosedError:pass
 
-app=web.Application([(r'/live',Game),(r'/(.*)',Page)],websocket_max_message_size=256)
+# Leave ordinary access logging on for development. The study instance
+# needs no history of visits, requests or group assignment.
+options={'log_function':lambda handler:None} if trial else {}
+app=web.Application([(r'/live',Game),(r'/(.*)',Page)],websocket_max_message_size=256,**options)
 app.listen(port,address='127.0.0.1',max_body_size=1024)
 ioloop.PeriodicCallback(serve,12).start()
 ioloop.IOLoop.current().start()

@@ -87,7 +87,9 @@ struct Sequence
     static bool Near(Point P, Point Bell) { return Distance(P,Bell)<=Interaction; }
     bool Sailing() const { return Voyage>=0 && Voyage<Playback; }
     bool Finished() const { return Answer>=ReplyTwo; }
-    bool ChapterComplete() const { return Answer>=EndTitle; }
+    bool SurfaceMapped() const { return Answer>=EndTitle; }
+    bool AtLift(Point P) const {return Answer>=CreditsEnd && Distance(P,Inner)<6.5;}
+    bool LiftReady(Point P,double ChartBlend) const {return AtLift(P) && ChartBlend<=0.;}
     Events Step(double Dt, Point P, bool Pressed, int Seen=2)
     {
         Events Out;

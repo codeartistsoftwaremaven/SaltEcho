@@ -89,6 +89,8 @@ void EvidenceRoutes(){
                 }
             }
             Require(!R.Ninth && !R.Matched && R.Notes==7 && R.Mill==7,"premature manifest");
+            Require(R.ToRegistry(68.,11.)==(Lens==3) && R.ToRegistry(68.,4.)==(Lens==3)
+                && !R.ToRegistry(80.,3.),"registry direction after both lenses");
             R.Identify();
             Require(R.Matched==bool(Lens&1) && R.Ninth==(Lens==3),"wrong reward after room swap");
             ++Routes;
@@ -144,4 +146,53 @@ void GloveSweep(){
     }
     std::printf("Glove sweep: %d poses, %d hits\n",Checks,Hits);
     Require(!Hits,"early glove clearance");
+}
+// Walk both ankle meshes through the full pull and landing. All values
+// are metres above the basin datum, with the pawn on the canal centreline.
+void CanalBoots(){
+    using namespace SaltKit;
+    Gear Kit;
+    int Poses=0,Hits=0;
+    for(int Rate:{15,24,30,60,120,144})for(int Dir:{1,-1}){
+        float U=Dir>0?0.f:1.f;
+        for(;;){
+            for(double Left=1.f/Rate;Left>0.;){
+                const double Dt=std::min(Left,1./90.);
+                U+=float(Dir*Dt/1.7);Left-=Dt;
+            }
+            if(U<=0.f || U>=1.f)break;
+            const double Lift=SaltHarbor::Ease(U/.114)*SaltHarbor::Ease((1.-U)/.14);
+            const double Load=Lift*SaltHarbor::Ease((U-.40)/.38),Lean=18.*Load+5.*Lift;
+            const double From=Dir>0?53.47:53.5;
+            const double X=From+(53.97-From)*SaltHarbor::Ease(U/.27)+1.63*SaltHarbor::Ease((U-.65)/.35);
+            const double Z=-10.92+.948+1.66*SaltHarbor::Ease((U-.16)/.49)+.08*std::sin(U*Pi);
+            bool Hit=false;
+            for(int BootId:{9,10}){
+                double Pitch=-Lean;
+                auto Rotate=[&](V P){
+                    const double T=Pitch*Pi/180.,C=std::cos(T),S=std::sin(T);
+                    return V{C*P.X-S*P.Z,P.Y,S*P.X+C*P.Z};
+                };
+                V At{X-.0149*Lean,0.,Z-.92-.062*Load};
+                for(int I:{Parent[Parent[BootId]],Parent[BootId],BootId}){
+                    At=At+Rotate(Pivot[I]-Pivot[Parent[I]]);
+                    const double Rest=Angle(I,0.,0.);
+                    Pitch+=CanalLeg(I,U,Rest+Lift*(Mantle(I,U)-Rest));
+                }
+                for(const auto& F:Kit.Pieces[BootId].Faces)for(V Local:{F.A,F.B,F.C}){
+                    const auto P=At+Rotate(Local);
+                    Hit|=P.X>54.45 && P.Z< -9.26;
+                    Hit|=P.X>=52.72 && P.X<=54.45 && P.Z< -10.92;
+                    for(int J=0;J<3;++J){
+                        const double D=std::abs(P.Z+9.35+.28*J);
+                        Hit|=std::abs(P.X-54.40)<.06 && D<.0525;
+                        Hit|=std::abs(P.X-54.325)<.03 && D<.027 && std::abs(P.Y)<.225;
+                    }
+                }
+            }
+            ++Poses;Hits+=Hit;
+        }
+    }
+    std::printf("Canal boots: %d poses, %d hits\n",Poses,Hits);
+    Require(!Hits,"boot clearance at the canal");
 }

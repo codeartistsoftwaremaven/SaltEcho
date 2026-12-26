@@ -1,0 +1,130 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const js=fs.readFileSync(__dirname+'/game.js','utf8');
+const library=fs.readFileSync(__dirname+'/index.html','utf8');
+const count=(library.match(/<div id="tools">.*?<span id="status">/)[0].match(/<a /g)||[]).length;
+assert(count>0 && library.includes('<div id="eyebrow">SALT ECHO'));
+const ending='第一章  ·  最后一班渡船     完',map='F　切换沙盘视角',lift='E　乘升降台下行　·　F　查看沙盘';
+for(const search of ['','?firstplay=A','?firstplay=B','?firstplay=other']){
+    const elements={},element={addEventListener(){},getContext(){},classList:{add(){},remove(){}}};
+    const links=Array.from({length:count},()=>({remove(){this.removed=true;}}));
+    const title=library.match(/<div id="eyebrow">([^<]+)/)[1]+' · UE5 GPU';
+    const document={...element,body:element,getElementById:id=>elements[id]??={...element,firstChild:{nodeValue:title}},
+        querySelectorAll(selector){assert.equal(selector,'#tools a');return links;}};
+    const client={document,window:element,WebSocket:class{},location:{search},setInterval(){},TextDecoder};
+    vm.runInNewContext(js,client);
+    const guided=search==='?firstplay=B',blind=guided||search==='?firstplay=A';
+    assert.equal(links.filter(l=>l.removed).length,blind?count:0);
+    if(blind){
+        assert(!/[VL]/.test(elements.chapter.textContent));
+        assert(!/最后一梭|第一章试玩版/.test(elements.eyebrow.firstChild.nodeValue));
+        assert(elements.eyebrow.firstChild.nodeValue.includes('GPU'));
+    }
+    const f=Array(62).fill(0);
+    f[44]=-1;f[18]=1;
+    function show(t,text){
+        f[12]=t;client.cue(f.slice(),text);
+        return elements.caption.textContent;
+    }
+    assert.equal(show(4,map),map);
+    assert.equal(show(17,ending).includes('升降台'),guided);
+    assert.equal(show(60,map).includes('升降台'),guided);
+    const survey='地表测绘完成。内钟旁，还有一座通往地下的升降台。';
+    const close='F　收起沙盘，查看内钟旁的升降台';
+    assert.equal(show(17,survey),search==='?firstplay=A'?ending:survey);
+    assert.equal(show(60,close),search==='?firstplay=A'?map:close);
+    f[18]=0;assert.equal(show(60,lift),lift);
+    f[27]=1;f[18]=1;
+    assert.equal(show(60,map),map);
+    assert.equal(show(60,'第五泊位　 /　 本章完　　 J　日志　　 V　返回地表'),'第五泊位　 /　 本章完　　 J　日志　　 V　返回地表');
+}
+console.log('PASS: regular, firstplay A/B and unknown entry. Chart prompts, lift and underground ending.');
+
+const {Blob}=require('node:buffer');
+const TrialNotes=require('./firstplay.js');
+const notes=new TrialNotes('B');
+const frame=Array(62).fill(0);
+frame[44]=-1;
+notes.sample(frame,'',0);
+notes.sample(frame,'升降台',450);
+notes.pause();
+frame[27]=1;
+notes.sample(frame,'',30450);
+assert.equal(notes.report().secondsToDescent,.5);
+frame[5]=68;frame[6]=4;frame[45]=7;
+notes.sample(frame,'',30550);
+assert(!('promise' in notes.at));
+notes.sample(frame,'「织完这匹布，就带你去看船。」',30650);
+frame[55]=1;frame[6]=13;
+notes.sample(frame,'',30750);
+frame[57]=1;frame[61]=1;frame[44]=1;
+notes.sample(frame,'',30850);
+assert(!('ninthShown' in notes.at));
+notes.sample(frame,'第九枚菱纹，只织了一半。',30950);
+frame[49]=1;frame[44]=16;
+notes.sample(frame,'第五泊位　 /　 本章完',31050);
+assert.deepEqual(Object.keys(notes.at),['innerBell','firstLiftHint','descent','city','home',
+    'promise','homeRebuilt','mill','millRebuilt','bothRebuilt','signal','ninthShown','ending','journalAtEnd']);
+assert.equal(notes.report().activeSeconds,1.1);
+frame[15]++;
+notes.sample(frame,'',32000);
+assert.equal(notes.report().secondsToDescent,null);
+assert.equal(notes.report().uninterrupted,false);
+frame[33]=1;
+const skipped=new TrialNotes('A');
+skipped.sample(frame,'第五泊位　 /　 本章完',500);
+assert.deepEqual(skipped.at,{preview:0});
+assert.equal(skipped.report().uninterrupted,false);
+assert.deepEqual(Object.keys(skipped.report()),['version','group','activeSeconds','runs',
+    'uninterrupted','secondsToDescent','firstSeenSeconds']);
+console.log('PASS: frame milestones, opt-in report schema, pause timing, preview and restart exclusion');
+
+async function privateRun(consent){
+    let ws,blob;
+    const packets=[],nodes={},classes=new Set();
+    const element={addEventListener(){},getContext(){return {drawImage(){}};},
+        classList:{add(x){classes.add(x);},remove(x){classes.delete(x);},toggle(){}}};
+    const document={...element,body:element,querySelectorAll:()=>[],createElement:()=>({click(){}}),
+        getElementById:id=>nodes[id]??={...element,hidden:true,dataset:{private:'1'},firstChild:{nodeValue:'SALT ECHO'}}};
+    class WebSocket{
+        constructor(){ws=this;this.readyState=1;}
+        send(x){if(x.startsWith('['))packets.push(JSON.parse(x));}
+    }
+    WebSocket.OPEN=1;
+    const client={location:{search:'?firstplay=B'},window:element,document,WebSocket,TextDecoder,Blob,
+        URL:{createObjectURL(b){blob=b;}},performance:{now:()=>321},setTimeout(){},setInterval(){},
+        createImageBitmap:async()=>({width:1280,height:720,close(){}})};
+    vm.runInNewContext(fs.readFileSync(__dirname+'/firstplay.js','utf8'),client);
+    vm.runInNewContext(js,client);
+    async function show(epoch){
+        const f=Array(62).fill(0);f[15]=epoch;f[12]=f[44]=-1;
+        const data=Buffer.from('  '+f.join(' ')+'|test-only');
+        data.writeUInt16LE(data.length-2,0);
+        await ws.onmessage({data:Uint8Array.from(data).buffer});
+    }
+    nodes.go.disabled=true;
+    await show(7);
+    document.getElementById('consent').checked=consent;
+    nodes.go.onclick();
+    assert.equal(packets[packets.length-1][5],1);
+    await show(7);
+    assert(classes.has('waiting'));
+    await show(8);
+    assert(!classes.has('waiting'));
+    client.pause();
+    assert.equal(nodes.export.hidden,!consent);
+    nodes.go.onclick();
+    assert.equal(packets[packets.length-1][5],0);
+    client.pause();
+    nodes.export.onclick();
+    assert.equal(!!blob,consent);
+    if(blob){
+        const report=JSON.parse(await blob.text());
+        assert.deepEqual(report.firstSeenSeconds,{});
+        assert.equal(report.runs,1);
+        assert.equal(report.group,'B');
+    }
+}
+Promise.all([privateRun(true),privateRun(false)]).then(()=>
+    console.log('PASS: blind first frame, new session, resume, private JSON export or no data without consent')
+).catch(error=>{console.error(error);process.exitCode=1;});

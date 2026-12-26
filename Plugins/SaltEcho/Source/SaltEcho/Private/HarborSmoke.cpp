@@ -95,7 +95,7 @@ bool ASaltEchoHarbor::SmokeInput(APawn* Pawn)
         if (Capture) FScreenshotRequest::RequestScreenshot(TEXT("SaltChart.png"),false,false);
         SmokePhase=5;
     }
-    if (SmokePhase==5 && Story.ChapterComplete())
+    if (SmokePhase==5 && Story.SurfaceMapped())
     {
         const bool Complete=MapDrawn && !Ferry->IsVisible() && Traces->GetNumSections()>0 &&
             SmokeFirst==1 && SmokeSecond==1;

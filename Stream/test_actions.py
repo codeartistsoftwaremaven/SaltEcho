@@ -4,6 +4,18 @@ from actions import Actions
 
 
 class MailboxTest(unittest.TestCase):
+    def test_chart_tap_and_hold(self):
+        a=Actions([])
+        for _ in range(5):
+            a.sample(32,0,0)
+            a.sample(0,0,0,False)
+            a=Actions(['0']*7+a.suffix().split()+['0','0',str(int(a.follow))])
+        self.assertEqual(a.tail,'F')
+        a.sample(0,0,0)
+        a.sample(32,0,0)
+        a.sample(0,0,0)
+        self.assertEqual(a.tail,'FF')
+
     def test_edges(self):
         for taps in ("V","E","EE","EEE","VV","VE","EV","VEV","VEEV","EEVEV","VVV","EEEEEE",
                      "EVEVEV","VVEEVV","EEEEV","VEEEEV"):

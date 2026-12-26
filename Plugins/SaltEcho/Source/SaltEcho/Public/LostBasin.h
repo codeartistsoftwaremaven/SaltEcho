@@ -65,6 +65,9 @@ struct Research
         const int Id=Nearby(X,Y);
         return Found(Id)?0:Id;
     }
+    bool ToRegistry(double X,double Y) const {
+        return Restored && Woven && (House(X,Y) || Workshop(X,Y));
+    }
     bool CanRestore(double X,double Y) const {return House(X,Y) && Notes==7;}
     bool CanRun(double X,double Y) const {return Workshop(X,Y) && Mill==7;}
     double Kneel() const {return Active?SaltHarbor::Ease(Time/.55)*SaltHarbor::Ease((2.05-Time)/.55):0.;}

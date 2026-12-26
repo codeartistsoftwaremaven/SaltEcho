@@ -26,13 +26,13 @@ int32 ASurveyor::PollStream(float& DX,float& DY)
 {
     if (!Site.IsValid()) return 0;
     char Actions[129]{};
-    int Count=0,Serial=0;
-    StreamVault=false;
+    int Count=0,Serial=0,AuxV=0,AuxL=0,AuxF=0;
+    StreamVault=StreamChart=false;
     int Seq=0,Keys=0,X=0,Y=0,Bell=0,Reset=0,Seen=0;
     static const FString Input=StreamFile(TEXT("input"));
     if (auto* File=std::fopen(TCHAR_TO_UTF8(*Input),"r"))
     {
-        Count=std::fscanf(File,"%d%d%d%d%d%d%d%d %128s",&Seq,&Keys,&X,&Y,&Bell,&Reset,&Seen,&Serial,Actions);
+        Count=std::fscanf(File,"%d%d%d%d%d%d%d%d %128s%d%d%d",&Seq,&Keys,&X,&Y,&Bell,&Reset,&Seen,&Serial,Actions,&AuxV,&AuxL,&AuxF);
         if(Count<6)
             Seq=Keys=0;
         std::fclose(File);
@@ -87,10 +87,15 @@ int32 ASurveyor::PollStream(float& DX,float& DY)
             const char Edge=Actions[ActionCursor-First];
             ++ActionCursor;
             StreamVault=Edge=='V';
+            StreamChart=Edge=='F';
             if(Edge=='L')Keys|=512;
             if(Edge=='E') {SurveyPress=true; Site->StreamRing=true;}
         }
     }
+    // Only the surface chart is a toggle. Preserve continuous F for
+    // tracking the ferry and for the pressure lock. Old senders use level F.
+    if(Count>=12 && !Site->Basin.Inside && Site->State().Answer>=0.)
+        Keys=(Keys&~32) | (StreamChart?32:0);
     return Keys;
 }
 

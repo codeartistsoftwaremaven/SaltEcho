@@ -11,6 +11,10 @@ async def inspect(berth=False,chapter=None,field=False):
     profile=bool(os.environ.get('SALT_ECHO_CLIMB_PROFILE'))
     poses=iter((.055,.14,.24,.32,.40,.51,.61,.71,.81,.93))
     next_pose=next(poses)
+    film=out/'mantle'
+    capture=profile and os.environ.get('SALT_ECHO_CLIMB_MOVIE')=='1'
+    frames=[]
+    if capture:film.mkdir(exist_ok=True)
     async def step(k=0,e=0,r=0,x=0,y=0,active=1):
         nonlocal f,cue,picture,next_pose
         ws.write_message(json.dumps([active,k,x,y,e,r]))
@@ -22,6 +26,10 @@ async def inspect(berth=False,chapter=None,field=False):
         assert len(f)>=32,fields
         picture=packet[n+2:]
         ws.write_message('ack')
+        if capture and len(f)>37 and (frames or f[37]>=0.) and len(frames)<300:
+            filename='%04d.jpg'%len(frames)
+            frames.append((filename,time.monotonic(),f[37]))
+            (film/filename).write_bytes(picture)
         if profile and len(f)>37 and f[37]>=next_pose:
             snap('climb%02d'%round(next_pose*100))
             next_pose=next(poses,2.)
@@ -144,6 +152,9 @@ async def inspect(berth=False,chapter=None,field=False):
                 await step()
                 if i in (10,20,30,40):snap('reverse%d'%i)
             assert f[5]<54 and f[7]<-154.6,f
+            if capture:
+                assert frames and len(frames)<300
+                (film/'timing.json').write_text(json.dumps(frames))
             print('PASS: climb profile and descent')
             return
         await step(e=1)

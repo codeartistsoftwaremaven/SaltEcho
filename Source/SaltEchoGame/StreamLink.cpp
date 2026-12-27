@@ -136,8 +136,8 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
     static const FString Dest=StreamFile(TEXT("frame"));
     const FString Words=FieldCaption();
     const auto& Dig=(Site->Basin.Inside?Site->Basin:Site->StoryBasin).Finds;
-    double PalmError=-1.;
-    if(Haul>=.32f && Haul<.355f){
+    double PalmError=Lin?GloveError:-1.;
+    if(!Lin && Haul>=.32f && Haul<.355f){
         for(int Side:{-1,1}){
             const auto* Hand=Joints[Side<0?12:13].Get();
             const FVector Palm=Hand->GetComponentTransform().TransformPosition(FVector(0.,0.,-10.));

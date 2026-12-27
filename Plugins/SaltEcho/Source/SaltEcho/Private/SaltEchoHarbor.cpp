@@ -30,6 +30,7 @@ void ASaltEchoHarbor::BeginPlay()
     FParse::Value(FCommandLine::Get(),TEXT("PortKitPass="),Pass);
     auto* Ashlar=Pass?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/PortKit/M_Ashlar.M_Ashlar"),nullptr,LOAD_NoWarn):nullptr;
     auto* Infill=Pass?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/PortKit/M_Infill.M_Infill"),nullptr,LOAD_NoWarn):nullptr;
+    auto* Copper=Pass?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/PortKit/M_Copper.M_Copper"),nullptr,LOAD_NoWarn):nullptr;
     const bool Ready=Ashlar && Infill;
     if(ShorePass>0) DressShore(Ready && Pass==1);
     MakePalette();
@@ -41,6 +42,7 @@ void ASaltEchoHarbor::BeginPlay()
             auto* Part=MakeMesh(Port);
             Part->SetMaterial(SaltScene::Sandstone,Ashlar);
             Part->SetMaterial(SaltScene::Shale,Infill);
+            if(Copper)Part->SetMaterial(SaltScene::Patina,Copper);
         }
         UE_LOG(LogTemp,Display,TEXT("SALT_PORT %s pass=%d triangles=%d solids=%d"),
             Ready?TEXT("on"):(Pass?TEXT("fallback"):TEXT("off")),Pass,int(Port.Faces.size()),int(Site.Blocks.size()));

@@ -38,11 +38,11 @@ labels=[str(x.get_editor_property('material_slot_name')) for x in mesh.get_edito
 u.log('LIN_SKELETON '+str(labels))
 assert len(labels)==6
 maps={}
-for key in ('terlenka','brown_leather','red_sandstone_wall','rock_06'):
-    site=key in ('rock_06','red_sandstone_wall')
+for key in ('terlenka','brown_leather','red_sandstone_wall','rock_06','copper','hessian_230'):
+    site=key in ('rock_06','red_sandstone_wall','copper')
     for channel in (['diff'] if site else [])+['nor_dx','rough']:
         stem=key+'_'+channel
-        tex=import_asset(port if site else sk,'T_'+stem,root/'Art/Surveyor'/(stem+'_1k.jpg'))
+        tex=import_asset(port if site else sk,'T_'+stem,root/'Art'/dict(copper='Field12',hessian_230='Shore').get(key,'Surveyor')/(stem+'_1k.jpg'))
         mode={'nor_dx':u.TextureCompressionSettings.TC_NORMALMAP,'diff':u.TextureCompressionSettings.TC_DEFAULT,
               'rough':u.TextureCompressionSettings.TC_MASKS}[channel]
         tex.set_editor_property('compression_settings',mode)
@@ -87,8 +87,8 @@ def build(name,layer,scale,stone=False):
         out(calc('step(frac(52.982*frac(dot(floor(Parameters.SvPosition.xy),float2(.06711056,.00583715))))+.0001,Opacity)',
                  [('Opacity',fade)],-810,u.CustomMaterialOutputType.CMOT_FLOAT1),prop.MP_OPACITY_MASK)
     args=[('Ink',base)]
-    metal=name=='M_Metal'
-    rough={'M_Skin':.61,'M_Hair':.48,'M_Metal':.32,'M_Hide':.59,'M_Shell':.66}.get(name,.78)
+    metal=name in ('M_Metal','M_Copper')
+    rough={'M_Skin':.61,'M_Hair':.48,'M_Metal':.32,'M_Copper':.52,'M_Hide':.59,'M_Shell':.66}.get(name,.78)
     if layer:
         normal=tap('nor_dx',u.MaterialSamplerType.SAMPLERTYPE_NORMAL,530)
         mask=tap('rough',u.MaterialSamplerType.SAMPLERTYPE_MASKS,190)
@@ -102,6 +102,10 @@ def build(name,layer,scale,stone=False):
         expr="""lerp(float3(.36,.114,.055)*(.50+1.85*dot(Sand.rgb,float3(.45,.4,.15)))*Ink.r*
            lerp(float3(.57,.71,.83),float3(1.06,.965,.92),smoothstep(7.5,8.5,P.z*.01)),
            float3(.79,.755,.659)*(.38+Grain.r*.55),1.-smoothstep(.107,.28,abs(P.z*.01-8.+.3*(Grain.r-.5)+.062*sin(.085*P.x+.11*P.y))))"""
+        # Let the brine wick upward through the pores and darken the wet foot of the pier.
+        expr='('+expr+')*(.57+.43*smoothstep(.0,1.75,P.z*.01+Grain.r*.46))*(.87+.13*smoothstep(.0,.57,Sand.r+Grain.r*.42))'
+        if layer=='copper':
+            expr='lerp(float3(.027,.134,.115),Sand.rgb*1.26,.81)*(.58+.84*Ink.g)'
     else:expr='Ink.rgb'+('*(.86+Grain.r*.23)' if layer else '')
     rgb=calc(expr,args,-100)
     out(rgb,prop.MP_BASE_COLOR)
@@ -112,8 +116,9 @@ def build(name,layer,scale,stone=False):
     return mat
 
 for key in ['Shell','Canvas','Hide','Metal','Hair','Skin']:
-    layer=dict(Shell='terlenka',Canvas='terlenka',Hide='brown_leather').get(key)
+    layer=dict(Shell='terlenka',Canvas='hessian_230',Hide='brown_leather').get(key)
     build('M_'+key,layer,2.7 if key=='Canvas' else 1.45)
 build('M_Ashlar','rock_06',1/1.5,True)
 build('M_Infill','red_sandstone_wall',.5,True)
+build('M_Copper','copper',.74,True)
 u.log('SALT_LIN_READY')

@@ -1,0 +1,78 @@
+{
+  "gloves_hand.obj": {
+    "author": "MargaretToigo (MRT)",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+    "download": "https://files.makehumancommunity.org/asset_packs/gloves01/gloves01_cc0.zip",
+    "license": "CC0-1.0",
+    "bytes": 191976,
+    "sha256": "a8b6fdd27ccb8f912dfe970ee59e7d19b242611aab9ba849f9ad074742c1a7b3",
+    "member": "clothes/toigo_gloves_short/gloves_hand.obj",
+    "archive_sha256": "ecdaee1d02749d17352791d415cb622a883350cc8a4b90eda3725aef35d9afb2"
+  },
+  "pants_wool.obj": {
+    "author": "MargaretToigo (MRT)",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/pants01.html",
+    "download": "https://files.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip",
+    "license": "CC0-1.0",
+    "bytes": 108902,
+    "sha256": "e02cd1e417ca3365e4dafc033f415c5186739df535d98810075cface0ce59c96",
+    "member": "clothes/toigo_wool_pants/pants_wool.obj",
+    "archive_sha256": "e4e0ec60db34f279be291a83cfd7b342a7c5cf09bb7676682a5f39f4f6ac4ad9"
+  },
+  "boots_ankle.obj": {
+    "author": "MargaretToigo (MRT)",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+    "download": "https://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip",
+    "license": "CC0-1.0",
+    "bytes": 170892,
+    "sha256": "dfceab7514940456f7ecf5879cc6c686192e7c24d64e1c5356c7a9f09c5ae6c9",
+    "member": "clothes/toigo_ankle_boots_female/boots_ankle.obj",
+    "archive_sha256": "ded3f70428505eabbf1f6d7b5f61196a7366ef20757103d276ad0ed336c35ada"
+  },
+  "fort.fbx": {
+    "author": "Rico Cilliers",
+    "source": "https://polyhaven.com/a/modular_fort_01",
+    "download": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/modular_fort_01/modular_fort_01_1k.fbx",
+    "license": "CC0-1.0",
+    "bytes": 1383932,
+    "sha256": "267369dc754afd545a91f302ef1819893bf8a907100010c097b58a2c576eb281"
+  },
+  "copper_diff_1k.jpg": {
+    "author": "ambientCG",
+    "source": "https://ambientcg.com/view?id=Metal058C",
+    "download": "https://ambientcg.com/get?file=Metal058C_1K-JPG.zip",
+    "license": "CC0-1.0",
+    "bytes": 1586915,
+    "sha256": "165551cb833345476418d6a285e7952079c2ccc86ccfd7e60f95f28d97fa4c9b",
+    "member": "Metal058C_1K-JPG_Color.jpg",
+    "archive_sha256": "8b8d847780b8d4ed785b247f20a16727fcf39df6cb0134cb9daece125545a6f1"
+  },
+  "copper_nor_dx_1k.jpg": {
+    "author": "ambientCG",
+    "source": "https://ambientcg.com/view?id=Metal058C",
+    "download": "https://ambientcg.com/get?file=Metal058C_1K-JPG.zip",
+    "license": "CC0-1.0",
+    "bytes": 964226,
+    "sha256": "96949b0a3eedd488e0bb4e22317a7bad170453e0c8ecce19cec59df95f52d9ec",
+    "member": "Metal058C_1K-JPG_NormalDX.jpg",
+    "archive_sha256": "8b8d847780b8d4ed785b247f20a16727fcf39df6cb0134cb9daece125545a6f1"
+  },
+  "copper_rough_1k.jpg": {
+    "author": "ambientCG",
+    "source": "https://ambientcg.com/view?id=Metal058C",
+    "download": "https://ambientcg.com/get?file=Metal058C_1K-JPG.zip",
+    "license": "CC0-1.0",
+    "bytes": 473934,
+    "sha256": "71488324fd932dd7df9e5a026f7395eae96a557c5cfe5841a1ea85ffe141032b",
+    "member": "Metal058C_1K-JPG_Roughness.jpg",
+    "archive_sha256": "8b8d847780b8d4ed785b247f20a16727fcf39df6cb0134cb9daece125545a6f1"
+  },
+  "library.glb": {
+    "author": "Quaternius",
+    "source": "https://quaternius.com/packs/universalanimationlibrary.html",
+    "download": "https://raw.githubusercontent.com/Seyamalam/blood-league-kickoff/main/public/assets/vendor/quaternius/universal-animation-library.glb",
+    "license": "CC0-1.0",
+    "bytes": 2714756,
+    "sha256": "4c748767741a3e495d89667b9a218b690ba9810b9517a12e960780e3ca72c4e9"
+  }
+}

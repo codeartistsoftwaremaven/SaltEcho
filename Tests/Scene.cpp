@@ -6,6 +6,7 @@
 #include "FerryCamera.h"
 #include "FerryMark.h"
 #include "FieldKit.h"
+#include "PortKit.h"
 #include "../Tools/Sightline.h"
 #include <algorithm>
 #include <cstdio>
@@ -93,6 +94,29 @@ void Sightlines(const Mesh& Site)
 #include "Camera.inl"
 #include "Gate.inl"
 #include "Field.inl"
+void CheckAxles(const Mesh& Site,const Mesh& Changed,const Mesh& Port,bool Sample)
+{
+    // Match one triangle per part. The old and new ring radii differ by less than a millimetre.
+    auto Copies=[](const Mesh& M,const Mesh& Part){
+        const Face& T=Part.Faces.front();
+        return std::count_if(M.Faces.begin(),M.Faces.end(),[&](const Face& F){
+            V A=F.A-T.A,B=F.B-T.B,C=F.C-T.C;
+            return F.Tone==T.Tone && Dot(A,A)+Dot(B,B)+Dot(C,C)<1e-16;
+        });
+    };
+    for(const auto& S:SaltMasonry::Layout)if(S.Purpose==SaltMasonry::Axle){
+        const bool Active=!Sample || S.Sample;
+        Mesh Ring,Plate,NewRing,NewPlate;
+        Ring.Ring({S.X,S.Y,S.H},S.W,.223,true,Patina);
+        Plate.Brick({S.X+1.11,S.Y,10.84},{1.03,3.5,6.6},Shale);
+        NewRing.Ring({S.X,S.Y,S.H},S.W,S.W*.148,true,Patina);
+        NewPlate.Brick({S.X+.56,S.Y,S.H+S.W-.13},{.18,1.76,1.76*1.17},Patina);
+        Check(Copies(Site,Ring)==1 && Copies(Site,Plate)==1,"legacy axle missing");
+        Check(Copies(Changed,Ring)==!Active,"legacy ring selection");
+        Check(Copies(Changed,Plate)==!Active,"legacy plate selection");
+        Check(Copies(Port,NewRing)==Active && Copies(Port,NewPlate)==Active,"kit axle selection");
+    }
+}
 void Verify()
 {
     Mesh Site,Ship,Sea;
@@ -109,6 +133,7 @@ void Verify()
     for(bool Sample:{true,false}){
         Mesh Changed,Port;
         Changed.BuildHarbor(&Port,Sample);
+        CheckAxles(Site,Changed,Port,Sample);
         assert(Changed.Seed==Site.Seed && Camera(Changed)==Camera(Site));
         assert(Changed.Blocks.size()==Site.Blocks.size() && Port.Blocks.empty());
         for(std::size_t J=0;J<Site.Blocks.size();++J){

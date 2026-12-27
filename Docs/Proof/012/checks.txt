@@ -1,0 +1,19 @@
+Salt Echo 0.12.0 preview 1 | Linux x86_64 | Unreal Engine 5.4.4
+Automated server tests. No human playtest samples.
+GCC, UE v22 clang, ASan + UBSan, JS and Python: ALL_OK
+A/B replay, consent, restart, anonymous export, input and viewport checks: PASS
+4,001 hull samples; bells and camera at six rates: PASS
+PortKit sample 19,218 faces; full 106,742; original camera triangles 67,041; 426 solids
+22,110 -> 19,218 sample faces. Tests/Scene.cpp counts original and replacement rings and plates.
+FBX: 18,724 weighted vertices, 36,564 triangles, 34 bones, 6 materials
+Binding pose: 0/212 upper trouser vertices outside jacket sections
+Skinned legs: 3,766 probes; 0/1,329 intersections at x=53.47 and 0/1,329 at x=54.07
+Editor import and editor/game builds: PASS
+Linux BuildCookRun: 0 errors, 24 warnings. Final game relinked after climb tuning with same cooked assets.
+GPU: Tesla P100, Vulkan, offscreen native game, software browser preview not used
+Side ascent/return and long-hold canal: 24 + 506 glove samples, nearest vertex gap 0.261 mm, 0 upper band hits
+FirstPlay: two bells, lift, interrupted lighting, left/right hang, dwelling, workshop, register,
+berth signal, extra record, return to surface without writing a checkpoint: PASS
+Original surface movie: 147 frames / 10.20 s. Climb movie: 132 frames / 7.93 s.
+Browser delivery in shared server trial: n=154, median 60.37 ms, p95 84.00 ms. Not GPU frame times.
+Final private Linux trial archive SHA256 bc39bf454eb03f2e1c55062a722d935ebb075dd5a998fa80426c41f859bd8a81

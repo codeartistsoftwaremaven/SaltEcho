@@ -135,6 +135,39 @@ void ASurveyor::AnimateLin(float Dt,float Weight,float Study,bool Scope)
         Swing(Palm,Wrist,Tip);
         Swing(Palm+3,Tip,Tip+FVector(0.,-Side*5.,1.));
     }
+    if(Haul>=0.f){
+        // Set the palm plane down on the stone. Both digit drivers share the
+        // same rigid transform while the fingers bear weight, including the thumb.
+        const FTransform Root=Lin->GetComponentTransform();
+        for(int Side:{-1,1}){
+            const int Arm=Side<0?3:7;
+            const int Palm=Side<0?12:13;
+            const double Support=SaltHarbor::Ease((Haul-.16)/.116)*
+                SaltHarbor::Ease(((Side<0?.632:.657)-Haul)/.117);
+            if(Support<=0.)continue;
+            const FVector Base=Anchor(Arm);
+            const FVector Target(5436.8,GetActorLocation().Y+Side*21.5,-15426.+1.74);
+            const FVector Delta=Root.InverseTransformPosition(Target)-Base;
+            const FVector Line=Delta.GetSafeNormal();
+            const double D=FMath::Clamp(Delta.Size(),3.,56.66);
+            const FVector Wrist=Base+Line*D;
+            const double Along=(D*D+29.4*29.4-27.3*27.3)/(2.*D);
+            const FVector Out(-.6,Side*.51,-1.);
+            const FVector Elbow=Base+Line*Along+(Out-Line*(Out|Line)).GetSafeNormal()*
+                FMath::Sqrt(FMath::Max(0.,29.4*29.4-Along*Along));
+            auto BlendJoint=[&](int I,FQuat Q,FVector P){
+                const FTransform Old=Drives[I];
+                Drives[I].Blend(Old,FTransform(Q,P),Support);
+            };
+            BlendJoint(Arm,FQuat::FindBetweenNormals(-FVector::UpVector,(Elbow-Base).GetSafeNormal()),Base);
+            BlendJoint(Arm+1,FQuat::FindBetweenNormals(-FVector::UpVector,(Wrist-Elbow).GetSafeNormal()),Elbow);
+            const FQuat Flat=Root.GetRotation().Inverse()*FRotationMatrix::MakeFromXY(
+                FVector(0,-Side,0),FVector(0,0,Side)).ToQuat();
+            BlendJoint(Palm,Flat,Wrist);
+            BlendJoint(Palm+3,Flat,Wrist+Flat.RotateVector(Anchor(Palm+3)-Anchor(Palm)));
+        }
+    }
+    GloveError=-1.;
     const auto& Ref=Lin->GetSkinnedAsset()->GetRefSkeleton();
     for(int I=0;I<BindLin.Num();++I){
         const int Id=Drivers[I];
@@ -154,10 +187,27 @@ void ASurveyor::AnimateLin(float Dt,float Weight,float Study,bool Scope)
             Rot=FQuat::Slerp(Rot,Drives[11].GetRotation(),.37);
         PoseLin[I]=FTransform(Rot*B.GetRotation(),Pos,B.GetScale3D());
         Lin->SetBoneTransformByName(Name,PoseLin[I],EBoneSpaces::ComponentSpace);
+        if(Haul>=.32f && Haul<.355f && (Name==TEXT("DigitsL") || Name==TEXT("DigitsR"))){
+            // Palms and digits have identical deformation during the locked
+            // interval. Use the lowest glove vertex over the edge, in cm.
+            const int Sign=Id==15?-1:1;
+            const FVector Pad(3.941,Sign*19.786,75.149);
+            const FVector At=Lin->GetComponentTransform().TransformPosition(
+                PoseLin[I].TransformPosition(B.InverseTransformPosition(Pad)));
+            const FVector OnStone(5445.451,GetActorLocation().Y+Sign*17.559,-15426.);
+            GloveError=FMath::Max(GloveError,FVector::Distance(At,OnStone));
+        }
         if(Haul>=0 && FParse::Param(FCommandLine::Get(),TEXT("SaltContacts"))){
-            // Centimetres. Markers on the palm pad, knee, front tread and pack.
+            // Centimetres. Also capture complete skin transforms for offline glove verification.
             auto Probe=[&](FVector P){return Lin->GetComponentTransform().TransformPosition(
                 PoseLin[I].TransformPosition(B.InverseTransformPosition(P)));};
+            if(Id==12 || Id==13 || Id==15 || Id==16){
+                const auto O=Probe(FVector::ZeroVector);
+                UE_LOG(LogTemp,Display,TEXT("SALT_GLOVE %llu %.6f %d %s %s %s %s"),
+                    static_cast<unsigned long long>(GFrameCounter),Haul,Id,*O.ToString(),
+                    *(Probe(FVector(100,0,0))-O).ToString(),*(Probe(FVector(0,100,0))-O).ToString(),
+                    *(Probe(FVector(0,0,100))-O).ToString());
+            }
             FVector P;
             if(Name==TEXT("PalmL") || Name==TEXT("PalmR"))P=Probe(Anchor(Id)+FVector(0,0,-10));
             else if(Name==TEXT("ShinL") || Name==TEXT("ShinR"))P=Probe(Anchor(Id)+FVector(9,0,1.4));

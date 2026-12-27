@@ -10,6 +10,32 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
+namespace
+{
+#include "FieldClips.inl"
+double FieldSample(int Clip,int Joint,double Phase)
+{
+    const double T=Phase/(2.*SaltKit::Pi);
+    const double Frame=(T-std::floor(T))*48.;
+    const int I=static_cast<int>(Frame)%48;
+    return .01*FMath::Lerp(double(FieldMotion[Clip][I][Joint-1]),
+                            double(FieldMotion[Clip][(I+1)%48][Joint-1]),Frame-std::floor(Frame));
+}
+double WeightedGait(int Joint,double Original,double Phase,double Weight,double Run,double Time)
+{
+    if(Joint<1 || Joint>8)return Original;
+    const bool Arm=Joint==3 || Joint==4 || Joint==7 || Joint==8;
+    const double Motion=FMath::Lerp(FieldSample(1,Joint,Phase),FieldSample(2,Joint,Phase),Run);
+    if(Arm){
+        const double Idle=FieldSample(0,Joint,Time*2.*SaltKit::Pi/2.5);
+        return FMath::Lerp(Original,FMath::Lerp(Idle,Motion,Weight),.74);
+    }
+    // Keep stance locked to the metre-driven foot solver. Only the airborne
+    // leg borrows flexion from the library, with no change to ground contacts.
+    return FMath::Lerp(Original,Motion,.26*Weight*SaltKit::Raise(Phase+(Joint>4?SaltKit::Pi:0.),Run));
+}
+}
+
 void ASurveyor::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
@@ -145,8 +171,11 @@ void ASurveyor::Tick(float DeltaSeconds)
     const bool HighMark=Item==1 || Item==5 || Item==6;
     const double Lean=Load*18.+Lift*5.+Run*5.+Study*(HighMark?11.:26.);
     const double Crouch=(HighMark?.105:.39)*Study;
-    Joints[0]->SetRelativeLocation(FVector(-Lean*1.49,Sway.Y*100.,-92.+Sway.Z*100.-Load*6.2-Crouch*100.));
-    Joints[0]->SetRelativeRotation(FRotator(-Lean,2.1f*Weight*FMath::Sin(Stride),0));
+    // Roll the torso over the planted palms. Counter-rotate the hips so
+    // the pivot stays behind the brass lip instead of pushing knees into it.
+    const double Tilt=Lin && Haul>=0?SaltKit::VaultLean(U):0.;
+    Joints[0]->SetRelativeLocation(FVector(-Lean*1.49-100.*SaltKit::HipShift(Lean,Tilt),Sway.Y*100.,-92.+Sway.Z*100.-Load*6.2-Crouch*100.-(Lin && Haul>=0?100.*SaltKit::PullDepth(U):0.)));
+    Joints[0]->SetRelativeRotation(FRotator(-Lean-Tilt,2.1f*Weight*FMath::Sin(Stride),0));
     const double Grip=Haul<0.f?0.:SaltHarbor::Ease((.487-U)/.135);
     const double Slope=Lean*SaltKit::Pi/180.;
     const double ShoulderX=Feet.X*.01-Lean*.0149+1.405*std::sin(Slope);
@@ -162,9 +191,17 @@ void ASurveyor::Tick(float DeltaSeconds)
     }
     for(int I=1;I<SaltKit::JointCount;++I){
         double A=SaltKit::Angle(I,Stride,Weight,Run);
+        if(Lin && Haul<0 && !Bow.InMotion() && !Studying)
+            A=WeightedGait(I,A,Stride,Weight,Run,GetWorld()->GetTimeSeconds());
         if(I==1 || I==5) A+=5.*Run;
         A+=Lift*(SaltKit::Mantle(I,U)-A);
         if(Haul>=0.f)A=SaltKit::CanalLeg(I,U,A);
+        if(I==1 || I==5)A+=Tilt;
+        if(Tilt>0.){
+            const double Clear=SaltHarbor::Ease((U-.48)/.067)*SaltHarbor::Ease((.745-U)/.124);
+            if(I==3 || I==7)A+=Clear*(Lean+Tilt+8.-A);
+            if(I==4 || I==8)A+=Clear*(19.-A);
+        }
         double Roll=0;
         if(I==3 || I==7)A+=Grip*(Pose.Upper+Lean-A);
         if(I==4 || I==8)A+=Grip*(Pose.Lower-A);

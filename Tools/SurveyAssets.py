@@ -26,8 +26,10 @@ def fetch(path,rec,offline):
 
 def signature():
     files=[catalog,art/'Lin.fbx',base/'Tools/LinImport.py',base/'Tools/Tailor.py']
-    for part,labels in [('Surveyor',['SK_Lin','SK_Lin_Skeleton','M_Shell','M_Canvas','M_Metal','M_Hide','M_Hair','M_Skin']),
-                        ('PortKit',['M_Ashlar','M_Infill'])]:
+    files.extend(base/'Art/Field12'/('copper_'+c+'_1k.jpg') for c in ['diff','nor_dx','rough'])
+    files.append(base/'Art/Shore/manifest.json')
+    for part,labels in [('Surveyor',['SK_Lin','SK_Lin_Skeleton','M_Shell','M_Canvas','M_Metal','M_Hide','M_Hair','M_Skin','T_hessian_230_nor_dx','T_hessian_230_rough']),
+                        ('PortKit',['M_Ashlar','M_Infill','M_Copper','T_copper_diff','T_copper_nor_dx','T_copper_rough'])]:
         for key in items:
             if not key.endswith('.jpg'):continue
             if (key.startswith(('brown_leather','terlenka')))==(part=='Surveyor'):

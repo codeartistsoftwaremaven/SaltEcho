@@ -37,6 +37,7 @@ mkdir -p "$out"
 "$cxx" "${flags[@]}" Tests/Basin.cpp "$P/Private/HarborScene.cpp" -o "$out/basin"
 "$out/basin"
 python3 Tools/PortLayout.py --check
+python3 Tests/FieldAssets.py
 python3 Tools/InspectLin.py
 "$cxx" "${flags[@]}" Tests/Skinned.cpp -o "$out/skinned"
 "$out/skinned"

@@ -32,13 +32,14 @@ int main(){
                 const double From=Dir>0?Initial:53.5;
                 const double X=From+(53.97-From)*SaltHarbor::Ease(U/.27)+1.63*SaltHarbor::Ease((U-.65)/.35);
                 const double Z=-10.92+.948+1.66*SaltHarbor::Ease((U-.16)/.49)+.08*std::sin(U*Pi);
-                V Root{X-.0149*Lean,0.,Z-.92-.062*Load};
+                const double Tilt=VaultLean(U);
+                V Root{X-.0149*Lean-HipShift(Lean,Tilt),0.,Z-.92-.062*Load-PullDepth(U)};
                 bool Hit=false;
                 for(int Leg:{1,5}){
                     V Base[4];
                     double C[4],S[4];
                     auto R=[&](V V0,int K){return V{C[K]*V0.X-S[K]*V0.Z,V0.Y,S[K]*V0.X+C[K]*V0.Z};};
-                    double A=-Lean;
+                    double A=-Lean-Tilt;
                     int Idx[]={0,Leg,Leg+1,Leg==1?9:10};
                     Base[0]=Root;
                     for(int K=0;K<4;K++){
@@ -46,6 +47,7 @@ int main(){
                         if(K){
                             Base[K]=Base[K-1]+R(Pivot[I]-Pivot[Idx[K-1]],K-1);
                             const double Rest=Angle(I,0.,0.);
+                            if(K==1)A+=Tilt;
                             A+=CanalLeg(I,U,Rest+Lift*(Mantle(I,U)-Rest));
                         }
                         C[K]=std::cos(A*Pi/180.); S[K]=std::sin(A*Pi/180.);

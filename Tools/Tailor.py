@@ -151,10 +151,61 @@ for i in range(23):
     tube(tail,'shine' if i%5==0 else 'hair',[(-.10,dy*.7,1.59),(-.134+dx,dy-.012,1.59+dx),
         (-.148+dx*1.4,dy*1.5-.039,1.535),(-.136+dx,dy-.068,1.48),
         (-.154+dx*1.4,dy-.10,1.426+rand.uniform(-.025,.022))],[.005,.012,.011,.008,.001],7)
+# Fit licensed garment surfaces to the game's calf, wrist and shoulder landmarks.
+# Native MakeHuman axes are left, up, forward, in decimetres.
+def wear(name):
+    ids=[];coords=[]
+    for line in (root/'Art/Field12'/(name+'.obj')).read_text(errors='replace').splitlines():
+        a=line.split()
+        if not a or a[0].startswith('#'):continue
+        if a[0]=='vt':coords.append(tuple(map(float,a[1:3])))
+        if a[0]=='f':
+            ps=[t.split('/') for t in a[1:]]
+            ii=[ids[int(t[0])-1] for t in ps]
+            uv0=[coords[int(t[1])-1] for t in ps] if len(ps[0])>1 and ps[0][1] else None
+            z=sum(points[j][2] for j in ii)/len(ii)
+            dye=('rubber' if z<3.6 else 'suede' if z>14 else 'boot') if name=='boots_ankle' else (
+                ('panel' if 45<z<55 else 'olive') if name=='pants_wool' else ('dark' if z<75 else 'suede'))
+            face(ii[::-1],dye,1.,uv0[::-1] if uv0 else None)
+        if a[0]!='v':continue
+        u,h,f=map(float,a[1:4])
+        side,s=('R',1) if u<0 else ('L',-1)
+        u=abs(u)
+        if name=='pants_wool':
+            z=.146+.747*(h+7.52)/10.032
+            # Centre the two tapered legs over the pivot pair. Leave room under rain shell.
+            transition=max(0,min(1,(z-.61)/.145))
+            tuck=max(0,min(1,(z-.763)/.076))
+            x=(f-.29)*.074-.008
+            y=(1-transition)*(.103+(u-(1.80-.32*(h+7.52)/6))*.087)+transition*u*.097
+            ripple=1+.036*sin(z*162+s*14*x)+.022*sin(93*z+15*y)
+            x*=ripple
+            y=.103+(y-.103)*ripple
+            x*=1-.15*tuck
+            y*=1-.15*tuck
+            if z>.82:wt=mix('Thigh'+side,hips,(z-.82)/.058)
+            elif z<.205:wt=mix('Foot'+side,'Shin'+side,(z-.111)/.08)
+            else:wt=mix('Shin'+side,'Thigh'+side,(z-.407)/.177)
+        elif name=='boots_ankle':
+            z=.006+(h+8.3623)*.118
+            x=(f+.1581)*.134-.086
+            y=.103+.141*(u-1.74)
+            wt='Foot'+side
+        else:
+            # Undo the splayed bind pose. The palm plane is vertical in the field rig.
+            a=.58*(u-4.18)-.815*(h-1.52)
+            b=.815*(u-4.18)+.58*(h-1.52)
+            z=.836-.108*a
+            x=.065*(f-2.045-.31*a)
+            y=.215+.067*b
+            wt=mix('Palm'+side,'Digits'+side,(.787-z)/.047)
+        ids.append(add((x,s*y,z),wt))
+    print('FITTED',name,len(ids))
+for garment in ('boots_ankle','pants_wool','gloves_hand'):wear(garment)
 # Taped seams, side gores, reinforced yoke and double folded hood.
 def torso(p):return mix(hips,chest,(p[2]-.989)/.247)
 stack(torso,'storm',[(z,x,0,r,w,*d) for z,x,r,w,*d in [
-    (.842,-.016,.134,.185),(.856,-.016,.14,.188,'rust'),(.885,-.016,.139,.19),
+    (.842,-.011,.151,.208),(.856,-.01,.154,.209,'rust'),(.871,-.01,.14,.202),(.885,-.012,.151,.204),(.907,-.008,.14,.197),(.918,-.008,.146,.192),
     (.946,-.006,.135,.178),(.99,-.009,.123,.167),(1.021,-.007,.117,.163),
     (1.035,-.01,.113,.159),(1.071,-.008,.13,.158),(1.086,-.016,.123,.154),
     (1.142,-.011,.125,.158),(1.235,.003,.138,.165),(1.3,.006,.135,.172),
@@ -173,35 +224,16 @@ stack(hips,'strap',[(.975,-.008,0,.129,.17),(1.005,-.009,0,.137,.176),(1.032,-.0
 shape(hips,'alloy',(.132,0,1.002),(.021,.057,.04))
 for side,s in [('L',-1),('R',1)]:
     thigh,shin,foot,arm,fore,palm,digits=[k+side for k in ('Thigh','Shin','Foot','Arm','Forearm','Palm','Digits')]
-    def leg(p):
-        z=p[2]
-        if z>.82:return mix(thigh,hips,(z-.82)/.145)
-        if z<.205:return mix(foot,shin,(z-.111)/.08)
-        return mix(shin,thigh,(z-.407)/.177)
-    stack(leg,'olive',[(z,x,s*.103,r,w,*d) for z,x,r,w,*d in [
-        (.14,0,.068,.059),(.191,0,.069,.061),(.22,.004,.079,.069),(.233,-.008,.07,.065),
-        (.267,-.004,.074,.063),(.315,-.011,.072,.068),(.387,-.006,.077,.069),
-        (.444,.003,.067,.069),(.477,.01,.076,.072,'panel'),(.52,.012,.08,.077,'panel'),
-        (.568,.005,.076,.079,'panel'),(.601,-.005,.084,.079),(.671,0,.09,.081),
-        (.78,-.006,.105,.091),(.851,-.011,.12,.096),(.939,-.01,.109,.091)]],22,.95,.045)
-    shape(thigh,'panel',(.004,s*.189,.69),(.135,.033,.163))
-    shape(thigh,'olive',(.009,s*.206,.744),(.143,.024,.056))
-    shape(thigh,'strap',(.034,s*.22,.732),(.023,.007,.029))
-    stack(foot,'boot',[(z,x,s*.103,r,w,*d) for z,x,r,w,*d in [
-        (.004,.051,.142,.065),(.024,.051,.143,.066,'rubber'),(.036,.051,.142,.065,'salt'),
-        (.069,.049,.14,.063,'rubber'),(.087,.042,.131,.062,'suede'),(.108,.02,.105,.062),
-        (.15,0,.078,.065),(.184,-.005,.073,.067,'suede'),(.199,-.005,.07,.065,'dark')]],22,.74,.006)
-    for i in range(5):
-        x=.12-i*.013; z=.104+.014*i
-        tube(foot,'thread',[(x-.01,s*.103-.04,z),(x+.009,s*.103,z+.007),(x-.01,s*.103+.04,z)],.003)
-    for i in range(7):shape(foot,'rubber',(-.06+.036*i,s*.103,.012),(.019,.126,.021),.45,8)
+    shape(thigh,'panel',(.004,s*.169,.69),(.135,.033,.163))
+    shape(thigh,'olive',(.009,s*.186,.744),(.143,.024,.056))
+    shape(thigh,'strap',(.034,s*.2,.732),(.023,.007,.029))
     def sleeve(p):
         z=p[2]
         if z>1.32:return mix(arm,chest,.6*(z-1.32)/.135)
         return mix(fore,arm,(z-1.03)/.159)
     stack(sleeve,'storm',[(z,x,y*s,r,w,*d) for z,x,y,r,w,*d in [
         (.825,0,.215,.05,.046),(.846,0,.215,.052,.046,'dark'),(.861,0,.215,.057,.049,'rust'),
-        (.879,.006,.215,.064,.058),(.904,-.009,.215,.055,.054),(.937,.005,.215,.06,.055),
+        (.879,.006,.215,.064,.058),(.904,-.009,.215,.055,.054),(.927,.005,.215,.064,.059),(.943,.001,.215,.057,.055),(.961,.002,.215,.063,.061),
         (1.015,0,.217,.069,.063),(1.077,-.01,.22,.072,.063),(1.094,0,.221,.063,.061),
         (1.123,-.011,.222,.071,.065,'rust'),(1.148,-.008,.22,.078,.068),
         (1.165,-.002,.218,.066,.059),(1.251,0,.215,.072,.07),(1.322,0,.209,.082,.073),
@@ -209,17 +241,6 @@ for side,s in [('L',-1),('R',1)]:
         (1.446,-.005,.143,.05,.056,'storm')]],22,1,.044)
     shape(arm,'rust',(-.004,s*.283,1.285),(.086,.009,.081))
     shape(arm,'hem',(-.004,s*.289,1.302),(.055,.005,.009))
-    shape(palm,'boot',(0,s*.215,.792),(.091,.053,.105))
-    shape(palm,'suede',(-.003,s*.242,.788),(.069,.016,.063))
-    for k in range(5):
-        tip='Tip%d'%k+side
-        if k==0:
-            tube(tip,'dark',[(.032,s*.214,.809),(.052,s*.20,.781),(.043,s*.194,.749)],[.019,.015,.009])
-            continue
-        x=(k-2.5)*.019
-        z=.698+abs(k-2.5)*.009
-        tube(lambda p:mix(tip,digits,(p[2]-.721)/.034),'boot',
-             [(x,s*.22,.771),(x,s*.226,.739),(x+.003,s*.217,z+.014),(x+.002,s*.208,z)],[.012,.011,.009,.006])
     tube(torso,'strap',[(-.151,.106*s,1.286),(-.101,.113*s,1.404),(-.042,.119*s,1.444),
         (.044,.117*s,1.438),(.111,.113*s,1.341),(.115,.102*s,1.24),(.084,.125*s,1.149),(-.113,.133*s,1.036)],.021)
     shape(chest,'dark',(.122,.104*s,1.223),(.022,.051,.047))

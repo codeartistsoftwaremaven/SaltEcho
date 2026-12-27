@@ -35,7 +35,7 @@ objs=fbx['Objects'][0][1]
 mesh=objs['Geometry'][0][1]
 def value(node,k):return node[k][0][0][0]
 points=value(mesh,'Vertices')
-assert len(points)==3*15278
+assert len(points)==3*18724
 uv=[list(zip(*[iter(value(n,'UV'))]*2)) for fields,n in mesh['LayerElementUV']]
 assert len(uv)==3
 assert len(set(uv[1]))>25 and len(set(uv[2]))>12
@@ -60,3 +60,44 @@ with p.open('w') as out:
         print(x*.01,-y*.01,z*.01,*(w.get(k+side,0.) for k in ('Thigh','Shin','Foot')),file=out)
         count+=1
 print('LIN FBX',len(sk),'weighted vertices',len(bones),'bones',count,'leg probes, UV pairs',list(map(len,uv)))
+# Section the actual jacket mesh at the heights of the upper trouser vertices.
+# The ray starts on the torso axis so the old olive protrusions outside the
+# tapered hem fail, even if the body is hidden by the pack in screenshots.
+faces=[]
+poly=[]
+for k in value(mesh,'PolygonVertexIndex'):
+    poly.append(k if k>=0 else ~k)
+    if k<0:
+        faces.append(poly)
+        poly=[]
+def point(i):
+    x,y,z=points[3*i:3*i+3]
+    return (x,-y,z)
+def coat(tri):
+    vs=[point(j) for j in tri]
+    return (max(v[2] for v in vs)>=84 and min(v[2] for v in vs)<90 and
+            all(set(sk[j])=={'Pelvis'} for j in tri))
+cloth=[f for f in faces if coat(f)]
+def outside(x,y,z):
+    # +X ray vs intersections with constant-Z contour
+    crossings=0
+    for f in cloth:
+        cut=[]
+        for j,k in zip(f,f[1:]+f[:1]):
+            a,b,c=point(j)
+            d,e,g=point(k)
+            if (c>z)==(g>z):continue
+            t=(z-c)/(g-c)
+            cut.append((a+t*(d-a),b+t*(e-b)))
+        for (a,b),(d,e) in zip(cut[::2],cut[1::2]):
+            if (b>y)!=(e>y) and x<a+(d-a)*(y-b)/(e-b):crossings+=1
+    return bool(crossings%2==0)
+waist=[point(i) for i,w in sk.items() if 84.6<=point(i)[2]<=89 and any(n.startswith('Thigh') for n in w)]
+miss=sum(outside(*v) for v in waist)
+print('LIN hem:',miss,'outside of',len(waist),'trouser samples')
+assert len(waist)>10 and not miss
+with (p.parent/'gloves.dat').open('w') as out:
+    for i,w in sorted(sk.items()):
+        for side in 'LR':
+            if 'Palm'+side in w or 'Digits'+side in w:
+                print(side,*point(i),w.get('Palm'+side,0.),file=out)

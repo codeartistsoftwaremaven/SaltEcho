@@ -17,13 +17,22 @@ void Mesh::BuildHarbor(Mesh* Port,bool Sample)
     };
     #include "HarborLayout.inl"
     #include "Cliffs.inl"
+    // Each berth has a unique Y. Retire both parts only where Dress built an axle.
+    auto RefaceAxle=[&](double Y,std::size_t Start){
+        if(!Port)return;
+        for(const auto& S:SaltMasonry::Layout)
+            if(S.Purpose==SaltMasonry::Axle && S.Y==Y && (!Sample || S.Sample)){
+                Reface(Start,Port);
+                return;
+            }
+    };
     for (double Y : {-26.,-14.,14.})
     {
         const auto Mount=Faces.size();
         double X=Y==-26.?63.76:62.42;
         Rod({X+.71,Y,11.57},{X-.13,Y,11.57},.37,.31,Bronze,14);
         Ring({X,Y,10},1.51,.223,true,Patina);
-        if(Port && (!Sample || Y==-14.))Reface(Mount,Port);
+        RefaceAxle(Y,Mount);
         for (int I=0;I<51;++I)
         {
             double H=.08+.61*Random();

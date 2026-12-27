@@ -96,6 +96,6 @@
                 const double SaltShade=Random();
                 Brick({X-.61,Y+S*(.7+.22*I),7.94-H*.5},{.25,.12+.07*SaltWidth,H},Salt,false,.81+.17*SaltShade);
             }
-        if(Port && (!Sample || Y==-14.))Reface(PlateStart,Port);
+        RefaceAxle(Y,PlateStart);
     }
 }

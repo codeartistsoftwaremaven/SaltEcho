@@ -226,8 +226,8 @@ void ASaltEchoHarbor::Lighting(const FVector& Eye,const FRotator& Direction,floa
         if(auto* Fog=FindComponentByClass<UExponentialHeightFogComponent>()){
             Fog->SetVolumetricFog(!On);
             Fog->SetFogHeightFalloff(On?.065f:.42f);
-            Fog->SetFogDensity(On?.021f:.032f);
-            Fog->SetFogInscatteringColor(On?FLinearColor(.018f,.077f,.112f):FLinearColor(.50f,.565f,.635f));
+            Fog->SetFogDensity(On?.021f:.045f);
+            Fog->SetFogInscatteringColor(On?FLinearColor(.018f,.077f,.112f):FLinearColor(.545f,.564f,.591f));
             Fog->SetStartDistance(On?1320.f:730.f);
         }
         for(auto& Part:DepthParts) Part->SetVisibility(On);

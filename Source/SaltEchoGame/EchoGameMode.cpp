@@ -30,7 +30,7 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     Sun->SetMobility(EComponentMobility::Movable);
     Sun->SetWorldRotation(FRotator(-19.,-43.,0.));
     Sun->SetIntensity(8.6f);
-    Sun->SetLightColor(FLinearColor(1.f,.805f,.61f));
+    Sun->SetLightColor(FLinearColor(1.f,.772f,.568f));
     Sun->SetAtmosphereSunLight(true);
     Sun->RegisterComponent();
     // A cool bounce from the salt flat keeps the pack readable in deep shade.
@@ -70,14 +70,14 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     auto* Sky=NewObject<USkyAtmosphereComponent>(Harbor);
     Sky->RegisterComponent();
     auto* Dust=NewObject<UExponentialHeightFogComponent>(Harbor);
-    Dust->SetFogDensity(.032f);
+    Dust->SetFogDensity(.045f);
     Dust->SetVolumetricFog(true);
     Dust->SetVolumetricFogDistance(14500.f);
     Dust->SetVolumetricFogScatteringDistribution(.52f);
     Dust->SetVolumetricFogExtinctionScale(1.42f);
     Dust->SetVolumetricFogAlbedo(FColor(226,217,203));
-    Dust->SetFogHeightFalloff(.42f);
-    Dust->SetFogInscatteringColor(FLinearColor(.50f,.565f,.635f));
+    Dust->SetFogHeightFalloff(.31f);
+    Dust->SetFogInscatteringColor(FLinearColor(.545f,.564f,.591f));
     Dust->SetStartDistance(730.f);
     Dust->RegisterComponent();
     auto* Fill=NewObject<USkyLightComponent>(Harbor);

@@ -103,11 +103,32 @@ inline void Marker(Mesh& M,const Span& A)
     }
 }
 
+// Reuse the broken parapet profile on the upper courses only. Its back is
+// buried in the cliff. The salt datum, walkable surfaces and portal stay free.
+inline void Coping(Mesh& M,double X,double Begin,double End,double H)
+{
+    #include "FortCoping.inl"
+    const int Count=std::max(1,int(std::round((End-Begin)/(Course*11.))));
+    const double Width=(End-Begin)/Count;
+    for(int N=0;N<Count;++N){
+        const double R=std::sin(4.2*(Begin+N));
+        const double High=H+1.24+.68*R;
+        const double Height=6.96+.87*R;
+        auto At=[&](int I){
+            const auto& P=Rubble[I];
+            const double U=P[0]/65535.,V0=P[1]/65535.,T=P[2]/65535.;
+            return V{X-.72+V0*2.43,Begin+Width*(N+1.-U),High-(1.-T)*Height+.31*R*(U-.5)};
+        };
+        for(const auto& F:Facets)
+            M.Tri(At(F[0]),At(F[1]),At(F[2]),Sandstone,.79+.11*R);
+    }
+}
 inline void Facing(Mesh& M,const Span& A,bool Sample)
 {
     const double X=A.X,Y=Sample?A.H-6.4:A.Y,End=A.H;
     const double Bottom=A.Y==26.?18.:0.;
     const double H=A.W;
+    if(!Sample && H-Bottom>12.)Coping(M,X,Y,End,H);
     // Rear bed is flush against the existing retaining wall. Large rectangular
     // panels receive scanned mortar, the foot and coping are individual stones.
     M.Brick({X-.06,(Y+End)*.5,(H+Bottom)*.5},{.15,End-Y-.03,H-Bottom},Shale,false,.86);

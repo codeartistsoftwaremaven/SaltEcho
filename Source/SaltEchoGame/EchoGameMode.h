@@ -54,6 +54,7 @@ private:
     void SkinClothing();
     UPROPERTY(Transient) TObjectPtr<class UPoseableMeshComponent> Lin;
     TArray<FTransform> BindLin,PoseLin;
+    double GloveError=-1.;
     TArray<int32> Drivers;
     float LensTime=0.f;
     bool LoadLin();

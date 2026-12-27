@@ -349,6 +349,19 @@ inline V Sway(double Phase,double Weight,double Run=0.)
     return {0.,.017*Weight*std::cos(Phase),
             std::sqrt(.781*.781-X*X)-.781-.009*Weight+Air*.16*Run*Weight};
 }
+// Keep the loaded shoulders below full extension while the hand is planted.
+inline double VaultLean(double U)
+{
+    return 33.*SaltHarbor::Ease((U-.36)/.17)*SaltHarbor::Ease((.738-U)/.19);
+}
+inline double HipShift(double Lean,double Tilt)
+{
+    return .906*(std::sin((Lean+Tilt)*Pi/180.)-std::sin(Lean*Pi/180.))+.046*Tilt/33.;
+}
+inline double PullDepth(double U)
+{
+    return .475*SaltHarbor::Ease((U-.285)/.19)*SaltHarbor::Ease((.659-U)/.194);
+}
 inline double Angle(int I,double Phase,double Weight,double Run=0.)
 {
     if(I==15 || I==16)return 8.+Weight*(9.+5.*std::sin(Phase+(I==15?0.:Pi)-.32));

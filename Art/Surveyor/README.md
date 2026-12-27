@@ -2,19 +2,19 @@
 
 ## 林的野外装备
 
-[Lin.blend](Lin.blend) 和 [Lin.fbx](Lin.fbx) 是同一次 Blender 2.93.18 导出的编辑源与运行输入。仅使用 MakeHuman 核心数据里的成年女性头脸、耳部和形态变换。身体、低马尾、鞋、服装、手套、背包、折叠脚架和黄铜测绘镜由 [Tailor.py](../../Tools/Tailor.py) 生成。单网格 15,278 个源顶点、29,666 个三角面，厘米制。FBX 分成六个材质槽。UV0 覆盖皮革和衣料细节，UV1/2 携带线性 RGB，避免烘焙后 GPU 蒙皮路径丢失顶点色。没有裸身源模型、动作包或第三方插件随仓库分发。
+[Lin.blend](Lin.blend) 和 [Lin.fbx](Lin.fbx) 是同一次 Blender 2.93.18 导出的编辑源与运行输入。仅使用 MakeHuman 核心数据里的成年女性头脸、耳部和形态变换。短靴、长裤、手套取自 [MakeHuman 服装网格](../Field12/README.md)。外套、低马尾、背包、折叠脚架和黄铜测绘镜由 [Tailor.py](../../Tools/Tailor.py) 生成。单网格 18,724 个源顶点、36,564 个三角面，厘米制。FBX 分成六个材质槽。UV0 覆盖皮革和衣料细节，UV1/2 携带线性 RGB，避免烘焙后 GPU 蒙皮路径丢失顶点色。仓库内含用于重定向的 CC0 动作库。
 
 | 来源 | 使用位置 |
 |---|---|
 | [MakeHuman 核心资产](https://static.makehumancommunity.org/about/license.html) | 仅提取头部网格并套用成年面部形态 |
-| [Terlenka](https://polyhaven.com/a/terlenka) 与 [Brown Leather](https://polyhaven.com/a/brown_leather) | 冲锋衣、背包、手套、靴子，法线与粗糙度 |
+| [Terlenka](https://polyhaven.com/a/terlenka) 与 [Brown Leather](https://polyhaven.com/a/brown_leather) | 冲锋衣、手套、靴子，法线与粗糙度。背包另用 Hessian 230 |
 | [Rock 06](https://polyhaven.com/a/rock_06) 与 [Red Sandstone Wall](https://polyhaven.com/a/red_sandstone_wall) | 单石 1.5 m 和砌墙 2 m 贴图，底色、法线、粗糙度 |
 
-本轮引入的数据为 CC0。逐文件作者、用途、源地址、字节数和 SHA-256 见 [manifest.json](manifest.json)。[Poly Haven 许可](https://polyhaven.com/license) 适用于素材本身。未采用平台宣传图、Quaternius 动作或受限商店素材。旧有的岩石、木板、篮筐等仍按原清单单独管理。
+本轮引入的数据为 CC0。逐文件作者、用途、源地址、字节数和 SHA-256 见 [manifest.json](manifest.json)。[Poly Haven 许可](https://polyhaven.com/license) 适用于素材本身。动作与新增美术的许可见[单独清单](../Field12/manifest.json)。旧有的岩石、木板、篮筐等仍按原清单单独管理。
 
 ### 运动驱动
 
-[C++ 运行时重定向](../../Source/SaltEchoGame/Lin.cpp) 将角色组件变换转换到肩线校准后的骨架空间。旧 17 个节点继续计算目标，新路径在生成原网格前返回。保持原碰撞胶囊、步高、角色移动和任务时钟。动画仍由步幅、攀爬进度和调查状态实时求解，无独立动捕剪辑。
+[C++ 运行时重定向](../../Source/SaltEchoGame/Lin.cpp) 将角色组件变换转换到肩线校准后的骨架空间。旧 17 个节点继续计算目标，新路径在生成原网格前返回。保持原碰撞胶囊、步高、角色移动和任务时钟。待机、行走、慢跑使用 Quaternius 的重定向曲线。攀爬、调查仍由状态和约束实时求解。
 
 | 参考节点 | 目标骨 |
 |---|---|

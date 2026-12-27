@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'Tools'))
-from trial_report import validate, rows
+from trial_report import validate, rows, first_attempt_rows, rate_text
 
 def sample(group='B',**marks):
     return dict(version='0.9.2',group=group,activeSeconds=99,runs=1,uninterrupted=True,
@@ -22,3 +22,28 @@ for bad in [dict(b,secondsToDescent=20),dict(a,name='example'),sample(userId=1),
             sample(chart=float('nan')),dict(skip,uninterrupted=True)]:
     assert not validate(bad)
 print('PASS: anonymous report, counts, median, missing episodes, excluded runs and invalid fields')
+
+def interrupted(group,**marks):
+    d=sample(group,**marks)
+    d.update(uninterrupted=False,runs=2 if 'restart' in marks else 1)
+    assert validate(d)
+    return d
+
+assert rate_text(0,0)=='—'
+assert rate_text(2,1)=='1/2 (50.0%)'
+assert rate_text(2,0)=='0/2 (0.0%)'
+ok_a=dict(b,group='A')
+reset=interrupted('A',innerBell=10,restart=32,descent=80)
+example=[ok_a,reset,b,sample(innerBell=10)]
+assert [r[3:5] for r in rows(example)]==[[1,1],[2,1]]
+assert list(first_attempt_rows(example))==[['A',2,1,1,0,0],['B',2,1,0,1,0]]
+cases=[
+    interrupted('A',preview=1,innerBell=11,descent=40),
+    interrupted('A',restart=9,innerBell=11,descent=40),
+    interrupted('A',innerBell=11,descent=40,restart=41),
+    interrupted('A',innerBell=11,restart=44),
+    interrupted('A',innerBell=11,restart=11),
+    interrupted('A',innerBell=11,descent=40,restart=40),
+    sample('B'),sample('B',innerBell=0)]
+assert list(first_attempt_rows(cases))==[['A',2,1,1,0,2],['B',1,0,0,1,0]]
+print('PASS: first attempts survive later resets, with previews, second runs and ties separated')

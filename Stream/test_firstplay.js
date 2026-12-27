@@ -79,6 +79,20 @@ assert.deepEqual(Object.keys(skipped.report()),['version','group','activeSeconds
     'uninterrupted','secondsToDescent','firstSeenSeconds']);
 console.log('PASS: frame milestones, opt-in report schema, pause timing, preview and restart exclusion');
 
+for(const [group,card] of [['A',ending],['B','地表测绘完成。内钟旁，还有一座通往地下的升降台。']]){
+    const screen=Array(62).fill(0);
+    screen[44]=-1;
+    const skippedCard=new TrialNotes(group),recorded=new TrialNotes(group);
+    screen[12]=16;
+    skippedCard.sample(screen,'第五艘船，现在在哪里？',0);
+    screen[12]=17;
+    recorded.sample(screen,card,100);
+    assert.equal(recorded.at.surfaceCard,0);
+    screen[12]=22;
+    skippedCard.sample(screen,group==='A'?map:'F　收起沙盘，查看内钟旁的升降台',6000);
+    assert(!('surfaceCard' in skippedCard.at));
+}
+
 async function privateRun(consent){
     let ws,blob;
     const packets=[],nodes={},classes=new Set();
@@ -109,6 +123,12 @@ async function privateRun(consent){
     assert.equal(packets[packets.length-1][5],1);
     await show(7);
     assert(classes.has('waiting'));
+    // A pause before the first fresh frame cannot produce a runs=0 export.
+    client.pause();
+    assert(nodes.export.hidden);
+    nodes.export.onclick();
+    assert.equal(blob,undefined);
+    nodes.go.onclick();
     await show(8);
     assert(!classes.has('waiting'));
     client.pause();

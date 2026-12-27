@@ -25,10 +25,11 @@ function lock(element){
 }
 view.requestPointerLock=()=>{locks++;lock(view);};
 document.exitPointerLock=()=>lock(null);
-vm.runInNewContext(fs.readFileSync(__dirname+'/game.js','utf8'),{
+const client={
     window,document,WebSocket,location:{host:'localhost'},TextDecoder,
     performance:{now:()=>now},setInterval(fn,ms){if(ms===33)tick=fn;}
-});
+};
+vm.runInNewContext(fs.readFileSync(__dirname+'/game.js','utf8'),client);
 const move=(x,y)=>document.emit('mousemove',{movementX:x,movementY:y,buttons:0});
 const hover=(x,y)=>view.emit('pointermove',{pointerId:1,isPrimary:true,
     pointerType:'mouse',clientX:x,clientY:y,buttons:0});
@@ -78,6 +79,20 @@ key('ArrowRight');
 assert.equal(packet[2],15);
 key('KeyQ');check(0,0,64);
 window.emit('keyup',{code:'KeyQ'});check();
+// Keyboard look and recenter keep a continuous F hold in the basin only.
+for(const deep of [0,1]){
+    const state=Array(62).fill(0);
+    state[27]=deep;
+    client.cue(state,'');
+    for(const code of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyC','KeyR']){
+        key('KeyF');check(0,0,32);
+        key(code);
+        window.emit('keyup',{code});
+        const mask=deep && code!=='KeyR'?32:0;
+        for(let i=0;i<40;i++)check(0,0,mask);
+        window.emit('keyup',{code:'KeyF'});check();
+    }
+}
 key('KeyP');
 assert.equal(packet[0],0);
-console.log('PASS: lock, unpressed turns, no duplicate input, pause/resume, hover fallback, reentry and resize');
+console.log('PASS: lock, unpressed turns, no duplicate input, pause/resume, hover fallback, reentry, resize and pressure lock');

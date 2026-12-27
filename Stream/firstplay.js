@@ -27,7 +27,9 @@ class TrialNotes {
         if(deep && f[33])return;
         mark('innerBell',!deep && f[12]>=0);
         mark('chart',!deep && f[18]>.95);
-        mark('surfaceCard',!deep && f[12]>=16.6);
+        // A dropped card must not be inferred from a later frame of the show.
+        mark('surfaceCard',!deep && f[12]>=16.6 && (caption.startsWith('地表测绘完成') ||
+            (caption.includes('第一章') && caption.endsWith('完'))));
         mark('firstLiftHint',!deep && caption.includes('升降台'));
         mark('chartExit',!deep && at.chart!==undefined && f[18]===0 && f[12]>=0);
         mark('liftReady',!deep && caption.includes('乘升降台'));

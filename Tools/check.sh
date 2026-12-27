@@ -42,4 +42,5 @@ python3 -B Stream/test_vertical_look.py
 python3 -B Tests/TrialReport.py
 if command -v node >/dev/null && node -e 'require("node:assert/strict");process.exit(require("node:buffer").Blob ? 0 : 1)' 2>/dev/null; then
     node Stream/test_firstplay.js
+    node Stream/test_mouse_look.js
 fi

@@ -42,12 +42,48 @@ def rows(records):
         yield [group,len(total),len(total)-len(clean),len(bell),len(down),delay,
                *map(count,('city','mill','promise','bothRebuilt','ninthShown','ending'))]
 
+def first_attempt_rows(records):
+    """Use the existing timestamps. A later restart cannot erase an earlier bell."""
+    for group in 'AB':
+        reached = down = reset_before_lift = stayed = unclear = 0
+        for record in records:
+            if record['group'] != group:
+                continue
+            marks = record['firstSeenSeconds']
+            bell = marks.get('innerBell')
+            if bell is None:
+                continue
+            stop = min(marks.get('restart', math.inf), marks.get('preview', math.inf))
+            if bell > stop:
+                continue
+            lift = marks.get('descent', math.inf)
+            # The client rounds to 0.1 seconds. Never guess the order of tied events.
+            if bell == stop or lift < bell or (stop != math.inf and lift == stop):
+                unclear += 1
+                continue
+            reached += 1
+            if lift < stop:
+                down += 1
+            elif stop == marks.get('restart'):
+                reset_before_lift += 1
+            else:
+                stayed += 1
+        yield [group, reached, down, reset_before_lift, stayed, unclear]
+
+def rate_text(reached, down):
+    if not reached:
+        return '—'
+    return '{}/{} ({:.1%})'.format(down, reached, down/reached)
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--first-attempt',action='store_true',
+                        help='另列首次重开或预览之前的内钟与下行人数')
     parser.add_argument('records',nargs='+',type=Path)
     data=[]
     seen=set()
-    for i,p in enumerate(parser.parse_args().records,1):
+    args=parser.parse_args()
+    for i,p in enumerate(args.records,1):
         try:
             stat=p.stat()
             if stat.st_size>8192: raise ValueError()
@@ -61,3 +97,7 @@ if __name__=='__main__':
     print('组别\t总份数\t预览或重开\t内钟\t下行\t下行中位秒\t崖台\t工坊\t承诺字幕\t双复原\t菱纹字幕\t片尾')
     for row in rows(data):
         print('\t'.join('—' if n is None else str(n) for n in row))
+    if args.first_attempt:
+        print('组别\t首轮内钟\t首轮下行\t下行前重开\t其他未下行\t时序待核（单列）\t首轮下行率')
+        for row in first_attempt_rows(data):
+            print('\t'.join(map(str,row+[rate_text(row[1], row[2])])))

@@ -12,7 +12,7 @@ if(blind){
     if(isolated)$('stage').classList.add('waiting');
     $('trial').hidden=false;
     $('export').onclick=()=>{
-        if(!notes)return;
+        if(!notes?.runs)return;
         const link=document.createElement('a');
         const blob=new Blob([JSON.stringify(notes.report(),null,2)],{type:'application/json'});
         link.href=URL.createObjectURL(blob);
@@ -192,7 +192,7 @@ function send(e=0,r=0,center=false){
 function pause(){
     if(!playing)return;
     playing=false;
-    if(notes){notes.pause();$('export').hidden=false;}
+    if(notes){notes.pause();$('export').hidden=notes.runs===0;}
     keys.clear();resetLook();send();
     if(document.pointerLockElement===view)document.exitPointerLock();
     if(ac)ac.suspend().catch(()=>{});
@@ -297,14 +297,16 @@ window.addEventListener('keydown',e=>{
     // Use actual key events for arrows. Losing keyup must never leave a
     // synthetic rotation running on a timer.
     if(e.code.startsWith('Arrow')){
-        keys.delete('KeyF');
+        // Arrow look can stop a ferry follow, but must not release the pressure lock.
+        if(!last?.[27])keys.delete('KeyF');
         dx+=((e.code==='ArrowRight')-(e.code==='ArrowLeft'))*15;
         dy+=((e.code==='ArrowUp')-(e.code==='ArrowDown'))*11;
         send();return;
     }
     if(e.repeat)return;
     if(e.code==='KeyC'||e.code==='KeyR'){
-        keys.delete('KeyF');resetLook();
+        if(e.code==='KeyR'||!last?.[27])keys.delete('KeyF');
+        resetLook();
         if(e.code==='KeyC'){send(0,0,true);return;}
     }
     keys.add(e.code);send(+(e.code==='KeyE'),+(e.code==='KeyR'));

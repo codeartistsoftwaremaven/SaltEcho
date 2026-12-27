@@ -17,7 +17,7 @@ tar --owner=0 --group=0 --numeric-owner --sort=name --exclude='Saved' --exclude=
     --transform='s,^SaltEchoGame/,Linux/SaltEchoGame/,' \
     -C "$release" -cf - Engine SaltEchoGame/{Binaries,Content,Plugins} \
     -C "$repo" Stream/{firstplay.sh,firstplay.js,game.js,index.html,gpu.sh,check_viewport.py,server.py,actions.py,vertical_look.py} \
-    Docs/{FirstPlay091,FirstPlay092}.md Tools/trial_report.py | gzip -2 >"$temp"
+    Docs/{FirstPlay091,FirstPlay092}.md Docs/FirstPlayPilot.csv Tools/trial_report.py | gzip -2 >"$temp"
 tar -tzf "$temp" >/dev/null
 mv -n "$temp" "$out"
 test ! -e "$temp"

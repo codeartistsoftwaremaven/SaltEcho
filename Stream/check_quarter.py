@@ -139,7 +139,12 @@ async def inspect(berth=False,chapter=None,field=False):
         await settle(count=47)
         assert f[5]>55. and f[7]>-154.,f
         if profile and os.environ.get('SALT_ECHO_CLIMB_PROFILE')=='only':
-            print('PASS: climb profile')
+            await step(e=1)
+            for i in range(67):
+                await step()
+                if i in (10,20,30,40):snap('reverse%d'%i)
+            assert f[5]<54 and f[7]<-154.6,f
+            print('PASS: climb profile and descent')
             return
         await step(e=1)
         await settle(count=62)

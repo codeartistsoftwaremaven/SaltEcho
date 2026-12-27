@@ -15,8 +15,8 @@ def inspect_view(path,now):
         raise ValueError('Expected 19, 25, 27, 32, 40, 45, 53, 54, 61 or 62 fields in stream metadata')
     with Image.open(io.BytesIO(jpeg)) as im:
         im.load()
-        if im.format!='JPEG' or im.size!=(1280,720):
-            raise ValueError('Expected a 1280x720 JPEG')
+        if im.format!='JPEG' or im.size!=((1920,1080) if os.getenv('SALT_CAPTURE_HD')=='1' else (1280,720)):
+            raise ValueError('Unexpected JPEG dimensions')
         # A uniform frame may indicate a missing render target.
         if all(a==b for a,b in im.getextrema()):
             raise ValueError('Empty viewport')
@@ -25,4 +25,4 @@ def inspect_view(path,now):
 if __name__=='__main__':
     path=Path(__file__).resolve().parent.parent/'Saved'/'Stream'/'view'
     caption,size=inspect_view(path,time.time())
-    print('PASS: fresh 1280x720 JPEG,',size,'bytes, caption:',caption)
+    print('PASS: fresh viewport JPEG,',size,'bytes, caption:',caption)

@@ -1,0 +1,30 @@
+UE 5.4.4 Linux Development / Vulkan SM5
+SALT_SHORE pass=2 surface=3 below=3
+SALT_PORT on pass=1 triangles=88022 solids=426
+SALT_SURVEYOR on Lin bones=34 materials=6 shoulder=X=0.000 Y=-21.500 Z=140.500 scale=1.0000
+SALT_ECHO_SMOKE_PASS Landing, voyage, two replies and chart
+ALL_OK
+FBX legs 2308 start 53.470: 0 intersections in 1329 poses
+FBX legs 2308 start 54.070: 0 intersections in 1329 poses
+Sight window (117 rays): flat 18, deck 117, hidden channel 0.
+Stone sample=0, 88022 faces, 67041 camera triangles unchanged
+Stone sample=1, 19218 faces, 67041 camera triangles unchanged
+Trial
+PASS: trial solved before chapter, no reset
+PASS: still overhead 21.0589 F　收起沙盘，查看内钟旁的升降台
+PASS: interrupted lighting replays in sight of the city
+PASS: trial isolated, chapter puzzle solved, kept on second visit
+PASS: last find and Q 3 「织完这匹布，就带你去看船。」　 按住 Q 复原织机
+PASS: last find and Q 6 最后一排小菱纹，只织了一半。　 按住 Q 复原传动
+PASS: both rooms now point to registry
+PASS: workshop round trip, three finds, no duplicate shots, moving shuttle
+PASS: first horn lens 3.266
+PASS: surface bells through the inbound signal in one session
+PASS: surface lift to the cistern and return to bell
+PASS: trial complete, no checkpoints
+Persistent copy
+PASS: quick L restores ledger, six finds, both reconstructions, manifest and ninth motif
+PASS: keyboard route, both bells, two replies, chapter end, reset
+PASS: climb profile and descent
+CLEAN_OK
+BUILD SUCCESSFUL

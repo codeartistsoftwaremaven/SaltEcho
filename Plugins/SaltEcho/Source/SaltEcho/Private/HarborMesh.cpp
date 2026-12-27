@@ -91,7 +91,8 @@ UProceduralMeshComponent* ASaltEchoHarbor::MakeMesh(const SaltScene::Mesh& Data)
     {
         TArray<FVector> Shell;
         TArray<int32> Triangles;
-        for (const Face& F:Data.Faces)
+        for(const auto* Layer:{&Data.Faces,&Data.RetiredCamera})
+        for (const Face& F:*Layer)
         {
             if (!CameraFace(F)) continue;
             const int32 I=Shell.Num();

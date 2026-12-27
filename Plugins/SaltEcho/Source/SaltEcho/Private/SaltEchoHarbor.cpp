@@ -26,9 +26,25 @@ void ASaltEchoHarbor::BeginPlay()
 {
     Super::BeginPlay();
     FParse::Value(FCommandLine::Get(),TEXT("ShorePass="),ShorePass);
-    if(ShorePass>0) DressShore();
+    int32 Pass=1;
+    FParse::Value(FCommandLine::Get(),TEXT("PortKitPass="),Pass);
+    auto* Ashlar=Pass?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/PortKit/M_Ashlar.M_Ashlar"),nullptr,LOAD_NoWarn):nullptr;
+    auto* Infill=Pass?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/PortKit/M_Infill.M_Infill"),nullptr,LOAD_NoWarn):nullptr;
+    const bool Ready=Ashlar && Infill;
+    if(ShorePass>0) DressShore(Ready && Pass==1);
     MakePalette();
-    { SaltScene::Mesh Site; Site.BuildHarbor(); MakeMesh(Site); }
+    {
+        SaltScene::Mesh Site,Port;
+        Site.BuildHarbor(Ready?&Port:nullptr,Pass==2);
+        MakeMesh(Site);
+        if(Ready){
+            auto* Part=MakeMesh(Port);
+            Part->SetMaterial(SaltScene::Sandstone,Ashlar);
+            Part->SetMaterial(SaltScene::Shale,Infill);
+        }
+        UE_LOG(LogTemp,Display,TEXT("SALT_PORT %s pass=%d triangles=%d solids=%d"),
+            Ready?TEXT("on"):(Pass?TEXT("fallback"):TEXT("off")),Pass,int(Port.Faces.size()),int(Site.Blocks.size()));
+    }
     { SaltScene::Mesh Ship; Ship.BuildFerry(); Ferry=MakeMesh(Ship); }
     { SaltScene::Mesh Water; Water.BuildLake(); Lake=MakeMesh(Water); }
     Ferry->SetVisibility(false);

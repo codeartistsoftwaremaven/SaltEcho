@@ -43,6 +43,11 @@ if [[ ${SALT_ECHO_SHORE:-1} == 1 ]] && ! python3 Tools/FetchShore.py --ready; th
     "$cmd" "$project" -run=pythonscript -script="$PWD/Tools/Shore.py" "${headless[@]}"
     python3 Tools/FetchShore.py --ready || { echo 'Incomplete shore import' >&2; exit 1; }
 fi
+if [[ ${SALT_ECHO_ART11:-1} == 1 ]] && ! python3 Tools/SurveyAssets.py --ready; then
+    python3 Tools/SurveyAssets.py
+    "$cmd" "$project" -run=pythonscript -script="$PWD/Tools/LinImport.py" "${headless[@]}"
+    python3 Tools/SurveyAssets.py --seal
+fi
 case "$action" in
     smoke)
         log="$PWD/Saved/Logs/SaltEchoSmoke-$(date -u +%Y%m%d-%H%M%S)-$$.txt"

@@ -1,0 +1,167 @@
+// Old sea wall. X faces inland. Y runs along the wharf, Z is metres above the lake bed.
+#pragma once
+#include "HarborScene.h"
+#include <algorithm>
+namespace SaltMasonry
+{
+using namespace SaltScene;
+enum Function { Moor, Wing, Pier, Axle, Buttress, Shoulder };
+struct Span { Function Purpose; double X,Y,H,W; bool Sample; };
+#include "PortLayout.inl"
+
+// Planar cut across a chipped corner, plus separate cap and bed bevels.
+// Every ashlar has one stone map. Only large uncut infill receives mortar.
+inline void Stone(Mesh& M,V O,V S,double Value=1.)
+{
+    const double D=std::min(.025+.036*M.Random(),std::min({S.X,S.Y,S.Z})*.16);
+    const double Chip=std::min(.15,D*(1.46+1.32*M.Random()));
+    auto Point=[&](int I,int K){
+        double T=(K==0 || K==3)?D:0.;
+        const double A=S.X*.5-T,B=S.Y*.5-T;
+        double C=std::min(Chip,std::min(A,B)*.56);
+        const double Z=(K<2?-1.:1.)*(S.Z*.5-D+T);
+        V Ring[]={{-A+C,-B,Z},{A-C,-B,Z},{A,-B+C,Z},{A,B-C,Z},
+                  {A-C,B,Z},{-A+C,B,Z},{-A,B-C,Z},{-A,-B+C,Z}};
+        return O+Ring[I%8];
+    };
+    for(int I=0;I<8;I++){
+        for(int K=0;K<3;K++)
+            M.Quad(Point(I,K),Point(I+1,K),Point(I+1,K+1),Point(I,K+1),Sandstone,Value*(K==1?1.:.81));
+        M.Tri(O+V{0,0,S.Z*.5},Point(I,3),Point(I+1,3),Sandstone,Value);
+        M.Tri(O-V{0,0,S.Z*.5},Point(I+1,0),Point(I,0),Sandstone,Value*.69);
+    }
+}
+inline void Efflorescence(Mesh& M,double X,double Y,double Half)
+{
+    for(int I=0;I<21;++I){
+        const double P=Y+(M.Random()*1.92-.96)*Half;
+        double H=.057+.62*std::pow(M.Random(),3.);
+        M.Rod({X,P,Tide-.103},{X-.032,P,Tide-.103-H},.029+.049*M.Random(),.009,Salt,5);
+    }
+}
+inline void Mooring(Mesh& M,V Center,double R,double Back,bool Large)
+{
+    const double Y=Center.Y,Z=Center.Z+R;
+    const double X=Center.X+(Large?.56:.38);
+    const double W=Large?1.76:1.28;
+    if(!Large && Back>X+.18)Stone(M,{(X+Back)*.5,Y,Z-.13},{Back-X,W*1.19,W*1.33},.78);
+    M.Brick({X,Y,Z-.13},{.18,W,W*1.17},Patina,false,.74);
+    M.Rod({Back,Y,Z},{Center.X-.19,Y,Z},R*.252,R*.216,Bronze,16);
+    M.Rod({Center.X-.18,Y,Z},{Center.X-.27,Y,Z},R*.237,R*.21,Patina,16);
+    M.Ring(Center,R,R*.148,true,Patina);
+    for(int Sign:{-1,1}){
+        for(double T:{-.43,.36}){
+            const double P=Y+.38*Sign*W;
+            M.Rod({X,P,Z+T*W},{X-.159,P,Z+T*W},.093,.072,Bronze,8);
+        }
+        for(int J=0;J<5;J++){
+            double P=Y+(.23+.037*J)*Sign*W;
+            double H=.13+M.Random()*.89;
+            M.Rod({X+.033,P,Z-.71*W},{X+.034,P,Z-.71*W-H},.031,.006,Patina,5);
+        }
+    }
+}
+inline void Marker(Mesh& M,const Span& A)
+{
+    const double X=A.X,Y=A.Y,H=A.H;
+    const bool Whole=A.W>0;
+    const double R=Whole?1.62:1.08;
+    Stone(M,{X,Y,.33},{2.14*R,2.52*R,.66},.62);
+    Stone(M,{X,Y,.818},{1.98*R,2.34*R,.32},.87);
+    const int N=std::max(1,int(std::round((H-.98)/Course)));
+    const double Unit=(H-.98)/N;
+    for(int I=0;I<N;I++){
+        const double Z=.98+Unit*(I+.5);
+        const double L=.81*R+.04*(N-I)/N;
+        const bool Broken=!Whole && I==N-1;
+        Stone(M,{X,Y,Z},{2.*L,2.*R,Unit-.014},.74+.24*M.Random());
+        if(Broken)continue;
+        for(double S:{-1.,1.}){
+            for(double T:{-1.,1.})
+                Stone(M,{X+L*S,Y+T*.848*R,Z},{.214,.39,Unit-.018},.81);
+        }
+    }
+    if(!Whole){
+        Stone(M,{X+.24,Y-.31,H+.108},{.91,.8,.238},.65);
+        M.Brick({X-.26,Y+.38,H+.015},{.51,.35,.03},Basalt);
+        M.Rod({X-.28,Y+.37,H},{X-.24,Y+.37,H+.32},.107,.081,Patina,9);
+        return;
+    }
+    for(int I=0;I<2;++I)
+        Stone(M,{X,Y,H-.51+I*.407},{3.04+.11*I,3.55+.16*I,.392},I?.76:.58);
+    for(int I=0;I<3;++I){
+        const double Dh=.21+M.Random()*.32;
+        Stone(M,{X,Y+(I-1)*1.11,H+.093+Dh*.5},{2.87,1.097,Dh},.86);
+    }
+    Mooring(M,{X-1.94,Y,8.91},1.2,X-1.19,false);
+    M.Brick({X+1.36,Y,10.11},{.121,.857,.782},Patina);
+    for(double P:{-.29,.29})M.Rod({X+1.36,Y+P,10.11},{X+1.49,Y+P,10.11},.082,.076,Bronze);
+    Efflorescence(M,X-1.345,Y,1.59);
+    for(int I=0;I<5;I++){
+        double Groove=7.53-I*.127;
+        M.Rod({X-1.34,Y-.09,Groove},{X-1.37,Y+.09,Groove+.053},.022,.013,Basalt,6);
+    }
+}
+
+inline void Facing(Mesh& M,const Span& A,bool Sample)
+{
+    const double X=A.X,Y=Sample?A.H-6.4:A.Y,End=A.H;
+    const double Bottom=A.Y==26.?18.:0.;
+    const double H=A.W;
+    // Rear bed is flush against the existing retaining wall. Large rectangular
+    // panels receive scanned mortar, the foot and coping are individual stones.
+    M.Brick({X-.06,(Y+End)*.5,(H+Bottom)*.5},{.15,End-Y-.03,H-Bottom},Shale,false,.86);
+    for(double Z:{Bottom+.48,Bottom+1.46,Bottom+2.45,H-.43}){
+        double Start=Y;
+        while(Start<End-.01){
+            double Length=Course*((Start==Y && Z>Bottom+1 && Z<Bottom+2)?1.:2.);
+            if(Start+Length+.51>End)Length=End-Start;
+            Stone(M,{X-.167,Start+Length*.5,Z},{.371,Length-.018,Z>H-1.?.82:.965},.69+.29*M.Random());
+            Start+=Length;
+        }
+    }
+    if(Bottom<1.){
+        for(double P=Y;P<End-.015;P+=Course*2){
+            double L=std::min(Course*2,End-P);
+            Stone(M,{X-.22,P+L*.5,Tide},{.518,L-.014,.69},.74);
+            Efflorescence(M,X-.477,P+L*.5,L*.49);
+        }
+    }
+}
+inline void Bearing(Mesh& M,const Span& A)
+{
+    const double X=A.X,Y=A.Y,H=A.H,W=A.W;
+    const int N=int(H/(Course*1.45));
+    const double D=H/N;
+    for(int I=0;I<N;I++){
+        const double Z=(I+.5)*D;
+        double L=(I==0||I==N-1)?.42:.205;
+        Stone(M,{X-L*.43,Y,Z},{L*1.22,W,D-.022},.75+.21*M.Random());
+        if(I>0 && I<N-1)
+            for(double S:{-1.,1.})
+                M.Brick({X-L*1.035,Y+S*W*.258,Z},{.026,.064,D-.095},Basalt,false,.68);
+    }
+}
+inline void Dress(Mesh& M,bool Sample)
+{
+    M.Seed=GrainSeed;
+    for(const Span& S:Layout){
+        if(Sample && !S.Sample)continue;
+        switch(S.Purpose){
+        case Moor:Marker(M,S);break;
+        case Wing:Facing(M,S,Sample);break;
+        case Pier:Bearing(M,S);break;
+        case Axle:{
+            // The anchor cannot float between a front plate and its masonry.
+            double X=S.X+.56,Back=65.18;
+            for(int K=0;K<5;K++)
+                Stone(M,{(X+Back)*.5,S.Y,8.22+1.36*K},{Back-X,3.49,1.349},.66+.18*M.Random());
+            Mooring(M,{S.X,S.Y,S.H},S.W,Back,true);
+            Efflorescence(M,X,S.Y,1.64);
+            break;
+        }
+        case Shoulder:case Buttress:break; // structural stones remapped in RuinDetail
+        }
+    }
+}
+}

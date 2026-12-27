@@ -18,6 +18,7 @@ again.update(uninterrupted=False,runs=2)
 data=[a,b,skip,again,sample()]
 assert all(map(validate,data))
 assert validate(dict(b,version='0.10.0-preview.1'))
+assert validate(dict(b,version='0.11.0-preview.1'))
 assert not validate(dict(b,version='unknown'))
 import json, subprocess, tempfile
 with tempfile.TemporaryDirectory() as folder:

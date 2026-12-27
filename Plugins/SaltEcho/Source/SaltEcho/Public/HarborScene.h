@@ -126,7 +126,22 @@ struct Mesh
             Rod(C(2.83)+D*.65,C(2.83)+D*.691,.042,.022,Bronze,6);
         }
     }
-    void BuildHarbor();
+    // Replace the visible layer only. Preserve the unmodified camera triangles,
+    // the order of walking solids and every random draw in the old generator.
+    std::vector<Face> RetiredCamera;
+    void Reface(std::size_t Start,Mesh* Replacement,bool KeepStone=false)
+    {
+        for(auto I=Start;I<Faces.size();I++){
+            Face F=Faces[I];
+            if(CameraFace(F))RetiredCamera.push_back(F);
+            if(KeepStone){
+                if(F.Tone==Shale)F.Tone=Sandstone;
+                Replacement->Faces.push_back(F);
+            }
+        }
+        Faces.resize(Start);
+    }
+    void BuildHarbor(Mesh* Port=nullptr,bool Sample=false);
     void BuildFerry();
     void BuildLake();
 };

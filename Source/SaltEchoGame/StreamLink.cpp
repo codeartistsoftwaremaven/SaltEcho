@@ -1,4 +1,6 @@
 #include "EchoGameMode.h"
+#include "RenderTimer.h"
+#include "DynamicRHI.h"
 #include "ViewportStream.h"
 #include "SaltEchoHarbor.h"
 #include "Camera/CameraTypes.h"
@@ -101,6 +103,11 @@ int32 ASurveyor::PollStream(float& DX,float& DY)
 
 void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
 {
+    static const bool Sample=FParse::Param(FCommandLine::Get(),TEXT("SaltFrameTimes"));
+    if(Sample && GDynamicRHI){
+        const double Ms=FPlatformTime::GetSecondsPerCycle()*1000.;
+        UE_LOG(LogTemp,Display,TEXT("SALT_MS %.3f %.3f %.3f %.2f"),GGameThreadTime*Ms,GRenderThreadTime*Ms,RHIGetGPUFrameCycles()*Ms,GetActorLocation().X*.01);
+    }
     if (!Site.IsValid()) return;
     FMinimalViewInfo View;
     CalcCamera(DeltaSeconds,View);

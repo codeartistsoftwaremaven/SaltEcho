@@ -52,6 +52,12 @@ private:
     };
     TArray<FPanelSkin> Flexible;
     void SkinClothing();
+    UPROPERTY(Transient) TObjectPtr<class UPoseableMeshComponent> Lin;
+    TArray<FTransform> BindLin,PoseLin;
+    TArray<int32> Drivers;
+    float LensTime=0.f;
+    bool LoadLin();
+    void AnimateLin(float Dt,float Weight,float Study,bool Scope);
     float BodyAlpha=-1.f,PanelTime=0.f;
     bool FacingPlates=false,ReadPlates=false;
     bool VaultHeld=false,StreamVault=false,StreamChart=false,FacingRunes=false;

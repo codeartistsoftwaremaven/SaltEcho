@@ -15,3 +15,10 @@ Content/Harbor/Shore/
 Art/Shore/*.jpg
 Art/Shore/*.fbx
 Art/Shore/*.part
+
+Art/Surveyor/*.jpg
+Art/Surveyor/*.obj
+Art/Surveyor/*.gz
+Art/Surveyor/*.part
+Content/Harbor/Surveyor/
+Content/Harbor/PortKit/

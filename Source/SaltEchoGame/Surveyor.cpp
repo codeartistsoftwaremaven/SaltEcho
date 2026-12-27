@@ -1,4 +1,5 @@
 #include "EchoGameMode.h"
+#include "Components/PoseableMeshComponent.h"
 #include "SaltEchoHarbor.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
@@ -100,6 +101,7 @@ void ASurveyor::BeginPlay()
         Contact->CreateMeshSection(0,Ground,Index,TArray<FVector>(),TArray<FVector2D>(),TArray<FColor>(),TArray<FProcMeshTangent>(),false);
         Contact->RegisterComponent();
     }
+    if(LoadLin())return;
     auto* FadeBase=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/M_Echo.M_Echo"));
     const Gear Kit;
     int32 Total=0;
@@ -173,6 +175,14 @@ void ASurveyor::BeginPlay()
 void ASurveyor::SetNearVisibility(float Amount)
 {
     Amount=FMath::Clamp(Amount,0.f,1.f);
+    if(Lin){
+        if(BodyAlpha!=Amount){
+            Lin->SetVisibility(Amount>0.f);
+            for(auto& M:Veils)M->SetScalarParameterValue(TEXT("Reveal"),Amount);
+            BodyAlpha=Amount;
+        }
+        return;
+    }
     if(FMath::Abs(Amount-BodyAlpha)<.003f && Amount>0.f && Amount<1.f) return;
     if(BodyAlpha==Amount) return;
     if(Veils.Num()!=OpaqueKit.Num()) Amount=Amount<.5f?0.f:1.f;

@@ -1,0 +1,171 @@
+#include "EchoGameMode.h"
+#include "FieldKit.h"
+#include "SaltEchoHarbor.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/SkinnedAssetCommon.h"
+#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+
+namespace
+{
+int DriverFor(const FString& Bone)
+{
+    const bool Right=Bone.EndsWith(TEXT("R"));
+    const FString Stem=Bone.LeftChop(1);
+    if(Stem==TEXT("Thigh")) return Right?5:1;
+    if(Stem==TEXT("Shin")) return Right?6:2;
+    if(Stem==TEXT("Arm")) return Right?7:3;
+    if(Stem==TEXT("Forearm")) return Right?8:4;
+    if(Stem==TEXT("Foot")) return Right?10:9;
+    if(Stem==TEXT("Palm") || Stem==TEXT("Tip0")) return Right?13:12;
+    if(Stem==TEXT("Digits") || Stem.StartsWith(TEXT("Tip"))) return Right?16:15;
+    if(Bone==TEXT("Head") || Bone==TEXT("Tie")) return 11;
+    if(Bone==TEXT("Harness")) return 14;
+    return 0;
+}
+FVector Anchor(int Id)
+{
+    const auto V=SaltKit::Pivot[Id];
+    return FVector(V.X,V.Y,V.Z)*100.;
+}
+}
+
+bool ASurveyor::LoadLin()
+{
+    int32 Mode=1;
+    FParse::Value(FCommandLine::Get(),TEXT("SurveyorPass="),Mode);
+    if(Mode!=1){
+        UE_LOG(LogTemp,Display,TEXT("SALT_SURVEYOR off legacy=17"));
+        return false;
+    }
+    auto* Asset=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Harbor/Surveyor/SK_Lin.SK_Lin"),nullptr,LOAD_NoWarn);
+    TArray<UMaterialInterface*> Cloth;
+    if(Asset)for(const auto& Section:Asset->GetMaterials()){
+        const FString Name=Section.MaterialSlotName.ToString();
+        auto* Mat=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Harbor/Surveyor/M_%s.M_%s"),*Name,*Name),nullptr,LOAD_NoWarn);
+        if(Mat)Cloth.Add(Mat);
+    }
+    if(!Asset || Cloth.Num()!=6 || Asset->GetRefSkeleton().GetNum()!=34){
+        UE_LOG(LogTemp,Warning,TEXT("SALT_SURVEYOR fallback mesh=%d bones=%d materials=%d"),Asset!=nullptr,Asset?Asset->GetRefSkeleton().GetNum():0,Cloth.Num());
+        return false;
+    }
+    const auto& Ref=Asset->GetRefSkeleton();
+    BindLin=Ref.GetRefBonePose();
+    PoseLin.SetNum(BindLin.Num());
+    for(int I=0;I<BindLin.Num();++I){
+        if(I)BindLin[I]*=BindLin[Ref.GetParentIndex(I)];
+        Drivers.Add(DriverFor(Ref.GetBoneName(I).ToString()));
+    }
+    // Derive the interchange axis and unit conversion from the shoulder seam.
+    const int L=Drivers.Find(3),R=Drivers.Find(7);
+    if(L<0 || R<0)return false;
+    const FVector Right=BindLin[R].GetLocation()-BindLin[L].GetLocation();
+    const FQuat Axis=FQuat::FindBetweenNormals(Right.GetSafeNormal(),FVector::RightVector);
+    const double Scale=43./Right.Size();
+    for(auto& B:BindLin)B*=FTransform(Axis,FVector::ZeroVector,FVector(Scale));
+    Lin=NewObject<UPoseableMeshComponent>(this);
+    Lin->SetupAttachment(Joints[0]);
+    Lin->SetSkinnedAssetAndUpdate(Asset);
+    Lin->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Lin->SetCanEverAffectNavigation(false);
+    Lin->BoundsScale=1.42f;
+    for(int I=0;I<Cloth.Num();++I){
+        auto* Dye=UMaterialInstanceDynamic::Create(Cloth[I],this);
+        Veils.Add(Dye);
+        Lin->SetMaterial(I,Dye);
+    }
+    Lin->RegisterComponent();
+    Lin->AddTickPrerequisiteActor(this);
+    AnimateLin(0,0,0,false);
+    UE_LOG(LogTemp,Display,TEXT("SALT_SURVEYOR on Lin bones=%d materials=6 shoulder=%s scale=%.4f"),BindLin.Num(),*BindLin[L].GetLocation().ToString(),Scale);
+    return true;
+}
+
+void ASurveyor::AnimateLin(float Dt,float Weight,float Study,bool Scope)
+{
+    // Resolve the measured gait and the rail solver first, then retarget in
+    // component space. Empty driver nodes never draw geometry on this path.
+    FTransform Drives[SaltKit::JointCount];
+    for(int I=0;I<SaltKit::JointCount;I++)
+        Drives[I]=Joints[I]->GetComponentTransform().GetRelativeTransform(Joints[0]->GetComponentTransform());
+    const bool FreeHands=Haul<0 && !Bow.InMotion() && Study==0;
+    LensTime=FreeHands?FMath::Clamp(LensTime+(Scope?1.65f:-2.1f)*Dt,0.f,1.f):0.f;
+    const double Raise=SaltHarbor::Ease(LensTime);
+    if(FreeHands && Raise==0. && Site.IsValid()){
+        const auto& Story=Site->State();
+        const double Age=Story.Answer>=0.?Story.Answer:Story.Voyage;
+        if(Age>=0. && Age<.96){
+            const double Reach=SaltHarbor::Ease(Age/.21)*SaltHarbor::Ease((.96-Age)/.41);
+            const double Pull=SaltHarbor::Ease((Age-.21)/.39);
+            FVector P=Anchor(7);
+            const FRotator Gesture[]={{92.-55.*Pull,0.,-13.},{31.+Pull*24.,0.,0.},{-14.,0.,0.},{42.,0.,0.}};
+            FQuat Chain=FQuat::Identity;
+            int K=0;
+            for(int I:{7,8,13,16}){
+                Chain=Chain*Gesture[K++].Quaternion();
+                auto Old=Drives[I];
+                Drives[I].Blend(Old,FTransform(Chain,P),Reach);
+                const int Next=I==7?8:I==8?13:16;
+                P+=Chain.RotateVector(Anchor(Next)-Anchor(I));
+            }
+        }
+    }
+    if(Raise>0.)for(int Side:{-1,1}){
+        // Two bone reach, with the elbows hanging outboard of the brass tube.
+        const int Upper=Side<0?3:7;
+        const int Palm=Side<0?12:13;
+        FVector Base=Anchor(Upper);
+        FVector Wrist(Side<0?25.:16.,Side<0?-4.:8.,Side<0?150.:153.);
+        const FVector Line=(Wrist-Base).GetSafeNormal();
+        const double D=(Wrist-Base).Size();
+        const double X=(D*D+29.4*29.4-27.3*27.3)/(2.*D);
+        FVector Bend(0.,Side*.67,-1.);
+        const FVector Elbow=Base+Line*X+(Bend-Line*(Bend|Line)).GetSafeNormal()*FMath::Sqrt(29.4*29.4-X*X);
+        auto Swing=[&](int Id,FVector P,FVector To){
+            FTransform Goal(FQuat::FindBetweenNormals(-FVector::UpVector,(To-P).GetSafeNormal()),P);
+            FTransform From=Drives[Id];
+            Drives[Id].Blend(From,Goal,Raise);
+        };
+        Swing(Upper,Base,Elbow);
+        Swing(Upper+1,Elbow,Wrist);
+        const FVector Tip=Wrist+FVector(1.,-Side*3.,7.);
+        Swing(Palm,Wrist,Tip);
+        Swing(Palm+3,Tip,Tip+FVector(0.,-Side*5.,1.));
+    }
+    const auto& Ref=Lin->GetSkinnedAsset()->GetRefSkeleton();
+    for(int I=0;I<BindLin.Num();++I){
+        const int Id=Drivers[I];
+        const FName Name=Ref.GetBoneName(I);
+        const auto& B=BindLin[I];
+        FQuat Rot=Drives[Id].GetRotation();
+        FVector Pos=Drives[Id].TransformPosition(B.GetLocation()-Anchor(Id));
+        if(Name==TEXT("Transit")){
+            Pos=FMath::Lerp(Pos,FVector(19.,3.,160.),Raise);
+            Pos.X+=12.*FMath::Sin(Raise*PI);
+        }
+        if(Name==TEXT("Tie"))
+            Rot=Rot*FRotator(-PackTilt*.9,0.,Weight*6.*FMath::Sin(Stride-.51)).Quaternion();
+        if(Name==TEXT("Chest"))
+            Rot=Rot*FRotator(0.,-2.9*Weight*FMath::Sin(Stride),0.).Quaternion();
+        if(Name==TEXT("Neck"))
+            Rot=FQuat::Slerp(Rot,Drives[11].GetRotation(),.37);
+        PoseLin[I]=FTransform(Rot*B.GetRotation(),Pos,B.GetScale3D());
+        Lin->SetBoneTransformByName(Name,PoseLin[I],EBoneSpaces::ComponentSpace);
+        if(Haul>=0 && FParse::Param(FCommandLine::Get(),TEXT("SaltContacts"))){
+            // Centimetres. Markers on the palm pad, knee, front tread and pack.
+            auto Probe=[&](FVector P){return Lin->GetComponentTransform().TransformPosition(
+                PoseLin[I].TransformPosition(B.InverseTransformPosition(P)));};
+            FVector P;
+            if(Name==TEXT("PalmL") || Name==TEXT("PalmR"))P=Probe(Anchor(Id)+FVector(0,0,-10));
+            else if(Name==TEXT("ShinL") || Name==TEXT("ShinR"))P=Probe(Anchor(Id)+FVector(9,0,1.4));
+            else if(Name==TEXT("FootL") || Name==TEXT("FootR"))P=Probe(Anchor(Id)+FVector(19.4,0,-9.6));
+            else if(Id==14)P=Probe(FVector(-33,0,121));
+            else continue;
+            UE_LOG(LogTemp,Display,TEXT("SALT_TOUCH %llu %.6f %s %.4f %.4f %.4f"),
+                static_cast<unsigned long long>(GFrameCounter),Haul,*Name.ToString(),P.X,P.Y,P.Z);
+        }
+    }
+}

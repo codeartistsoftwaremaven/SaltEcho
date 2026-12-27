@@ -1,4 +1,4 @@
-# 盐海回声 · Salt Echo 0.10.0 预览一 · 深入盐海
+# 盐海回声 · Salt Echo 0.11.0 预览一 · 测绘员与旧港门
 
 **第一章《最后一班渡船》** · Unreal Engine 5.4.4 · Linux x86_64 · 第三人称科幻考古探索原型
 
@@ -6,7 +6,11 @@
 
 盐壳上的铜钟还能响。试着拉动钟绳，抬头看看船从哪里经过。
 
-![盐滩起点，旧水位穿过岩壁和铜环巨门](Docs/Proof/010/shore.jpg)
+![测绘员站在昔日的水面下方](Docs/Proof/011/both-bollard.jpg)
+
+**测绘员与旧港门**　背包左边是折叠脚架，腰间挂着黄铜测绘镜。沿盐线走到第一座完整石墩下，试着找出铜环被缆绳磨亮的那一段。
+
+[四版同机位、角色转台与验证记录](Docs/Proof/011/README.md) · [连续动作视频](Docs/Proof/011/motion.mp4) · [编辑源、素材许可与重建说明](Art/Surveyor/README.md)
 
 从盐滩向两侧看，岩壁上留着同一高度的盐痕。干涸处的盐壳和低洼处的积水有不同的表面纹理。走进东岸旧居，可以在陶罐之间找到一只纱篮。
 
@@ -81,7 +85,7 @@
 
 仓库包含第一章的 UE 工程、C++ 插件、五份基础材质、两套街区材质和八项扫描资产的导入脚本、两段钟声、原创汽笛、六种探索与环境音效、关卡资料、测试和可选的[浏览器串流服务](Stream/README.md)。引擎和 SDK 需另行准备。仓库发布源码和项目资产。Linux 开发包可在服务器上构建。
 
-首次构建会按 [清单](Art/Shore/manifest.json) 下载 Poly Haven 的 CC0 模型和纹理，缓存到 `Art/Shore`。新资源总计约 37 MiB，已导入的工程可离线重建。离线新工程可用 `SALT_ECHO_SHORE=0 bash Tools/ue.sh build` 跳过下载并沿用旧场景。
+首次构建会下载[海岸资产](Art/Shore/manifest.json)和[测绘员与港墙素材](Art/Surveyor/manifest.json)，按字节数和 SHA-256 校验。仓库已带角色 FBX，正常构建无需启动 Blender。离线环境可提前填充两套清单所列文件，或用 `SALT_ECHO_ART11=0 SALT_ECHO_SHORE=0 bash Tools/ue.sh build` 跳过两批资源导入。后者在空目录中会使用旧版美术。
 
 ## 在 Linux 上运行
 

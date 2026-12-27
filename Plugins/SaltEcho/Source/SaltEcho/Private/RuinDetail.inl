@@ -1,15 +1,18 @@
 // An arch of deep-cut voussoirs. Its feet and the flanking piers carry the
 // salt line. The entrance past the screen remains hidden from the bell.
 {
-    auto Arc=[](double X,double T,double R) {
-        return V{X,R*std::cos(T),14.35+R*std::sin(T)*(1.-.17*std::abs(std::cos(T)))};
+    const auto ArchStart=Faces.size();
+    const auto& Arch=SaltMasonry::Layout[sizeof(SaltMasonry::Layout)/sizeof(SaltMasonry::Span)-2];
+    const auto& Pier=SaltMasonry::Layout[sizeof(SaltMasonry::Layout)/sizeof(SaltMasonry::Span)-1];
+    auto Arc=[&](double X,double T,double R) {
+        return V{X,R*std::cos(T),Arch.Y+R*std::sin(T)*(1.-.17*std::abs(std::cos(T)))};
     };
-    for(int Row=0;Row<4;++Row)
+    for(int Row=0;Row<int(Arch.W);++Row)
     {
         const int N=32+Row*4;
-        double InnerR=8.01+Row*.91;
+        double InnerR=Arch.H+Row*.91;
         double OuterR=InnerR+.895;
-        double X=65.34-Row*.286;
+        double X=Arch.X-Row*.286;
         for(int I=0;I<N;++I)
         {
             double L=Pi*(I+.009)/N,H=Pi*(I+.991)/N;
@@ -33,14 +36,16 @@
             Brick({67.31-Depth*.5,Side*(InnerR+.45),Z},{Depth,.89,1.584},Row==0?Basalt:(Row==2?Shale:Sandstone),J<2,.62+.35*Random());
         }
     }
+    if(Port)Reface(ArchStart,Port,true);
+    const auto FluteStart=Faces.size();
     // Vertical flutes and a chipped cornice break up the huge plane.
-    for(int Side:{-1,1}) for(int P=0;P<3;++P)
+    for(int Side:{-1,1}) for(int P=0;P<int(Pier.W);++P)
     {
-        double Y=Side*(12.6+P*4.24);
+        double Y=Side*(Pier.Y+P*Pier.H);
         const double Crowns[2][3]={{37.1,28.1,30.8},{32.3,34.2,26.9}};
         double H=Crowns[Side>0][P];
         const double Cap=H-1.68;
-        Brick({65.32,Y,Cap*.5},{2.46,2.8,Cap},Shale,true,.85);
+        Brick({Pier.X,Y,Cap*.5},{2.46,2.8,Cap},Shale,true,.85);
         // The moulding projects up to 37 cm beyond the flat stone. Step its
         // walking hull in three strips so the capsule slides around the return.
         for(int Flute=-1;Flute<=1;++Flute)
@@ -67,9 +72,11 @@
             Slab({65.1,Y+J*.55,H-1.86},{2.95,.62,Z+1.26},.014*J,.17,.12,Sandstone,Bright);
         }
     }
+    if(Port && !Sample)Reface(FluteStart,Port,true);
     // Rust runs from the mooring plates and crystalline deposits follow the tide.
     for(double Y:{-26.,-14.,14.})
     {
+        const auto PlateStart=Faces.size();
         double X=Y==-26.?64.87:63.53;
         Brick({X,Y,10.84},{1.03,3.5,6.6},Shale,false,.87);
         Brick({X-.52,Y,11.74},{.3,1.55,2.43},Patina,false,.77);
@@ -89,5 +96,6 @@
                 const double SaltShade=Random();
                 Brick({X-.61,Y+S*(.7+.22*I),7.94-H*.5},{.25,.12+.07*SaltWidth,H},Salt,false,.81+.17*SaltShade);
             }
+        if(Port && (!Sample || Y==-14.))Reface(PlateStart,Port);
     }
 }

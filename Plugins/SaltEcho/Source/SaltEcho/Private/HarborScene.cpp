@@ -1,10 +1,12 @@
 #include "HarborScene.h"
+#include "PortKit.h"
 #include "FerryMark.h"
 #include "BowSurvey.h"
 namespace SaltScene
 {
-void Mesh::BuildHarbor()
+void Mesh::BuildHarbor(Mesh* Port,bool Sample)
 {
+    if(Port)SaltMasonry::Dress(*Port,Sample);
     #include "Spall.inl"
     auto Box=[&](double X,double Y,double Z,double W,double D,double H,int M)
     {
@@ -17,9 +19,11 @@ void Mesh::BuildHarbor()
     #include "Cliffs.inl"
     for (double Y : {-26.,-14.,14.})
     {
+        const auto Mount=Faces.size();
         double X=Y==-26.?63.76:62.42;
         Rod({X+.71,Y,11.57},{X-.13,Y,11.57},.37,.31,Bronze,14);
         Ring({X,Y,10},1.51,.223,true,Patina);
+        if(Port && (!Sample || Y==-14.))Reface(Mount,Port);
         for (int I=0;I<51;++I)
         {
             double H=.08+.61*Random();
@@ -38,6 +42,7 @@ void Mesh::BuildHarbor()
             Brick({67.00,Y,H},{.21,.083,1.85},Bronze);
             Brick({67.00,Y+.25*Side,H+.88},{.21,.56,.094},Bronze);
         }
+        const auto Veneer=Faces.size();
         for (int I=0;I<12;++I)
         {
             double Y=Side*(10.5+I*1.28);
@@ -45,6 +50,7 @@ void Mesh::BuildHarbor()
             for (int J=0;J<7;++J)
                 Brick({65.62,Y,1.48+3.84*J},{.19,1.26,2.93},Sandstone,false,.64+.33*Random());
         }
+        if(Port && !Sample)Reface(Veneer,Port);
     }
     for (double R : {2.75,3.1,3.72}) Ring({66.61,0,12.92},R,.107,false,Bronze);
     for (int I=0;I<48;++I)

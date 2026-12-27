@@ -1,0 +1,144 @@
+{
+  "base.obj": {
+    "authors": "MakeHuman Community / Data Collection AB, Joel Palmius, Jonas Hauquier",
+    "bytes": 1749303,
+    "download": "https://api.github.com/repos/makehumancommunity/mpfb2/git/blobs/d26635e9326e3cca30778fd7b9c00062b03cce09",
+    "item": "MPFB2 3dobjs/base.obj",
+    "license": "CC0-1.0",
+    "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
+    "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/3dobjs/base.obj",
+    "usage": "/Game/Harbor/Surveyor/SK_Lin, adult head and ears"
+  },
+  "brown_leather_nor_dx_1k.jpg": {
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "bytes": 912649,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_dx_1k.jpg",
+    "item": "brown_leather",
+    "license": "CC0-1.0",
+    "sha256": "4262b981d5485419908bca32bf9e4e7063e3f7f0f4206f80cd2a6ebaf79fc845",
+    "source": "https://polyhaven.com/a/brown_leather",
+    "usage": "/Game/Harbor/Surveyor"
+  },
+  "brown_leather_rough_1k.jpg": {
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "bytes": 686142,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_rough_1k.jpg",
+    "item": "brown_leather",
+    "license": "CC0-1.0",
+    "sha256": "f9739ef2da2e3d17b9ec253f5042f61b10dc10f3ae28f6cf6491650d3d1b0ca3",
+    "source": "https://polyhaven.com/a/brown_leather",
+    "usage": "/Game/Harbor/Surveyor"
+  },
+  "head.target.gz": {
+    "authors": "MakeHuman Community / Data Collection AB, Joel Palmius, Jonas Hauquier",
+    "bytes": 135687,
+    "download": "https://api.github.com/repos/makehumancommunity/mpfb2/git/blobs/cb90d8b5110752170f84dbff9e1ac4513edc3bbf",
+    "item": "MPFB2 targets/macrodetails/asian-female-young.target.gz",
+    "license": "CC0-1.0",
+    "sha256": "ee17da733288434e5b6fa120497f1fa6e72bf7faad5d694b0431d7275139170d",
+    "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/macrodetails/asian-female-young.target.gz",
+    "usage": "/Game/Harbor/Surveyor/SK_Lin, adult head and ears"
+  },
+  "red_sandstone_wall_diff_1k.jpg": {
+    "authors": {
+      "Amal Kumar": "All"
+    },
+    "bytes": 656819,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_sandstone_wall/red_sandstone_wall_diff_1k.jpg",
+    "item": "red_sandstone_wall",
+    "license": "CC0-1.0",
+    "sha256": "0b4baed4fa6357aa61c498b5425f46ed771d112270dc54cb7a7343a52f33a6ff",
+    "source": "https://polyhaven.com/a/red_sandstone_wall",
+    "usage": "/Game/Harbor/PortKit"
+  },
+  "red_sandstone_wall_nor_dx_1k.jpg": {
+    "authors": {
+      "Amal Kumar": "All"
+    },
+    "bytes": 985278,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_sandstone_wall/red_sandstone_wall_nor_dx_1k.jpg",
+    "item": "red_sandstone_wall",
+    "license": "CC0-1.0",
+    "sha256": "0406593e4c39ba59842c7a5d79b09052ef6ee440c4582828eb6fddef03f659e5",
+    "source": "https://polyhaven.com/a/red_sandstone_wall",
+    "usage": "/Game/Harbor/PortKit"
+  },
+  "red_sandstone_wall_rough_1k.jpg": {
+    "authors": {
+      "Amal Kumar": "All"
+    },
+    "bytes": 430875,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_sandstone_wall/red_sandstone_wall_rough_1k.jpg",
+    "item": "red_sandstone_wall",
+    "license": "CC0-1.0",
+    "sha256": "a265e67d3c6454d1b2c77fe641d38964075747b1e26cbd9714729f86f6b87421",
+    "source": "https://polyhaven.com/a/red_sandstone_wall",
+    "usage": "/Game/Harbor/PortKit"
+  },
+  "rock_06_diff_1k.jpg": {
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "bytes": 913680,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_06/rock_06_diff_1k.jpg",
+    "item": "rock_06",
+    "license": "CC0-1.0",
+    "sha256": "0f9f0fc0438f99cdd9e33cfadc9ba01c527f74c1085fdac425e06e6a808a7736",
+    "source": "https://polyhaven.com/a/rock_06",
+    "usage": "/Game/Harbor/PortKit"
+  },
+  "rock_06_nor_dx_1k.jpg": {
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "bytes": 720899,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_06/rock_06_nor_dx_1k.jpg",
+    "item": "rock_06",
+    "license": "CC0-1.0",
+    "sha256": "3749a6df721e7ff6a69e6ecf3e7e8b1e58a8308242ed50c4860fec156b4c07a8",
+    "source": "https://polyhaven.com/a/rock_06",
+    "usage": "/Game/Harbor/PortKit"
+  },
+  "rock_06_rough_1k.jpg": {
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "bytes": 216165,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_06/rock_06_rough_1k.jpg",
+    "item": "rock_06",
+    "license": "CC0-1.0",
+    "sha256": "7ff234224bb9ad113951279a06890c017215804e49653bd085f8eb511bb7630c",
+    "source": "https://polyhaven.com/a/rock_06",
+    "usage": "/Game/Harbor/PortKit"
+  },
+  "terlenka_nor_dx_1k.jpg": {
+    "authors": {
+      "Rico Cilliers": "Processing",
+      "colormass": "Photography"
+    },
+    "bytes": 794128,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terlenka/terlenka_nor_dx_1k.jpg",
+    "item": "terlenka",
+    "license": "CC0-1.0",
+    "sha256": "a195e7afb678629c2120da5049e5c6dae736f1652a7e9c7c97dff6cd2514335d",
+    "source": "https://polyhaven.com/a/terlenka",
+    "usage": "/Game/Harbor/Surveyor"
+  },
+  "terlenka_rough_1k.jpg": {
+    "authors": {
+      "Rico Cilliers": "Processing",
+      "colormass": "Photography"
+    },
+    "bytes": 856303,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terlenka/terlenka_rough_1k.jpg",
+    "item": "terlenka",
+    "license": "CC0-1.0",
+    "sha256": "ec726afa814ff6bb92ae27e916bcbfc4d467acb5203d324355531a57cba4910d",
+    "source": "https://polyhaven.com/a/terlenka",
+    "usage": "/Game/Harbor/Surveyor"
+  }
+}

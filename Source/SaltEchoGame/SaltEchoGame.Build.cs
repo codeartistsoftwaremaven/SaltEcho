@@ -6,7 +6,7 @@ public class SaltEchoGame : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PrivateDependencyModuleNames.Add("ProceduralMeshComponent");
-        PrivateDependencyModuleNames.Add("ImageCore");
+        PrivateDependencyModuleNames.AddRange(new[] {"ImageCore", "RHI", "RenderCore"});
         PublicDependencyModuleNames.AddRange(new[] {
             "Core", "CoreUObject", "Engine", "InputCore", "SaltEcho"
         });

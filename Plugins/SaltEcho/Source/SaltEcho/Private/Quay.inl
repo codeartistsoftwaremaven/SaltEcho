@@ -2,6 +2,7 @@
 // leading away across the salt record the former extent of the lake.
 {
     auto Marker=[&](double X,double Y,double H,bool Whole){
+        const auto MooringStart=Faces.size();
         double R=Whole?1.62:1.08;
         Brick({X,Y,H*.5},{R*1.65,2*R,H},Shale,true,.72);
         Brick({X,Y,.49},{R*2.14,R*2.52,.98},Basalt,true,.84);
@@ -38,6 +39,7 @@
             for(double S:{-1.,1.}) for(double Z:{9.47,10.32})
                 Rod({X-1.48,Y+S*.53,Z},{X-1.77,Y+S*.53,Z},.108,.086,Bronze,7);
         }
+        if(Port && (!Sample || X==27.))Reface(MooringStart,Port);
         for(int J=0;J<27;++J)
         {
             double A=Random()*2*Pi,L=R*1.21+Random()*2.64;

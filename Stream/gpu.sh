@@ -12,7 +12,9 @@ if [[ -x "$PWD/Binaries/Linux/SaltEchoGame" && ! -f "$PWD/SaltEchoGame.uproject"
 else
     launch=("$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" "$PWD/SaltEchoGame.uproject" /Engine/Maps/Entry -game)
 fi
+size=(-ResX=1280 -ResY=720)
+if [[ ${SALT_CAPTURE_HD:-0} == 1 ]]; then size=(-ResX=1920 -ResY=1080 -ForceRes); fi
 exec "${launch[@]}" \
-  -SaltEchoStream -SaltEchoViewport -RenderOffScreen -vulkan -sm5 -windowed -ResX=1280 -ResY=720 \
+  -SaltEchoStream -SaltEchoViewport -RenderOffScreen -vulkan -sm5 -windowed "${size[@]}" \
   -ddc=InstalledNoZenLocalFallback -NoSendAnalytics -ini:Engine:[CrashReportClient]:bStartCRCFromEngineHandler=False -unattended -NoCrashDialog -nocrashreports \
   -nop4 -nosplash -nosound -stdout -FullStdOutLogOutput -ExecCmds="t.MaxFPS 30" "$@"

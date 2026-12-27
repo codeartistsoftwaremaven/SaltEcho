@@ -36,6 +36,10 @@ mkdir -p "$out"
 "$out/scene"
 "$cxx" "${flags[@]}" Tests/Basin.cpp "$P/Private/HarborScene.cpp" -o "$out/basin"
 "$out/basin"
+python3 Tools/PortLayout.py --check
+python3 Tools/InspectLin.py
+"$cxx" "${flags[@]}" Tests/Skinned.cpp -o "$out/skinned"
+"$out/skinned"
 python3 Tests/Package.py
 python3 -B Stream/test_actions.py
 python3 -B Stream/test_vertical_look.py

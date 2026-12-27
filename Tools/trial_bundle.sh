@@ -8,7 +8,10 @@ out=${2:?output.tar.gz}
 umask 077
 temp=$(mktemp "$out.part.XXXXXX")
 trap 'if [[ -e "$temp" ]]; then unlink "$temp"; fi' EXIT
-test -x "$release/SaltEchoGame/Binaries/Linux/SaltEchoGame"
+# A staging volume may be mounted noexec. Check the archived mode bits.
+binary="$release/SaltEchoGame/Binaries/Linux/SaltEchoGame"
+test -f "$binary" && test -r "$binary" || exit 1
+(( (8#$(stat -c %a "$binary") & 0100) != 0 ))
 test -f "$release/SaltEchoGame/Plugins/SaltEcho/Resources/Cistern.wav"
 tar --owner=0 --group=0 --numeric-owner --sort=name --exclude='Saved' --exclude='Intermediate' \
     --exclude='*.log' --exclude='*.sym' --exclude='*.debug' --exclude='libVkLayer_*' \

@@ -100,6 +100,21 @@ void ASurveyor::Tick(float DeltaSeconds)
         if(Cloud && StreamChart)ChartView.WasHeld=false;
         ChartView.Step(Site->State().Answer,Dt,DX!=0 || DY!=0 || Forward!=0 || Right!=0,Held,Near);
     }
+    // QA plates are opt-in and can only be reached on a disposable trial.
+    if(Cloud && !Deep && FParse::Param(FCommandLine::Get(),TEXT("SaltPlates")) &&
+       FParse::Param(FCommandLine::Get(),TEXT("SaltEchoFirstPlay"))){
+        int32 Plate=0;
+        if(FMath::Abs(Pitch-16.f)<.13f)Plate=1;
+        if(FMath::Abs(Pitch-21.f)<.13f)Plate=2;
+        if(FMath::Abs(Pitch-24.f)<.13f)Plate=3;
+        if(Plate){
+            FVector Mark=Plate==1?FVector(1400,-1460,94.15):FVector(2441.22,64.7,94.15);
+            GetCharacterMovement()->StopMovementImmediately();
+            SetActorLocationAndRotation(Mark,FRotator(0,0,0),false,nullptr,ETeleportType::TeleportPhysics);
+            Yaw=Plate==3?23:0;
+            Pitch=Plate==1?6.8f:5.f;
+        }
+    }
     PC->SetControlRotation(FRotator(Pitch,Yaw,0));
     GetCharacterMovement()->MaxWalkSpeed=(Cloud ? bool(Keys&16) : PC->IsInputKeyDown(EKeys::LeftShift))?520.f:310.f;
     auto* Walk=GetCharacterMovement();
@@ -180,7 +195,8 @@ void ASurveyor::Tick(float DeltaSeconds)
         }
         Joints[I]->SetRelativeRotation(FRotator(A,0,Roll));
     }
-    if(Dt>0.f)SkinClothing();
+    if(Lin)AnimateLin(Dt,Weight,Study,Scope);
+    else if(Dt>0.f)SkinClothing();
     if(Site.IsValid() && Dt>0.f){
         auto Foley=[&](int Id){
             ++SoundCount;SoundType=Id;
@@ -218,6 +234,17 @@ void ASurveyor::Tick(float DeltaSeconds)
 void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
 {
     const FRotator Flat(0,Yaw,0);
+    if(FParse::Param(FCommandLine::Get(),TEXT("SaltLookbook"))){
+        const FRotator Orbit(0,Yaw+GetActorRotation().Yaw,0);
+        const bool Close=FMath::Abs(Yaw+47.)<1.;
+        const bool Portrait=FMath::Abs(Yaw+145.)<1.;
+        const FVector Detail=GetActorRotation().RotateVector(FVector(0,-21,-10));
+        OutResult.Location=GetActorLocation()+(Close?Detail:FVector(0,0,Portrait?60.:-4.))-Orbit.Vector()*(Close?61.:Portrait?90.:212.);
+        OutResult.Rotation=Orbit;
+        OutResult.FOV=Portrait?53.:86.;
+        SetNearVisibility(1);
+        return;
+    }
     FacingPlates=FacingRunes=false;
     if(Site.IsValid() && Site->Basin.Inside){
         const auto& Dig=Site->Basin.Finds;

@@ -1,0 +1,324 @@
+{
+  "module": 1.28,
+  "water": 8,
+  "seed": 1871,
+  "stone": "Rock 06 / single cut stone, 1.5 m",
+  "infill": "Red Sandstone Wall / bonded fill, 2 m",
+  "avoid": [
+    "bow, switchback, outer bell and ferry envelope",
+    "26 < y < 36 below 14m at passage",
+    "desk, five slots, lift and shaft of light"
+  ],
+  "segments": [
+    {
+      "type": "Moor",
+      "x": 27,
+      "y": -14,
+      "h": 12.48,
+      "w": 1,
+      "purpose": "quayman / south tie / hawser abrasion",
+      "camera": "B",
+      "prototype": true
+    },
+    {
+      "type": "Moor",
+      "x": 37,
+      "y": 18.8,
+      "h": 13.18,
+      "w": 1,
+      "purpose": "quayman / north tie / salt spalling",
+      "camera": "A",
+      "prototype": false
+    },
+    {
+      "type": "Moor",
+      "x": 21.4,
+      "y": -21,
+      "h": 5.34,
+      "w": 0,
+      "purpose": "mooring socket / crown lost to frost",
+      "camera": "A",
+      "prototype": false
+    },
+    {
+      "type": "Moor",
+      "x": 18.3,
+      "y": 15,
+      "h": 2.3,
+      "w": 0,
+      "purpose": "mooring socket / crown lost to frost",
+      "camera": "A",
+      "prototype": false
+    },
+    {
+      "type": "Moor",
+      "x": 44,
+      "y": -20,
+      "h": 6.56,
+      "w": 0,
+      "purpose": "mooring socket / crown lost to frost",
+      "camera": "A",
+      "prototype": false
+    },
+    {
+      "type": "Moor",
+      "x": 11,
+      "y": -8.3,
+      "h": 1.16,
+      "w": 0,
+      "purpose": "mooring socket / crown lost to frost",
+      "camera": "A",
+      "prototype": false
+    },
+    {
+      "type": "Moor",
+      "x": 31,
+      "y": -10.4,
+      "h": 3.24,
+      "w": 0,
+      "purpose": "mooring socket / crown lost to frost",
+      "camera": "A",
+      "prototype": false
+    },
+    {
+      "type": "Wing",
+      "x": 65.7,
+      "y": -46,
+      "h": -10,
+      "w": 28,
+      "purpose": "impoundment / upstream seepage",
+      "camera": "C",
+      "prototype": true
+    },
+    {
+      "type": "Wing",
+      "x": 65.7,
+      "y": 10,
+      "h": 26,
+      "w": 28,
+      "purpose": "impoundment / facing the screen",
+      "camera": "C",
+      "prototype": false
+    },
+    {
+      "type": "Wing",
+      "x": 65.7,
+      "y": 36,
+      "h": 46,
+      "w": 26,
+      "purpose": "service berth / brine deposits",
+      "camera": "C",
+      "prototype": false
+    },
+    {
+      "type": "Wing",
+      "x": 55,
+      "y": 15,
+      "h": 33,
+      "w": 23,
+      "purpose": "baffle / impact on approach",
+      "camera": "D",
+      "prototype": false
+    },
+    {
+      "type": "Wing",
+      "x": 111,
+      "y": 16,
+      "h": 46,
+      "w": 24,
+      "purpose": "inner landing / low wear",
+      "camera": "F",
+      "prototype": false
+    },
+    {
+      "type": "Wing",
+      "x": 65.7,
+      "y": 26,
+      "h": 36,
+      "w": 27,
+      "purpose": "lintel / run off, headroom 18m",
+      "camera": "E",
+      "prototype": false
+    },
+    {
+      "type": "Axle",
+      "x": 63.76,
+      "y": -26,
+      "h": 10,
+      "w": 1.51,
+      "purpose": "main berth / loaded axle",
+      "camera": "C",
+      "prototype": true
+    },
+    {
+      "type": "Axle",
+      "x": 62.42,
+      "y": -14,
+      "h": 10,
+      "w": 1.51,
+      "purpose": "main berth / loaded axle",
+      "camera": "C",
+      "prototype": true
+    },
+    {
+      "type": "Axle",
+      "x": 62.42,
+      "y": 14,
+      "h": 10,
+      "w": 1.51,
+      "purpose": "main berth / loaded axle",
+      "camera": "C",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 65.2,
+      "y": -42,
+      "h": 28,
+      "w": 1.8,
+      "purpose": "retaining wall bearing / cap erosion",
+      "camera": "C",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 65.2,
+      "y": -34,
+      "h": 28,
+      "w": 1.8,
+      "purpose": "retaining wall bearing / cap erosion",
+      "camera": "C",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 65.2,
+      "y": -22,
+      "h": 28,
+      "w": 1.8,
+      "purpose": "retaining wall bearing / cap erosion",
+      "camera": "C",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 65.2,
+      "y": -11.2,
+      "h": 28,
+      "w": 1.8,
+      "purpose": "retaining wall bearing / cap erosion",
+      "camera": "C",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 65.2,
+      "y": 11.2,
+      "h": 28,
+      "w": 1.8,
+      "purpose": "retaining wall bearing / cap erosion",
+      "camera": "C",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 65.2,
+      "y": 22,
+      "h": 28,
+      "w": 1.8,
+      "purpose": "retaining wall bearing / cap erosion",
+      "camera": "C",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 65.2,
+      "y": 37.2,
+      "h": 26,
+      "w": 1.8,
+      "purpose": "retaining wall bearing / cap erosion",
+      "camera": "C",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 65.2,
+      "y": 44.7,
+      "h": 26,
+      "w": 1.8,
+      "purpose": "retaining wall bearing / cap erosion",
+      "camera": "C",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 110.1,
+      "y": 19,
+      "h": 23,
+      "w": 2,
+      "purpose": "inner lintel / salt scour",
+      "camera": "F",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 110.1,
+      "y": 25,
+      "h": 23,
+      "w": 2,
+      "purpose": "inner lintel / salt scour",
+      "camera": "F",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 110.1,
+      "y": 31,
+      "h": 23,
+      "w": 2,
+      "purpose": "inner lintel / salt scour",
+      "camera": "F",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 110.1,
+      "y": 37,
+      "h": 23,
+      "w": 2,
+      "purpose": "inner lintel / salt scour",
+      "camera": "F",
+      "prototype": false
+    },
+    {
+      "type": "Pier",
+      "x": 110.1,
+      "y": 43,
+      "h": 23,
+      "w": 2,
+      "purpose": "inner lintel / salt scour",
+      "camera": "F",
+      "prototype": false
+    },
+    {
+      "type": "Shoulder",
+      "x": 65.34,
+      "y": 14.35,
+      "h": 8.01,
+      "w": 4,
+      "purpose": "concentric archivolts / displaced east wedges",
+      "camera": "C",
+      "prototype": true
+    },
+    {
+      "type": "Buttress",
+      "x": 65.32,
+      "y": 12.6,
+      "h": 4.24,
+      "w": 3,
+      "purpose": "spandrel loads / rain channels",
+      "camera": "C",
+      "prototype": false
+    }
+  ]
+}

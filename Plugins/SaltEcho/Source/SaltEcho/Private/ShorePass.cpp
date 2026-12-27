@@ -3,7 +3,7 @@
 #include "LostBasin.h"
 #include "Materials/MaterialInterface.h"
 
-void ASaltEchoHarbor::DressShore()
+void ASaltEchoHarbor::DressShore(bool Footing)
 {
     using namespace SaltShore;
     using FGroup=UInstancedStaticMeshComponent;
@@ -52,6 +52,11 @@ void ASaltEchoHarbor::DressShore()
     Place(Wall,{65.1,17.8,6.8},{9.,7.6,14.1},41,12);
     Place(Wall,{71.3,38.4,5.9},{9.,6.3,15.},-19,-11);
     Place(Wall,{82.1,22.,7.9},{8.1,6.,12.},123,14);
+    if(Footing){
+        // Support the rotated overhang. Stop short of the passage and sight slit.
+        Place(Toe,{82.1,21.97,.78},{7.65,5.64,5.9},117,8);
+        Place(Toe,{79.6,21.4,.35},{4.23,4.56,3.72},-52,-9);
+    }
     FRandomStream Seed(10717);
     auto Fan=[&](double X,double Y,double Size,int N){
         if(Size>.5) Place(Toe,{X,Y,Size*.17},{Size*1.19,Size*1.57,Size},Seed.FRand()*360.,-13.);

@@ -1,3 +1,7 @@
+#include <array>
+#include <algorithm>
+#include <cassert>
+#include <cstdio>
 #include "BowSurvey.h"
 #include "FerryCamera.h"
 #include "FerryMark.h"
@@ -93,6 +97,29 @@ void Verify()
 {
     Mesh Site,Ship,Sea;
     Site.BuildHarbor(); Ship.BuildFerry(); Sea.BuildLake();
+    // The art pass can move triangles between batches, never through a door.
+    auto Camera=[](const Mesh& M){
+        std::vector<std::array<double,9>> C;
+        for(const auto* Layer:{&M.Faces,&M.RetiredCamera})
+            for(const Face& F:*Layer)if(CameraFace(F))
+                C.push_back({F.A.X,F.A.Y,F.A.Z,F.B.X,F.B.Y,F.B.Z,F.C.X,F.C.Y,F.C.Z});
+        std::sort(C.begin(),C.end());
+        return C;
+    };
+    for(bool Sample:{true,false}){
+        Mesh Changed,Port;
+        Changed.BuildHarbor(&Port,Sample);
+        assert(Changed.Seed==Site.Seed && Camera(Changed)==Camera(Site));
+        assert(Changed.Blocks.size()==Site.Blocks.size() && Port.Blocks.empty());
+        for(std::size_t J=0;J<Site.Blocks.size();++J){
+            auto P=Changed.Blocks[J],B=Site.Blocks[J];
+            auto L=P.Center-B.Center,D=P.Size-B.Size;
+            assert(Dot(L,L)+Dot(D,D)==0.);
+        }
+        assert(Port.Faces.size()>3000);
+        for(auto& F:Port.Faces)assert(std::isfinite(Dot(F.A,F.B)+F.Shade));
+        std::printf("Stone sample=%d, %zu faces, %zu camera triangles unchanged\n",int(Sample),Port.Faces.size(),Camera(Site).size());
+    }
     for (const Mesh* M:{&Site,&Ship,&Sea}) for (auto T:M->Faces)
     {
         V N=Cross(T.B-T.A,T.C-T.A);

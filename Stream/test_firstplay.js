@@ -75,7 +75,7 @@ const skipped=new TrialNotes('A');
 skipped.sample(frame,'第五泊位　 /　 本章完',500);
 assert.deepEqual(skipped.at,{preview:0});
 assert.equal(skipped.report().uninterrupted,false);
-assert.equal(skipped.report().version,'0.10.0-preview.1');
+assert.equal(skipped.report().version,'0.11.0-preview.1');
 assert.deepEqual(Object.keys(skipped.report()),['version','group','activeSeconds','runs',
     'uninterrupted','secondsToDescent','firstSeenSeconds']);
 console.log('PASS: frame milestones, opt-in report schema, pause timing, preview and restart exclusion');

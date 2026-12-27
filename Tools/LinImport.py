@@ -1,0 +1,119 @@
+"""Separate UE 5.4 editor import for the weighted character and the quay materials."""
+import unreal as u
+import os
+from pathlib import Path
+
+root=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+tools=u.AssetToolsHelpers.get_asset_tools()
+lib=u.EditorAssetLibrary
+edit=u.MaterialEditingLibrary
+prop=u.MaterialProperty
+sk='/Game/Harbor/Surveyor'
+port='/Game/Harbor/PortKit'
+for d in (sk,port):lib.make_directory(d)
+
+def import_asset(path,name,file,options=None):
+    task=u.AssetImportTask()
+    for key,value in dict(filename=str(file),destination_path=path,destination_name=name,
+                          automated=True,save=True,replace_existing=True).items():
+        task.set_editor_property(key,value)
+    if options:task.set_editor_property('options',options)
+    tools.import_asset_tasks([task])
+    asset=lib.load_asset(path+'/'+name)
+    if not asset:raise RuntimeError('Missing '+name)
+    return asset
+
+ui=u.FbxImportUI()
+for k,v in dict(automated_import_should_detect_type=False,mesh_type_to_import=u.FBXImportType.FBXIT_SKELETAL_MESH,
+                import_as_skeletal=True,import_mesh=True,import_animations=False,create_physics_asset=False,
+                import_materials=False,import_textures=False).items():
+    ui.set_editor_property(k,v)
+opt=ui.get_editor_property('skeletal_mesh_import_data')
+opt.set_editor_property('vertex_color_import_option',u.VertexColorImportOption.REPLACE)
+opt.set_editor_property('normal_import_method',u.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
+mesh=import_asset(sk,'SK_Lin',root/'Saved/Surveyor/Lin.fbx',ui)
+assert isinstance(mesh,u.SkeletalMesh) and mesh.get_editor_property('skeleton')
+if not lib.save_loaded_asset(mesh.get_editor_property('skeleton'),False):raise RuntimeError('skeleton save')
+labels=[str(x.get_editor_property('material_slot_name')) for x in mesh.get_editor_property('materials')]
+u.log('LIN_SKELETON '+str(labels))
+assert len(labels)==6
+maps={}
+for key in ('terlenka','brown_leather','red_sandstone_wall','rock_06'):
+    site=key in ('rock_06','red_sandstone_wall')
+    for channel in (['diff'] if site else [])+['nor_dx','rough']:
+        stem=key+'_'+channel
+        tex=import_asset(port if site else sk,'T_'+stem,root/'Art/Surveyor'/(stem+'_1k.jpg'))
+        mode={'nor_dx':u.TextureCompressionSettings.TC_NORMALMAP,'diff':u.TextureCompressionSettings.TC_DEFAULT,
+              'rough':u.TextureCompressionSettings.TC_MASKS}[channel]
+        tex.set_editor_property('compression_settings',mode)
+        tex.set_editor_property('srgb',channel=='diff')
+        lib.save_loaded_asset(tex,False)
+        maps[stem]=tex
+
+def build(name,layer,scale,stone=False):
+    path=port if stone else sk
+    mat=lib.load_asset(path+'/'+name) if lib.does_asset_exist(path+'/'+name) else tools.create_asset(name,path,u.Material,u.MaterialFactoryNew())
+    edit.delete_all_material_expressions(mat)
+    if not stone:mat.set_editor_property('used_with_skeletal_mesh',True)
+    mat.set_editor_property('two_sided',True)
+    def node(t,x,y,**cfg):
+        obj=edit.create_material_expression(mat,t,x,y)
+        for k,v in cfg.items():obj.set_editor_property(k,v)
+        return obj
+    def connect(a,b,pin):
+        if not edit.connect_material_expressions(a,'',b,pin):raise RuntimeError(pin)
+    def calc(expr,args,y,t=u.CustomMaterialOutputType.CMOT_FLOAT3):
+        pins=[]
+        for key,val in args:
+            pin=u.CustomInput();pin.set_editor_property('input_name',key);pins.append(pin)
+        ret=node(u.MaterialExpressionCustom,-380,y,inputs=pins,code='return '+expr+';',output_type=t)
+        for k,val in args:connect(val,ret,k)
+        return ret
+    def out(n,kind):
+        if not edit.connect_material_property(n,'',kind):raise RuntimeError(str(kind))
+    uv=node(u.MaterialExpressionTextureCoordinate,-1290,20,u_tiling=scale,v_tiling=scale)
+    def tap(c,kind,y):
+        n=node(u.MaterialExpressionTextureSample,-910,y,texture=maps[layer+'_'+c],sampler_type=kind)
+        connect(uv,n,'UVs')
+        return n
+    if stone:
+        base=node(u.MaterialExpressionVertexColor,-980,-280)
+    else:
+        rg=node(u.MaterialExpressionTextureCoordinate,-1340,-450,coordinate_index=1)
+        blue=node(u.MaterialExpressionTextureCoordinate,-1340,-620,coordinate_index=2)
+        base=calc('float3(RedGreen.xy,Blue.x)',[('RedGreen',rg),('Blue',blue)],-485)
+        mat.set_editor_property('blend_mode',u.BlendMode.BLEND_MASKED)
+        fade=node(u.MaterialExpressionScalarParameter,-1180,-850,parameter_name='Reveal',default_value=1.)
+        out(calc('step(frac(52.982*frac(dot(floor(Parameters.SvPosition.xy),float2(.06711056,.00583715))))+.0001,Opacity)',
+                 [('Opacity',fade)],-810,u.CustomMaterialOutputType.CMOT_FLOAT1),prop.MP_OPACITY_MASK)
+    args=[('Ink',base)]
+    metal=name=='M_Metal'
+    rough={'M_Skin':.61,'M_Hair':.48,'M_Metal':.32,'M_Hide':.59,'M_Shell':.66}.get(name,.78)
+    if layer:
+        normal=tap('nor_dx',u.MaterialSamplerType.SAMPLERTYPE_NORMAL,530)
+        mask=tap('rough',u.MaterialSamplerType.SAMPLERTYPE_MASKS,190)
+        args.append(('Grain',mask))
+        out(calc('normalize(float3(Fiber.xy*'+('.69' if stone else '.26')+',1.))',[('Fiber',normal)],520),prop.MP_NORMAL)
+        r=calc('saturate('+str(rough)+'+.43*(Grain.r-.64))',[('Grain',mask)],230,u.CustomMaterialOutputType.CMOT_FLOAT1)
+    else:r=node(u.MaterialExpressionConstant,-225,250,r=rough)
+    out(r,prop.MP_ROUGHNESS)
+    if stone:
+        args.extend([('Sand',tap('diff',u.MaterialSamplerType.SAMPLERTYPE_COLOR,-130)),('P',node(u.MaterialExpressionWorldPosition,-935,-510))])
+        expr="""lerp(float3(.36,.114,.055)*(.50+1.85*dot(Sand.rgb,float3(.45,.4,.15)))*Ink.r*
+           lerp(float3(.57,.71,.83),float3(1.06,.965,.92),smoothstep(7.5,8.5,P.z*.01)),
+           float3(.79,.755,.659)*(.38+Grain.r*.55),1.-smoothstep(.107,.28,abs(P.z*.01-8.+.3*(Grain.r-.5)+.062*sin(.085*P.x+.11*P.y))))"""
+    else:expr='Ink.rgb'+('*(.86+Grain.r*.23)' if layer else '')
+    rgb=calc(expr,args,-100)
+    out(rgb,prop.MP_BASE_COLOR)
+    out(calc('Dye*'+('.061' if stone else '.115'),[('Dye',rgb)],55),prop.MP_EMISSIVE_COLOR)
+    if metal:out(node(u.MaterialExpressionConstant,-200,382,r=.74),prop.MP_METALLIC)
+    edit.recompile_material(mat)
+    if not lib.save_loaded_asset(mat,False):raise RuntimeError(name)
+    return mat
+
+for key in ['Shell','Canvas','Hide','Metal','Hair','Skin']:
+    layer=dict(Shell='terlenka',Canvas='terlenka',Hide='brown_leather').get(key)
+    build('M_'+key,layer,2.7 if key=='Canvas' else 1.45)
+build('M_Ashlar','rock_06',1/1.5,True)
+build('M_Infill','red_sandstone_wall',.5,True)
+u.log('SALT_LIN_READY')

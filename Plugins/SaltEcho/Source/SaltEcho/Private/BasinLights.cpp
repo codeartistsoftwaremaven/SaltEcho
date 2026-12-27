@@ -4,6 +4,7 @@
 #include "Dwelling.h"
 #include "WeavingHall.h"
 #include "Components/BoxComponent.h"
+#include "ShorePlacement.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -15,7 +16,7 @@
 void ASaltEchoHarbor::BuildBasin()
 {
     SaltBasin::Vault City;
-    City.Build();
+    City.Build(BasketReady);
     auto Add=[&](SaltScene::Mesh& Data){
         auto* Part=MakeMesh(Data);
         DepthParts.Add(Part);
@@ -80,7 +81,14 @@ void ASaltEchoHarbor::BuildBasin()
     Warp->SetCastShadow(false);
     Lamp(Warp,SaltScene::Light,FLinearColor(.06,.91,.89),1.48f);
     Lamp(Warp,SaltScene::Silk,FLinearColor(.99,.46,.084),1.5f);
-    SaltBasin::WeavingHall Hall;
+    SaltBasin::WeavingHall Hall(MillStones!=nullptr);
+    double Heading=19.;
+    for(const auto& Chip:Hall.Rubble){
+        const auto& P=Chip.Centre;
+        const auto& S=Chip.Span;
+        SaltShore::Place(MillStones.Get(),{P.X,P.Y,P.Z},{S.X,S.Y,S.Z},Heading);
+        Heading+=137.51;
+    }
     auto* Masonry=Add(Hall.Stone);
     Masonry->SetMaterial(SaltScene::Shale,Lane->GetMaterial(SaltScene::Shale));
     Masonry->SetMaterial(SaltScene::Rope,Lane->GetMaterial(SaltScene::Rope));
@@ -117,6 +125,13 @@ void ASaltEchoHarbor::BuildBasin()
         Lamp(Part,SaltScene::Silk,FLinearColor(1.,.57,.167),Part==MovingShuttle.Get()?4.3f:1.48f);
     }
     Indigo(Cloth,.91f);
+    if(ShorePass>=2){
+        if(auto* Linen=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/Shore/M_rough_linen.M_rough_linen"),nullptr,LOAD_NoWarn)){
+            auto* Weft=UMaterialInstanceDynamic::Create(Linen,this);
+            Weft->SetVectorParameterValue(TEXT("Color"),FLinearColor(.018,.084,.19));
+            Cloth->SetMaterial(SaltScene::Hull,Weft);
+        }
+    }
     Lamp(Cloth,SaltScene::Light,FLinearColor(.038,.28,.44),.65f);
     Lamp(Cloth,SaltScene::Silk,FLinearColor(.73,.44,.16),.51f);
     SaltBasin::Berth Quay;
@@ -216,6 +231,8 @@ void ASaltEchoHarbor::Lighting(const FVector& Eye,const FRotator& Direction,floa
             Fog->SetStartDistance(On?1320.f:730.f);
         }
         for(auto& Part:DepthParts) Part->SetVisibility(On);
+        for(auto& Part:ShoreGroups) Part->SetVisibility(!On);
+        for(auto& Part:CellarGroups) Part->SetVisibility(On);
         if(!On) for(auto& Bulb:Pools) Bulb->SetIntensity(0);
     }
     if(!On) return;

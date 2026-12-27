@@ -8,8 +8,11 @@ async def inspect(berth=False,chapter=None,field=False):
     origin='http://127.0.0.1:'+str(int(os.environ['SALT_ECHO_PORT']))
     ws=chapter or await websocket.websocket_connect(httpclient.HTTPRequest('ws'+origin[4:]+'/live',headers={'Origin':origin}))
     f=[]; cue=''; picture=b''
+    profile=bool(os.environ.get('SALT_ECHO_CLIMB_PROFILE'))
+    poses=iter((.055,.14,.24,.32,.40,.51,.61,.71,.81,.93))
+    next_pose=next(poses)
     async def step(k=0,e=0,r=0,x=0,y=0,active=1):
-        nonlocal f,cue,picture
+        nonlocal f,cue,picture,next_pose
         ws.write_message(json.dumps([active,k,x,y,e,r]))
         packet=await gen.with_timeout(ioloop.IOLoop.current().time()+4,ws.read_message())
         assert isinstance(packet,bytes),str(packet)
@@ -19,6 +22,9 @@ async def inspect(berth=False,chapter=None,field=False):
         assert len(f)>=32,fields
         picture=packet[n+2:]
         ws.write_message('ack')
+        if profile and len(f)>37 and f[37]>=next_pose:
+            snap('climb%02d'%round(next_pose*100))
+            next_pose=next(poses,2.)
     def snap(name):
         (out/(name+'.jpg')).write_bytes(picture)
         print(name, f[5:8],f[27:30],f[32:],cue)
@@ -115,7 +121,7 @@ async def inspect(berth=False,chapter=None,field=False):
         await settle(count=7)
         if field:assert f[51]==3 and f[50]>before,('clasp',f)
         assert f[37]>=0.,f
-        if berth:
+        if berth and not profile:
             start=f[6]
             await settle(8,15)
             snap('hang')
@@ -128,10 +134,13 @@ async def inspect(berth=False,chapter=None,field=False):
                     assert 0.<=f[53]<1.,('glove centre off rail in cm',f[53])
                 await settle(8,30)
                 assert .32<=f[37]<.355,f
-        while .1<f[37]<.58:await step()
+        while (0. if profile else .1)<f[37]<.58:await step()
         snap('pull')
         await settle(count=47)
         assert f[5]>55. and f[7]>-154.,f
+        if profile and os.environ.get('SALT_ECHO_CLIMB_PROFILE')=='only':
+            print('PASS: climb profile')
+            return
         await step(e=1)
         await settle(count=62)
         assert f[5]<54 and f[7]<-154.6,f

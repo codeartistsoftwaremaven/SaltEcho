@@ -25,6 +25,10 @@ void ASaltEchoHarbor::MakePalette()
     for (int32 I=0;I<SkinCount;++I)
     {
         UMaterialInterface* Parent=I==SaltScene::Lake ? Tide : (I>=Light && I<=Foam ? Echo : Stone);
+        if(I==Bed && ShorePass>=2){
+            if(auto* Crust=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/Shore/M_Evaporite.M_Evaporite"),nullptr,LOAD_NoWarn))
+                Parent=Crust;
+        }
         UMaterialInstanceDynamic* MI=UMaterialInstanceDynamic::Create(Parent?Parent:Base.Get(),this);
         const V C=Colors[I];
         MI->SetVectorParameterValue(TEXT("Color"),FLinearColor(C.X,C.Y,C.Z,1));

@@ -6,7 +6,7 @@
 // All elevations below are measured from the original overlook, in metres.
 namespace SaltBasin
 {
-inline void Quarter(SaltScene::Mesh& M,SaltScene::Mesh& Entry,SaltScene::Mesh& Door)
+inline void Quarter(SaltScene::Mesh& M,SaltScene::Mesh& Entry,SaltScene::Mesh& Door,bool Basket=false)
 {
     using namespace SaltScene;
     M.Seed=3261;
@@ -122,7 +122,11 @@ inline void Quarter(SaltScene::Mesh& M,SaltScene::Mesh& Entry,SaltScene::Mesh& D
         V C=P(X,1.59,-9.20);
         M.Rod(C,C+V{-.04,.07,-.12-.36*M.Random()},.057,.007,Salt,6);
     }
-    for(int I=0;I<6;I++)Urn(67.71+.54*I,.62,-9.18,.42+.51*M.Random());
+    for(int I=0;I<6;I++){
+        const auto Mark=M.Faces.size();
+        Urn(67.71+.54*I,.62,-9.18,.42+.51*M.Random());
+        if(Basket && I<2) M.Faces.resize(Mark); // consume the original random sequence
+    }
     B(71.9,6.22,-9.76,2.75,1.62,1.04,Rope,true);
     Urn(71.9,6.24,-9.24,1.53);
     for(int I=0;I<9;I++){

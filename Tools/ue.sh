@@ -38,6 +38,11 @@ if [[ ! -s Content/Harbor/Quarter/M_Quay.uasset || ! -s Content/Harbor/Quarter/M
     "$cmd" "$project" -run=pythonscript -script="$PWD/Tools/QuarterMaterials.py" "${headless[@]}"
     test -s Content/Harbor/Quarter/M_Quay.uasset && test -s Content/Harbor/Quarter/M_Boards.uasset || exit 1
 fi
+if [[ ${SALT_ECHO_SHORE:-1} == 1 ]] && ! python3 Tools/FetchShore.py --ready; then
+    python3 Tools/FetchShore.py
+    "$cmd" "$project" -run=pythonscript -script="$PWD/Tools/Shore.py" "${headless[@]}"
+    python3 Tools/FetchShore.py --ready || { echo 'Incomplete shore import' >&2; exit 1; }
+fi
 case "$action" in
     smoke)
         log="$PWD/Saved/Logs/SaltEchoSmoke-$(date -u +%Y%m%d-%H%M%S)-$$.txt"

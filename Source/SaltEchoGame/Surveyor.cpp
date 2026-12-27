@@ -52,10 +52,14 @@ void ASurveyor::BeginPlay()
     using namespace SaltKit;
     auto* Cloth=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/M_Site.M_Site"));
     if (!Cloth) Cloth=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    int32 ShorePass=2;
+    FParse::Value(FCommandLine::Get(),TEXT("ShorePass="),ShorePass);
+    auto* Hessian=ShorePass>=2?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/Shore/M_hessian_230.M_hessian_230"),nullptr,LOAD_NoWarn):nullptr;
     TArray<UMaterialInstanceDynamic*> Fabric;
     for (V Dye:Dyes)
     {
-        auto* Mat=UMaterialInstanceDynamic::Create(Cloth,this);
+        const bool WebbingCloth=Fabric.Num()+Ochre==Webbing;
+        auto* Mat=UMaterialInstanceDynamic::Create(WebbingCloth && Hessian?Hessian:Cloth,this);
         V C=Dye*(1./255.);
         Mat->SetVectorParameterValue(TEXT("Color"),FLinearColor(C.X*C.X,C.Y*C.Y,C.Z*C.Z,1));
         const int Tint=Fabric.Num()+Ochre;

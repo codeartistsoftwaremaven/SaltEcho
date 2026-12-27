@@ -55,7 +55,9 @@ struct WeavingHall
     static double Turn(double T){return T*SaltScene::Pi;}
     static SaltScene::V Centre(){return {64.37,11.56,Floor-8.08};}
     static double Stroke(double T){return 1.68*std::cos(T*SaltScene::Pi);}
-    WeavingHall(){
+    struct Chip { SaltScene::V Centre, Span; };
+    std::vector<Chip> Rubble;
+    WeavingHall(bool Scans=false){
         using namespace SaltScene;
         auto P=[](double X,double Y,double Z){return V{X,Y,Floor+Z};};
         auto B=[&](double X,double Y,double Z,double W,double D,double H,int Tone,bool Solid=false){
@@ -87,7 +89,13 @@ struct WeavingHall
             }
             for(int I=0;I<36;++I){
                 double X=68.75+S*(4.32+Stone.Random());
-                B(X,9.05+8.7*Stone.Random(),-9.88,.12+.41*Stone.Random(),.24,.08+.25*Stone.Random(),I%4?Shale:Salt);
+                auto ChipAt=[&](double A,double Y,double Z,double W,double D,double H,int Tone){
+                    if(Scans){
+                        Rubble.push_back({P(A,Y,Z),{W,D,H}});
+                        Stone.Random(); // match B's tint draw without emitting a second rock
+                    }else B(A,Y,Z,W,D,H,Tone);
+                };
+                ChipAt(X,9.05+8.7*Stone.Random(),-9.88,.12+.41*Stone.Random(),.24,.08+.25*Stone.Random(),I%4?Shale:Salt);
             }
             B(68.75+S*2.57,16.76,-6.51,.61,1.,6.92,Rope,true);
             for(double H:{-9.48,-8.91,-5.81,-3.59,-3.21})

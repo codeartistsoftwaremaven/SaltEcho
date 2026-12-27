@@ -11,17 +11,19 @@ class TrialNotes {
         this.live=false;
     }
     pause(){this.live=false;}
+    observeRun(epoch){
+        if(epoch===this.epoch)return;
+        this.epoch=epoch;
+        this.runs++;
+        if(this.runs>1 && this.at.restart===undefined)this.at.restart=Math.round(this.t*10)/10;
+    }
     sample(f,caption,now){
         if(this.live)this.t+=Math.min(0.65,Math.max(0,(now-this.previous)/1000));
         this.live=true;
         this.previous=now;
         const at=this.at;
         const mark=(key,on)=>{if(on && at[key]===undefined)at[key]=Math.round(this.t*10)/10;};
-        if(f[15]!==this.epoch){
-            this.epoch=f[15];
-            this.runs++;
-            if(this.runs>1)mark('restart',true);
-        }
+        this.observeRun(f[15]);
         const deep=!!f[27];
         mark('preview',deep && f[33]);
         if(deep && f[33])return;
@@ -52,7 +54,7 @@ class TrialNotes {
         const {innerBell,descent}=this.at;
         const uninterrupted=this.runs===1 && this.at.preview===undefined;
         const interval=uninterrupted && descent>=innerBell?Math.round((descent-innerBell)*10)/10:null;
-        return {version:'0.9.2',group:this.group,activeSeconds:Math.round(this.t*10)/10,
+        return {version:'0.10.0-preview.1',group:this.group,activeSeconds:Math.round(this.t*10)/10,
             runs:this.runs,uninterrupted,secondsToDescent:interval,firstSeenSeconds:{...this.at}};
     }
 }

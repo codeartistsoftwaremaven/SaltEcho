@@ -440,10 +440,15 @@ inline double Mantle(int I,double U)
 // boat's mantle and the hand solve untouched. Apply after the lift blend.
 inline double CanalLeg(int I,double U,double A)
 {
+    // Keep both knees low against the projecting plates. Open the knee
+    // with the hip so the boot does not swing back during the pull.
+    const double Brace=SaltHarbor::Ease((U-.055)/.12)*SaltHarbor::Ease((.59-U)/.15);
     if(I==1 || I==5){
         const double Pull=SaltHarbor::Ease(U/.10)*SaltHarbor::Ease((.68-U)/.14);
-        return A-24.*Pull*SaltHarbor::Ease((A-29.)/55.);
+        const double Swing=A-24.*Pull*SaltHarbor::Ease((A-29.)/55.);
+        return Swing+Brace*(21.+.24*(A-29.)-Swing);
     }
+    if(I==2 || I==6)A+=.54*Brace*(-41.-A);
     if(I==2 || I==6 || I==9 || I==10){
         const double Land=SaltHarbor::Ease((U-.69)/.12)*SaltHarbor::Ease((1.-U)/.10);
         return A+(I==2 || I==6?-8.:30.)*Land;

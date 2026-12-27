@@ -59,6 +59,17 @@ void FieldSurvey(){
     using namespace SaltBasin;
     Vault Scene;
     Scene.Build();
+    {
+        Vault Decorated;
+        Decorated.Build(true);
+        Require(Scene.Street.Faces.size()>Decorated.Street.Faces.size() &&
+                Scene.Street.Blocks.size()==Decorated.Street.Blocks.size(),"replace pots without changing collision");
+        WeavingHall Original, Dressed(true);
+        Require(Original.Rubble.empty() && Dressed.Rubble.size()==72 &&
+                Dressed.Stone.Faces.size()+72*12==Original.Stone.Faces.size() &&
+                Dressed.Stone.Blocks.size()==Original.Stone.Blocks.size() &&
+                Dressed.Stone.Random()==Original.Stone.Random(),"one scan per workshop chip and stable random draw");
+    }
     int Runs=0,Blocked=0;
     double Worst=0.;
     for(int Rate:{15,24,30,60,120,144}){
@@ -227,4 +238,4 @@ void Waterworks()
     std::printf("PASS: %zu vault triangles, 9 districts, water lock and pause at six rates\n",Faces);
 }
 }
-int main(){EvidenceRoutes();GloveSweep();CanalBoots();BoardGrid();FieldSurvey();Waterworks();}
+int main(){EvidenceRoutes();GloveSweep();CanalBoots(); CanalBoots(54.07);BoardGrid();FieldSurvey();Waterworks();}

@@ -286,6 +286,17 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     OutResult.Location=Pivot+(Target-Pivot)*ArmFraction;
     OutResult.Rotation=FRotator(Pitch,Yaw,0);
     OutResult.FOV=86.f-8.f*Braced+5.f*Reveal;
+#if !UE_BUILD_SHIPPING
+    // Explicit QA lens inside the canal parapet. Never follow the player's
+    // lateral input in ordinary play or change the input/control rotation.
+    static const bool Profile=FParse::Param(FCommandLine::Get(),TEXT("SaltEchoClimbProfile"));
+    if(Profile && Deep && Haul>=0.f){
+        const auto At=GetActorLocation();
+        OutResult.Location=FVector(At.X,232.,At.Z);
+        OutResult.Rotation=FRotator(0.,90.,0.);
+        OutResult.FOV=111.f;
+    }
+#endif
     const double DistanceXY=FVector::Dist2D(OutResult.Location,GetActorLocation());
     SetNearVisibility(ChartView.Blend>.30?1.f:float(SaltHarbor::Ease((DistanceXY-73.)/60.)));
     if(Site.IsValid()){

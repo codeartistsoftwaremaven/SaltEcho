@@ -147,9 +147,9 @@ void GloveSweep(){
     std::printf("Glove sweep: %d poses, %d hits\n",Checks,Hits);
     Require(!Hits,"early glove clearance");
 }
-// Walk both ankle meshes through the full pull and landing. All values
+// Walk both legs, including the skinned knee seams, through the pull. Values
 // are metres above the basin datum, with the pawn on the canal centreline.
-void CanalBoots(){
+void CanalBoots(double Start=53.47){
     using namespace SaltKit;
     Gear Kit;
     int Poses=0,Hits=0;
@@ -163,36 +163,41 @@ void CanalBoots(){
             if(U<=0.f || U>=1.f)break;
             const double Lift=SaltHarbor::Ease(U/.114)*SaltHarbor::Ease((1.-U)/.14);
             const double Load=Lift*SaltHarbor::Ease((U-.40)/.38),Lean=18.*Load+5.*Lift;
-            const double From=Dir>0?53.47:53.5;
+            const double From=Dir>0?Start:53.5;
             const double X=From+(53.97-From)*SaltHarbor::Ease(U/.27)+1.63*SaltHarbor::Ease((U-.65)/.35);
             const double Z=-10.92+.948+1.66*SaltHarbor::Ease((U-.16)/.49)+.08*std::sin(U*Pi);
             bool Hit=false;
             for(int BootId:{9,10}){
                 double Pitch=-Lean;
-                auto Rotate=[&](V P){
-                    const double T=Pitch*Pi/180.,C=std::cos(T),S=std::sin(T);
+                auto Rotate=[](V P,double Degrees){
+                    const double T=Degrees*Pi/180.,C=std::cos(T),S=std::sin(T);
                     return V{C*P.X-S*P.Z,P.Y,S*P.X+C*P.Z};
                 };
                 V At{X-.0149*Lean,0.,Z-.92-.062*Load};
                 for(int I:{Parent[Parent[BootId]],Parent[BootId],BootId}){
-                    At=At+Rotate(Pivot[I]-Pivot[Parent[I]]);
+                    const double ParentPitch=Pitch;
+                    At=At+Rotate(Pivot[I]-Pivot[Parent[I]],ParentPitch);
                     const double Rest=Angle(I,0.,0.);
                     Pitch+=CanalLeg(I,U,Rest+Lift*(Mantle(I,U)-Rest));
-                }
-                for(const auto& F:Kit.Pieces[BootId].Faces)for(V Local:{F.A,F.B,F.C}){
-                    const auto P=At+Rotate(Local);
-                    Hit|=P.X>54.45 && P.Z< -9.26;
-                    Hit|=P.X>=52.72 && P.X<=54.45 && P.Z< -10.92;
-                    for(int J=0;J<3;++J){
-                        const double D=std::abs(P.Z+9.35+.28*J);
-                        Hit|=std::abs(P.X-54.40)<.06 && D<.0525;
-                        Hit|=std::abs(P.X-54.325)<.03 && D<.027 && std::abs(P.Y)<.225;
+                    for(const auto& F:Kit.Pieces[I].Faces)for(V Local:{F.A,F.B,F.C}){
+                        auto P=At+Rotate(Local,Pitch);
+                        if(I!=BootId && F.Tone==Khaki){
+                            const double W=.78*SaltHarbor::Ease((Local.Z+.132)/.192);
+                            P=P*(1.-W)+(At+Rotate(Local,ParentPitch))*W;
+                        }
+                        Hit|=P.X>54.45 && P.Z< -9.26;
+                        Hit|=P.X>=52.72 && P.X<=54.45 && P.Z< -10.92;
+                        for(int J=0;J<3;++J){
+                            const double D=std::abs(P.Z+9.35+.28*J);
+                            Hit|=std::abs(P.X-54.40)<.06 && D<.0525;
+                            Hit|=std::abs(P.X-54.325)<.03 && D<.027 && std::abs(P.Y)<.225;
+                        }
                     }
                 }
             }
             ++Poses;Hits+=Hit;
         }
     }
-    std::printf("Canal boots: %d poses, %d hits\n",Poses,Hits);
-    Require(!Hits,"boot clearance at the canal");
+    std::printf("Canal legs and boots from %.2f: %d poses, %d hits\n",Start,Poses,Hits);
+    Require(!Hits,"leg and boot clearance at the canal");
 }

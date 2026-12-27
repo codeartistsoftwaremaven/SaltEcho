@@ -146,6 +146,9 @@ function cue(f,text){
     if(playing || !same)last=f;
     caption.textContent=firstPlayCaption(f,text);
     if(playing && notes)notes.sample(f,caption.textContent,performance.now());
+    // A reset can be confirmed after pause. Do not start a new log, advance
+    // the clock or sample story milestones while the player is paused.
+    else if(notes?.runs && !same)notes.observeRun(f[15]);
     const notebook=!!f[49] && (f[44]<0 || f[44]>=(f[61]?15:f[55]?11.8:7));
     $('fieldnotes').hidden=!notebook;
     if(notebook){

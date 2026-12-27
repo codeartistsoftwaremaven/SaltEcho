@@ -11,3 +11,7 @@ DerivedDataCache/
 __pycache__/
 Content/Harbor/*.uasset
 Content/Harbor/Quarter/*.uasset
+Content/Harbor/Shore/
+Art/Shore/*.jpg
+Art/Shore/*.fbx
+Art/Shore/*.part

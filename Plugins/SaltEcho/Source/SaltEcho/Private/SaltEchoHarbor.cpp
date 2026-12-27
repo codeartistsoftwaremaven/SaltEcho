@@ -25,6 +25,8 @@ ASaltEchoHarbor::ASaltEchoHarbor()
 void ASaltEchoHarbor::BeginPlay()
 {
     Super::BeginPlay();
+    FParse::Value(FCommandLine::Get(),TEXT("ShorePass="),ShorePass);
+    if(ShorePass>0) DressShore();
     MakePalette();
     { SaltScene::Mesh Site; Site.BuildHarbor(); MakeMesh(Site); }
     { SaltScene::Mesh Ship; Ship.BuildFerry(); Ferry=MakeMesh(Ship); }

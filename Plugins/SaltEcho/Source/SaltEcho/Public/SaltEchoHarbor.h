@@ -6,6 +6,7 @@
 #include "SaltEchoHarbor.generated.h"
 
 class APawn;
+class UInstancedStaticMeshComponent;
 class UBoxComponent;
 class UAudioComponent;
 class UMaterialInstanceDynamic;
@@ -94,6 +95,12 @@ private:
     void FinishSmoke(bool Passed, const TCHAR* Detail);
 #endif
     bool MapDrawn=false;
+    int32 ShorePass=2;
+    UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> ShoreGroups;
+    UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> CellarGroups;
+    UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> MillStones;
+    bool BasketReady=false;
+    void DressShore();
     void MakePalette();
     UProceduralMeshComponent* MakeMesh(const SaltScene::Mesh& Data);
     void LoadBells();

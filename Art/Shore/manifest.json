@@ -1,0 +1,204 @@
+{
+  "license": "CC0-1.0",
+  "terms": "https://polyhaven.com/license",
+  "assets": {
+    "boulder_01": {
+      "source": "https://polyhaven.com/a/boulder_01",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "files": {
+        "fbx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/boulder_01/boulder_01_1k.fbx",
+          "sha256": "aa0613a9df686e9252df1e9d34c356d25c4ab135d9754af66b4794438957d94f",
+          "bytes": 6482860
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_arm_1k.jpg",
+          "sha256": "c57187c5746b6be913fa53846cb44ff78743e7ca5000f131c9627b99563c2b87",
+          "bytes": 659386
+        },
+        "Diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_diff_1k.jpg",
+          "sha256": "c38f0e918f6dc16b8d386ba3cdd89805c78320c119a1ceec85856f82b09a65b8",
+          "bytes": 987467
+        },
+        "nor_dx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_nor_dx_1k.jpg",
+          "sha256": "a8722ec19e0f103533a414c39d956c42ed6df70590db8ca7ddc592d9018e5701",
+          "bytes": 1187314
+        }
+      }
+    },
+    "dry_ground_01": {
+      "source": "https://polyhaven.com/a/dry_ground_01",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "files": {
+        "nor_dx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_ground_01/dry_ground_01_nor_dx_2k.jpg",
+          "sha256": "00e71a6ef4a522f7b0974c01b253f7a070b4486be3b1cb8efb74c10f1cf192fd",
+          "bytes": 1088034
+        },
+        "Rough": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_ground_01/dry_ground_01_rough_2k.jpg",
+          "sha256": "a63000ba9e78a8ad5ddd1ea128ed20d91e68dba841c486af7292b8e7724c685a",
+          "bytes": 1456821
+        }
+      }
+    },
+    "hessian_230": {
+      "source": "https://polyhaven.com/a/hessian_230",
+      "authors": {
+        "colormass": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "files": {
+        "nor_dx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_nor_dx_1k.jpg",
+          "sha256": "1ce1dd7da5cda639de2909b8a348eeb87b0224f68ffc98401cca16fd5f95f88c",
+          "bytes": 1013666
+        },
+        "Rough": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_rough_1k.jpg",
+          "sha256": "469ea3c219147ba83d7a650d7769cc43f25b5e3d8ea8ae4e5e89e7226a32658a",
+          "bytes": 923890
+        }
+      }
+    },
+    "rock_face_02": {
+      "source": "https://polyhaven.com/a/rock_face_02",
+      "authors": {
+        "Dario Barresi": "All",
+        "Rico Cilliers": "processing"
+      },
+      "files": {
+        "fbx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/rock_face_02/rock_face_02_1k.fbx",
+          "sha256": "1d89a6bcf713c812790067d433a428ee8539420c40b010553af9ec8d71e35990",
+          "bytes": 1131996
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_02/rock_face_02_arm_2k.jpg",
+          "sha256": "06e106bf0d1c885cb245b5a85fb283d00e5871116c5bc8cc39bea150799dd4b8",
+          "bytes": 2973304
+        },
+        "Diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_02/rock_face_02_diff_2k.jpg",
+          "sha256": "928fe2b96672ed5104abbeb5eaa7611ac65218d6b4e392f523549426284e2379",
+          "bytes": 3399918
+        },
+        "nor_dx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_02/rock_face_02_nor_dx_2k.jpg",
+          "sha256": "6f35fbee17f76a01a98f1360e6133c21564bcc6a82f368453678407598f360a6",
+          "bytes": 4286379
+        }
+      }
+    },
+    "rough_linen": {
+      "source": "https://polyhaven.com/a/rough_linen",
+      "authors": {
+        "colormass": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "files": {
+        "nor_dx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_nor_dx_1k.jpg",
+          "sha256": "e76e1d7bd6568a5fbc4cb4ef9908d4233af5493c533a8342283db46f210110f0",
+          "bytes": 897394
+        },
+        "Rough": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_rough_1k.jpg",
+          "sha256": "734ad6718841a6e296aacaa6e9ee2e1686eed5f62bb8d71c915c5605e162bcb4",
+          "bytes": 1083725
+        }
+      }
+    },
+    "stone_01": {
+      "source": "https://polyhaven.com/a/stone_01",
+      "authors": {
+        "Dario Barresi": "Photography",
+        "Rico Cilliers": "photography, processing"
+      },
+      "files": {
+        "fbx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/stone_01/stone_01_1k.fbx",
+          "sha256": "744f5626202990afaafc54e1509afc83ef1912b3e72ff0e92fbe868f592e0897",
+          "bytes": 3138300
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/stone_01/stone_01_arm_1k.jpg",
+          "sha256": "1cb342823b2883e9885bf7bfe0ed12cd897d2f99a49d3c25b5e2c8f30f38263e",
+          "bytes": 846334
+        },
+        "Diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/stone_01/stone_01_diff_1k.jpg",
+          "sha256": "c3171a6108bf1b3656b4a3576b329065d7acf6e337506a9e1a15511300c8fc88",
+          "bytes": 649135
+        },
+        "nor_dx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/stone_01/stone_01_nor_dx_1k.jpg",
+          "sha256": "38244d6fcd35d6892991dc12f0d12271e0142714ffbba06d0276ff65008a5484",
+          "bytes": 1024447
+        }
+      }
+    },
+    "wicker_basket_01": {
+      "source": "https://polyhaven.com/a/wicker_basket_01",
+      "authors": {
+        "Kuutti Siitonen": "All"
+      },
+      "files": {
+        "fbx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/wicker_basket_01/wicker_basket_01_1k.fbx",
+          "sha256": "5a2e727874471029484f56c4490b8c88ee1aa9874118c6ad5b5771828aaf35e1",
+          "bytes": 703484
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wicker_basket_01/wicker_basket_01_arm_1k.jpg",
+          "sha256": "5150638cbcd8f1bc07b76af3b60b31a4c5e7d38ce66ac8906b9c3192f3283b9a",
+          "bytes": 874111
+        },
+        "Diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wicker_basket_01/wicker_basket_01_diff_1k.jpg",
+          "sha256": "15156c7855d5642f6bb594edfad5bcdcfe11f87f3e109956cb9e8fdb15fef921",
+          "bytes": 679110
+        },
+        "nor_dx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wicker_basket_01/wicker_basket_01_nor_dx_1k.jpg",
+          "sha256": "17b8a961965cb7a47451909693cc0d03521906045bf6c2b3d6bda0133f28082a",
+          "bytes": 545973
+        }
+      }
+    },
+    "wooden_bucket_01": {
+      "source": "https://polyhaven.com/a/wooden_bucket_01",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "files": {
+        "fbx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/wooden_bucket_01/wooden_bucket_01_1k.fbx",
+          "sha256": "c4169585ef42b6ebad3619316d6f346eb437d4f2acc22e51ef467c4d552cdf51",
+          "bytes": 203132
+        },
+        "arm": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_01/wooden_bucket_01_arm_1k.jpg",
+          "sha256": "3f093ca45792584632bbcc94fcc6a6521e5338a19202545f143303de6f6e8f17",
+          "bytes": 777463
+        },
+        "Diffuse": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_01/wooden_bucket_01_diff_1k.jpg",
+          "sha256": "d9a8ec311099bc94510abdc4b246b67c893df5e829ada4a1014021dbc7c84561",
+          "bytes": 698083
+        },
+        "nor_dx": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_01/wooden_bucket_01_nor_dx_1k.jpg",
+          "sha256": "06673ac4298936ea2e6d815b0cf450ddf64b3faa9ff86375e60b8e009e4ff2cf",
+          "bytes": 694043
+        }
+      }
+    }
+  }
+}

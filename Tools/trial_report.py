@@ -13,7 +13,7 @@ MARKS = set(("restart preview innerBell chart surfaceCard firstLiftHint chartExi
 def validate(d):
     def seconds(n):
         return type(n) in (float, int) and 0 <= n < 1e8 and math.isfinite(n)
-    if not isinstance(d, dict) or set(d) != FIELDS or d['version'] != '0.9.2' or d['group'] not in ('A','B'):
+    if not isinstance(d, dict) or set(d) != FIELDS or d['version'] not in ('0.9.2','0.10.0-preview.1') or d['group'] not in ('A','B'):
         return False
     marks = d['firstSeenSeconds']
     if not isinstance(marks,dict) or not marks.keys() <= MARKS or not seconds(d['activeSeconds']):
@@ -92,6 +92,8 @@ if __name__=='__main__':
             if key in seen or not validate(d): raise ValueError()
         except (OSError,ValueError,RecursionError):
             parser.error('第 %d 份记录重复或格式有误'%i)
+        if data and data[0]['version']!=d['version']:
+            parser.error('不同画面版本请分开统计')
         seen.add(key)
         data.append(d)
     print('组别\t总份数\t预览或重开\t内钟\t下行\t下行中位秒\t崖台\t工坊\t承诺字幕\t双复原\t菱纹字幕\t片尾')

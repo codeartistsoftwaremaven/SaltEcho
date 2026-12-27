@@ -75,6 +75,7 @@ const skipped=new TrialNotes('A');
 skipped.sample(frame,'第五泊位　 /　 本章完',500);
 assert.deepEqual(skipped.at,{preview:0});
 assert.equal(skipped.report().uninterrupted,false);
+assert.equal(skipped.report().version,'0.10.0-preview.1');
 assert.deepEqual(Object.keys(skipped.report()),['version','group','activeSeconds','runs',
     'uninterrupted','secondsToDescent','firstSeenSeconds']);
 console.log('PASS: frame milestones, opt-in report schema, pause timing, preview and restart exclusion');
@@ -94,7 +95,9 @@ for(const [group,card] of [['A',ending],['B','地表测绘完成。内钟旁，�
 }
 
 async function privateRun(consent){
-    let ws,blob;
+    let ws,blob,now=321;
+    const events={};
+    const window={addEventListener(name,fn){events[name]=fn;}};
     const packets=[],nodes={},classes=new Set();
     const element={addEventListener(){},getContext(){return {drawImage(){}};},
         classList:{add(x){classes.add(x);},remove(x){classes.delete(x);},toggle(){}}};
@@ -105,13 +108,13 @@ async function privateRun(consent){
         send(x){if(x.startsWith('['))packets.push(JSON.parse(x));}
     }
     WebSocket.OPEN=1;
-    const client={location:{search:'?firstplay=B'},window:element,document,WebSocket,TextDecoder,Blob,
-        URL:{createObjectURL(b){blob=b;}},performance:{now:()=>321},setTimeout(){},setInterval(){},
+    const client={location:{search:'?firstplay=B'},window,document,WebSocket,TextDecoder,Blob,
+        URL:{createObjectURL(b){blob=b;}},performance:{now:()=>now},setTimeout(){},setInterval(){},
         createImageBitmap:async()=>({width:1280,height:720,close(){}})};
     vm.runInNewContext(fs.readFileSync(__dirname+'/firstplay.js','utf8'),client);
     vm.runInNewContext(js,client);
-    async function show(epoch){
-        const f=Array(62).fill(0);f[15]=epoch;f[12]=f[44]=-1;
+    async function show(epoch,answer=-1){
+        const f=Array(62).fill(0);f[15]=epoch;f[12]=answer;f[44]=-1;
         const data=Buffer.from('  '+f.join(' ')+'|test-only');
         data.writeUInt16LE(data.length-2,0);
         await ws.onmessage({data:Uint8Array.from(data).buffer});
@@ -144,6 +147,33 @@ async function privateRun(consent){
         assert.equal(report.runs,1);
         assert.equal(report.group,'B');
     }
+
+    // R can reach the engine before P, with the new frame arriving after P.
+    nodes.go.onclick();
+    await show(8,0);
+    now+=300;
+    await show(8,.3);
+    events.keydown({code:'KeyR',preventDefault(){}});
+    assert.equal(packets[packets.length-1][5],1);
+    events.keydown({code:'KeyP'});
+    now+=30000;
+    await show(8,.4);
+    nodes.export.onclick();
+    if(consent)assert.equal(JSON.parse(await blob.text()).runs,1);
+    await show(9);
+    await show(9);
+    nodes.export.onclick();
+    if(!consent){assert.equal(blob,undefined);return;}
+    const paused=JSON.parse(await blob.text());
+    assert.equal(paused.runs,2);
+    assert.equal(paused.uninterrupted,false);
+    assert.equal(paused.activeSeconds,.3);
+    assert.deepEqual(paused.firstSeenSeconds,{innerBell:0,restart:.3});
+    nodes.go.onclick();
+    await show(9);
+    client.pause();
+    nodes.export.onclick();
+    assert.deepEqual(JSON.parse(await blob.text()),paused);
 }
 Promise.all([privateRun(true),privateRun(false)]).then(()=>
     console.log('PASS: blind first frame, new session, resume, private JSON export or no data without consent')

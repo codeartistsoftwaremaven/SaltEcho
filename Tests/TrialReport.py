@@ -17,6 +17,17 @@ again=sample('A',restart=3)
 again.update(uninterrupted=False,runs=2)
 data=[a,b,skip,again,sample()]
 assert all(map(validate,data))
+assert validate(dict(b,version='0.10.0-preview.1'))
+assert not validate(dict(b,version='unknown'))
+import json, subprocess, tempfile
+with tempfile.TemporaryDirectory() as folder:
+    paths=[Path(folder)/name for name in ('pilot.json','coast.json')]
+    for path,version in zip(paths,('0.9.2','0.10.0-preview.1')):
+        path.write_text(json.dumps(dict(b,version=version)))
+    cli=[sys.executable,'-B','Tools/trial_report.py','--first-attempt']
+    assert subprocess.run(cli+paths[1:],stdout=subprocess.PIPE).returncode==0
+    mixed=subprocess.run(cli+paths,stderr=subprocess.PIPE,stdout=subprocess.PIPE)
+    assert mixed.returncode==2 and '分开统计' in mixed.stderr.decode()
 assert list(rows(data))==[['A',2,1,1,0,None,0,0,0,0,0,0],['B',3,1,1,1,21,1,1,0,1,1,0]]
 for bad in [dict(b,secondsToDescent=20),dict(a,name='example'),sample(userId=1),
             sample(chart=float('nan')),dict(skip,uninterrupted=True)]:

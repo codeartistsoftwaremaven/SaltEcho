@@ -8,12 +8,13 @@ folder = "/Game/Harbor"
 tools = u.AssetToolsHelpers.get_asset_tools()
 
 
-def make(name, style):
+def make(name, style, crust=False):
     path = folder + "/" + name
     if asset_lib.does_asset_exist(path):
         u.log("Keeping " + path)
         return
-    mat = tools.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    directory, leaf = path.rsplit("/", 1)
+    mat = tools.create_asset(leaf, directory, u.Material, u.MaterialFactoryNew())
     if not mat:
         raise RuntimeError("Could not create " + path)
     mat.set_editor_property("two_sided", True)
@@ -139,7 +140,8 @@ return float4(tint,rough);
         link(custom, rgb, "")
         link(custom, roughness, "")
         output(multiply(color, rgb, -360, -160), prop.MP_BASE_COLOR)
-        output(roughness, prop.MP_ROUGHNESS)
+        if not crust:
+            output(roughness, prop.MP_ROUGHNESS)
         output(scalar("Metal", 0., 620), prop.MP_METALLIC)
         # Slopes follow the same runoff and mineral boundaries as the albedo.
         relief = node(u.MaterialExpressionCustom, -295, 280)
@@ -159,7 +161,38 @@ return normalize(float3(-clamp(slope,-.48,.48)*saturate(LayerData.a*1.6-.33),1.)
 """)
         link(custom, relief, "LayerData")
         link(uv, relief, "UV")
-        output(relief, prop.MP_NORMAL)
+        if crust:
+            # M_Weathered encodes pools in its roughness channel. The lowest
+            # dry salt roughness is .64, the highest pool value is .31.
+            detail_uv = node(u.MaterialExpressionTextureCoordinate,-1150,900,u_tiling=.39,v_tiling=.39)
+            def detail(suffix,mode,y):
+                tex=asset_lib.load_asset(folder+'/Shore/T_dry_ground_01_'+suffix)
+                if not tex: raise RuntimeError(suffix)
+                tap=node(u.MaterialExpressionTextureSample,-910,y,texture=tex,sampler_type=mode)
+                link(detail_uv,tap,"UVs")
+                return tap
+            mask=detail('rough',u.MaterialSamplerType.SAMPLERTYPE_MASKS,1130)
+            normal=detail('nor_dx',u.MaterialSamplerType.SAMPLERTYPE_NORMAL,785)
+            inputs=[]
+            for label in ('SaltR','SaltN','ClayN','ClayR'):
+                pin=u.CustomInput()
+                pin.set_editor_property("input_name",label)
+                inputs.append(pin)
+            cracks=node(u.MaterialExpressionCustom,-80,560,inputs=inputs,
+                output_type=u.CustomMaterialOutputType.CMOT_FLOAT4,code="""
+float dry=smoothstep(.315,.63,SaltR);
+float3 v=normalize(SaltN+float3(ClayN.xy*.76*dry,0));
+return float4(v,clamp(SaltR+dry*(ClayR.r-.68)*.4,.04,1.));
+""")
+            for val,key in ((roughness,'SaltR'),(relief,'SaltN'),(normal,'ClayN'),(mask,'ClayR')):
+                link(val,cracks,key)
+            for alpha,target in ((True,prop.MP_ROUGHNESS),(False,prop.MP_NORMAL)):
+                cut=node(u.MaterialExpressionComponentMask,130,500+int(alpha)*160,
+                         r=not alpha,g=not alpha,b=not alpha,a=alpha)
+                link(cracks,cut,"")
+                output(cut,target)
+        else:
+            output(relief, prop.MP_NORMAL)
     elif style == "site":
         # Meter UVs vary softly across stone. No external texture imports.
         uv = node(u.MaterialExpressionTextureCoordinate, -1500, 200)

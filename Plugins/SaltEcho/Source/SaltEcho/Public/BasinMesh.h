@@ -13,11 +13,11 @@ struct Vault
 {
     SaltScene::Mesh Stone, Lamps[Districts], Tide, Float, Dial;
     SaltScene::Mesh Street,Entry,Door;
-    void Build()
+    void Build(bool Basket=false)
     {
         using namespace SaltScene;
         auto& M=Stone;
-        Quarter(Street,Entry,Door);
+        Quarter(Street,Entry,Door,Basket);
         M.Seed=55319;
         auto Rand=[&](){return M.Random();};
         auto Block=[&](double X,double Y,double Z,double W,double D,double H,int Tone,bool Solid=false,double Bright=1.){

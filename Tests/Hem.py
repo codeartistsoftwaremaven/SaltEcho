@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Salt Echo 0.12.1 · 低位调查衣摆检查，改自随附的 hem_probe.py。
+"""Salt Echo 0.13 · 低位调查衣摆检查，改自随附的 hem_probe.py。
 
 在仓库根目录运行 python3 Tests/Hem.py
 仅依赖 Python 3.6+ 标准库。只读检查 Lin.fbx，不执行项目代码，也不写 Saved。
@@ -20,7 +20,7 @@ from pathlib import Path
 import struct
 import zlib
 
-MODEL = Path('Art/Surveyor/Lin.fbx')
+MODEL = Path('Saved/Surveyor/Lin.fbx')
 FIELD = Path('Plugins/SaltEcho/Source/SaltEcho/Public')
 
 
@@ -99,7 +99,7 @@ def separate(faces, weights):
         candidates = [part for part in pieces.values()
                       if required <= {b for f in part for i in f for b in weights[i]}]
         return max(candidates, key=len)
-    return select({'ThighL', 'ThighR', 'Pelvis'}), select({'Pelvis', 'Chest'})
+    return select({'ThighL', 'ThighR', 'Pelvis'}), select({'Pelvis', 'Chest', 'GoreL', 'GoreR'})
 
 
 def sub(a, b):

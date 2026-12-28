@@ -149,7 +149,8 @@ inline void Breach(Mesh& M,const Span& A)
     Bed(RightPier,A.H,H);
     Coping(M,X,A.Y,LeftPier,H);
     Coping(M,X,RightPier,A.H,H);
-    const double Lost[]={1,2,3,4,6,6,5,4,2,1};
+    const double Lost[]={.54,2.11,1.67,5.24,6.36,6.2,5.18,3.69,1.38,.96};
+    const auto Fracture=M.Faces.size();
     const double Cap=.5*Course;
     for(int J=0;J<10;++J){
         const double Start=LeftPier+Course*J,Width=std::min(Course,RightPier-Start);
@@ -170,10 +171,35 @@ inline void Breach(Mesh& M,const Span& A)
             M.Rod({X-.38,Y+.13,Z+1.1},{X-.61,Y+.19,Z+1.16},.043,.025,Patina,7);
         }
     }
+    // Continuous fault shear through both wythes. Shape by world position
+    // so adjacent blocks keep their bearing and the buried part remains flush.
+    auto Shear=[&](V P){
+        double T=SaltHarbor::Ease((P.Z-16.)/4.);
+        double L=.26*std::sin(2.07*P.Y+.31*P.X)+.173*std::cos(P.Y*4.7+P.X);
+        return P+V{T*(L-.24),.18*T*std::sin(P.Z+P.X),T*L};
+    };
+    for(auto J=Fracture;J<M.Faces.size();++J){
+        auto& F=M.Faces[J];F.A=Shear(F.A);F.B=Shear(F.B);F.C=Shear(F.C);
+    }
+    // Two torn headers are still wedged under the coping.
+    for(int J:{2,7}){
+        const double Y=LeftPier+Course*(J+.53),Z=H-Course*Lost[J];
+        const auto Start=M.Faces.size();
+        Stone(M,{X-.42,Y,Z-.39},{2.5,1.41,.74},.81);
+        auto Tip=[&](V P){P.Z+=(P.X-X)*.29;P.Y+=(P.X-X)*.17;return P;};
+        for(auto I=Start;I<M.Faces.size();++I){
+            auto& F=M.Faces[I];F.A=Tip(F.A);F.B=Tip(F.B);F.C=Tip(F.C);
+        }
+    }
     // Fragments lie at the shoulders of the opening, away from the mooring.
     for(double Y:{LeftPier+1.05,RightPier-1.32}){
         Stone(M,{X-.66,Y,.32},{.94,Course-.024,Cap},.73);
-        for(int I=0;I<9;++I){
+        for(int K=0;K<4;K++){
+            double Size=1.-.162*K;
+            double Side=Y< -28.?1.:-1.;
+            Stone(M,{X-.71,Y+Side*(K*.19-.23),.54+.43*K},{1.18*Size,2.11*Size,.55*Size},.68);
+        }
+        for(int I=0;I<32;++I){
             double Ht=.08+.19*M.Random();
             Stone(M,{X-1.14-M.Random()*.62,Y+1.8*M.Random()-.9,Ht*.5},
                 {.31*M.Random()+.09,.36*M.Random()+.13,Ht},.61+.27*M.Random());
@@ -236,9 +262,11 @@ inline void Bearing(Mesh& M,const Span& A)
                 M.Brick({X-L*1.035,Y+S*W*.258,Z},{.026,.064,D-.095},Basalt,false,.68);
     }
 }
+#include "QuayGallery.inl"
 inline void Dress(Mesh& M,bool Sample)
 {
     M.Seed=GrainSeed;
+    if(!Sample)PortTown(M);
     for(const Span& S:Layout){
         if(Sample && !S.Sample)continue;
         switch(S.Purpose){

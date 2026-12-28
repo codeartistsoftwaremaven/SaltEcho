@@ -2,7 +2,7 @@
 
 ![原始裤装、单靴、单手套与绑定后的林](../../Docs/Proof/012/tailoring.jpg)
 
-左侧三个展品保留原始表面，不同物件单独缩放。右侧读取提交的 Lin.blend 绑定姿态，用网格上的染色值渲染。这个对照由 Blender 生成。[UE 5.4.4 实机与接触测试在此](../../Docs/Proof/012/README.md)。
+左侧三个展品保留原始表面，不同物件单独缩放。右侧读取当时 0.12 版本的 Lin.blend 绑定姿态，用网格上的染色值渲染。这个对照由 Blender 生成。[UE 5.4.4 实机与接触测试在此](../../Docs/Proof/012/README.md)。
 
 | 原始数据 | 本次取用与改造 | 运行时检查位置 |
 |---|---|---|
@@ -18,14 +18,12 @@
 
 ## 重建
 
-日常构建使用仓库中的 FBX 和已采样数据。下面是服务器上从源资产重新生成的步骤，使用 Blender 2.93.18。每次 Blender 进程相互独立。
+0.13 起，角色由[量体脚本](../Surveyor/README.md)生成到 `Saved/Surveyor`。原有的动画采样和建筑源数据仍可使用。下面是服务器上从源资产重新生成的步骤，使用 Blender 2.93.18。每次 Blender 进程相互独立。
 
 ```bash
 python3 Tests/FieldAssets.py
 python3 Tools/FetchShore.py
 python3 Tools/SurveyAssets.py
-blender -b --factory-startup --python-exit-code 1 -P Tools/Tailor.py
-cp Saved/Surveyor/Lin.blend Saved/Surveyor/Lin.fbx Art/Surveyor/
 blender -b --factory-startup --python-exit-code 1 -P Tools/FieldGallery.py
 blender -b --factory-startup --python-exit-code 1 -P Tools/Retarget.py
 blender -b --factory-startup --python-exit-code 1 -P Tools/Quarry.py

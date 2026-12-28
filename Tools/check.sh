@@ -40,10 +40,13 @@ mkdir -p "$out"
 "$out/basin"
 python3 Tools/PortLayout.py --check
 python3 Tests/FieldAssets.py
+python3 Tools/SurveyAssets.py --fit
 python3 Tools/InspectLin.py
 python3 -B Tests/Hem.py --strict
 "$cxx" "${flags[@]}" Tests/Skinned.cpp -o "$out/skinned"
 "$out/skinned"
+"$cxx" "${flags[@]}" Tests/Ankle.cpp -o "$out/ankle"
+"$out/ankle"
 python3 Tests/Package.py
 python3 -B Stream/test_actions.py
 python3 -B Stream/test_vertical_look.py

@@ -88,18 +88,22 @@ def build(name,layer,scale,stone=False):
                  [('Opacity',fade)],-810,u.CustomMaterialOutputType.CMOT_FLOAT1),prop.MP_OPACITY_MASK)
     args=[('Ink',base)]
     metal=name in ('M_Metal','M_Copper')
-    rough={'M_Skin':.72,'M_Hair':.61,'M_Metal':.38,'M_Copper':.72,'M_Hide':.67,'M_Shell':.78}.get(name,.78)
+    rough={'M_Skin':.72,'M_Hair':.76,'M_Metal':.38,'M_Copper':.72,'M_Hide':.67,'M_Shell':.78}.get(name,.78)
     if layer:
         normal=tap('nor_dx',u.MaterialSamplerType.SAMPLERTYPE_NORMAL,530)
         mask=tap('rough',u.MaterialSamplerType.SAMPLERTYPE_MASKS,190)
         args.append(('Grain',mask))
-        out(calc('normalize(float3(Fiber.xy*'+('.69' if stone else '.065' if name=='M_Skin' else '.41')+',1.))',[('Fiber',normal)],520),prop.MP_NORMAL)
+        out(calc('normalize(float3(Fiber.xy*'+('.53' if stone else '.31')+',1.))',[('Fiber',normal)],520),prop.MP_NORMAL)
         r=calc('saturate('+str(rough)+'+.43*(Grain.r-.64))',[('Grain',mask)],230,u.CustomMaterialOutputType.CMOT_FLOAT1)
+    elif name=='M_Skin':
+        args.append(('U',uv))
+        # Pigment.rg and the facial UV atlas drive this skin shader. No hide maps.
+        r=calc('lerp(.43,.65,smoothstep(.05,.37,Pigment.r))',[('Pigment',base)],230,u.CustomMaterialOutputType.CMOT_FLOAT1)
     else:r=node(u.MaterialExpressionConstant,-225,250,r=rough)
     out(r,prop.MP_ROUGHNESS)
     if stone:
         args.extend([('Sand',tap('diff',u.MaterialSamplerType.SAMPLERTYPE_COLOR,-130)),('P',node(u.MaterialExpressionWorldPosition,-935,-510))])
-        expr="""lerp(float3(.36,.114,.055)*(.50+1.85*dot(Sand.rgb,float3(.45,.4,.15)))*Ink.r*
+        expr="""lerp(float3(.308,.112,.061)*(.50+1.85*dot(Sand.rgb,float3(.45,.4,.15)))*Ink.r*
            lerp(float3(.57,.71,.83),float3(1.06,.965,.92),smoothstep(7.5,8.5,P.z*.01)),
            float3(.79,.755,.659)*(.38+Grain.r*.55),1.-smoothstep(.107,.28,abs(P.z*.01-8.+.3*(Grain.r-.5)+.062*sin(.085*P.x+.11*P.y))))"""
         # Let the brine wick upward through the pores and darken the wet foot of the pier.
@@ -108,12 +112,12 @@ def build(name,layer,scale,stone=False):
             expr='lerp(float3(.033,.072,.055),Sand.rgb*.56,.71)*(.38+.63*Ink.g)*lerp(1.,.63,smoothstep(5300.,6300.,P.x))'
     else:expr='Ink.rgb'+('*(.86+Grain.r*.23)' if layer else '')
     if name=='M_Hair':
-        expr='Ink.rgb*(.74+.27*abs(sin(435.*U.x+1.8*sin(27.*U.y))))'
+        expr='Ink.rgb*(.83+.26*abs(sin(176.*U.x+2.4*sin(37.*U.y))))'
         args.append(('U',uv))
     if name=='M_Skin':
-        expr='Ink.rgb*lerp(float3(.87,.74,.67),float3(1.03,1.,.97),Grain.r)'
+        expr='Ink.rgb*float3(1.05,.94,.91)*(.984+.016*sin(271.*U.y)*sin(208.*U.x+sin(85.*U.y)))'
     if name=='M_Canvas' or name=='M_Shell':
-        expr='Ink.rgb*(.56+.65*Grain.r)'
+        expr='Ink.rgb*(.53+.54*Grain.r)'
     rgb=calc(expr,args,-100)
     out(rgb,prop.MP_BASE_COLOR)
     out(calc('Dye*'+('.061' if stone else '.115'),[('Dye',rgb)],55),prop.MP_EMISSIVE_COLOR)
@@ -123,7 +127,7 @@ def build(name,layer,scale,stone=False):
     return mat
 
 for key in ['Shell','Canvas','Hide','Metal','Hair','Skin']:
-    layer=dict(Shell='terlenka',Canvas='hessian_230',Hide='brown_leather',Skin='brown_leather').get(key)
+    layer=dict(Shell='terlenka',Canvas='hessian_230',Hide='brown_leather').get(key)
     build('M_'+key,layer,2.7 if key=='Canvas' else 1.45)
 build('M_Ashlar','rock_06',1/1.5,True)
 build('M_Infill','red_sandstone_wall',.5,True)

@@ -33,6 +33,12 @@ auto Outcrop=[&](double X,double Y,double RX,double RY,double H,int M)
             const double Drop=SaltHarbor::Ease((6.-std::abs(Y+27.6))/3.8);
             for(auto& P:Next) P.Z-=Drop*.86*std::max(0.,P.Z-16.);
         }
+        V Summit{X+RX*Lean,Y,H*(.91+.041*std::sin(Y))};
+        if(Slice==14 && Port && !Sample && X==76. && Y>-34. && Y<-22.){
+            // Every triangle in the fan must share the exact same summit.
+            Summit={};
+            for(auto P:Next) Summit=Summit+P*(1./Sides);
+        }
         if (Slice>0)
         {
             double Shade=.67+.29*Random();
@@ -40,7 +46,7 @@ auto Outcrop=[&](double X,double Y,double RX,double RY,double H,int M)
             {
                 int K=(J+1)%Sides;
                 Quad(Last[J],Last[K],Next[K],Next[J],Slice%3?M:Shale,Shade);
-                if (Slice==14) Tri(Next[J],Next[K],{X+RX*Lean,Y,(Port && !Sample && X==76. && Y>-34. && Y<-22.)?Next[J].Z:H*(.91+.041*std::sin(Y))},M);
+                if (Slice==14) Tri(Next[J],Next[K],Summit,M);
             }
         }
         for (int J=0;J<Sides;++J) Last[J]=Next[J];

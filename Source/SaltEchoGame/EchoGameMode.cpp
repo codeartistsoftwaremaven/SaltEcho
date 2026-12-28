@@ -28,8 +28,8 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     // Dawn comes across the salt flats, raking the facade from the side.
     auto* Sun=NewObject<UDirectionalLightComponent>(Harbor);
     Sun->SetMobility(EComponentMobility::Movable);
-    Sun->SetWorldRotation(FRotator(-19.,-43.,0.));
-    Sun->SetIntensity(8.6f);
+    Sun->SetWorldRotation(FRotator(-20.5,-41.,0.));
+    Sun->SetIntensity(8.45f);
     Sun->SetLightColor(FLinearColor(1.f,.772f,.568f));
     Sun->SetAtmosphereSunLight(true);
     Sun->RegisterComponent();
@@ -37,7 +37,7 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     auto* Bounce=NewObject<UDirectionalLightComponent>(Harbor);
     Bounce->SetMobility(EComponentMobility::Movable);
     Bounce->SetWorldRotation(FRotator(-46.,17.,0.));
-    Bounce->SetIntensity(1.95f);
+    Bounce->SetIntensity(2.28f);
     Bounce->SetLightColor(FLinearColor(.57f,.74f,1.f));
     Bounce->SetCastShadows(false);
     Bounce->RegisterComponent();
@@ -70,14 +70,14 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     auto* Sky=NewObject<USkyAtmosphereComponent>(Harbor);
     Sky->RegisterComponent();
     auto* Dust=NewObject<UExponentialHeightFogComponent>(Harbor);
-    Dust->SetFogDensity(.045f);
+    Dust->SetFogDensity(.069f);
     Dust->SetVolumetricFog(true);
     Dust->SetVolumetricFogDistance(14500.f);
     Dust->SetVolumetricFogScatteringDistribution(.52f);
     Dust->SetVolumetricFogExtinctionScale(1.42f);
     Dust->SetVolumetricFogAlbedo(FColor(226,217,203));
-    Dust->SetFogHeightFalloff(.31f);
-    Dust->SetFogInscatteringColor(FLinearColor(.545f,.564f,.591f));
+    Dust->SetFogHeightFalloff(.235f);
+    Dust->SetFogInscatteringColor(FLinearColor(.657f,.583f,.526f));
     Dust->SetStartDistance(730.f);
     Dust->RegisterComponent();
     auto* Fill=NewObject<USkyLightComponent>(Harbor);

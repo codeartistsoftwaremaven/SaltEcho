@@ -98,11 +98,13 @@ def surface(name):
             world=node(u.MaterialExpressionWorldPosition,-790,-360)
             rgb=shade("""
 float lum=dot(Pixel.rgb,float3(.29,.57,.14));
-float3 rock=lerp(Pixel.rgb,float3(1.43,.73,.46)*lum,.81);
+float strata=.91+.055*sin(Pos.z*.026+.8*sin(.008*Pos.y))+.035*sin(Pos.z*.105+Pos.x*.012);
+float3 rock=lerp(Pixel.rgb,float3(1.64,.637,.332)*lum,.94)*strata;
 float band=abs(Pos.z*.01-8.+.14*(lum-.21)+.061*sin(Pos.x*.05+Pos.y*.044));
 float salt=1.-smoothstep(.10,.41,band);
-float foot=1.-smoothstep(.02,.33,abs(Pos.z*.01));
-return lerp(rock*1.16,float3(.84,.84,.80)*(.34+lum),saturate(salt*.89+foot*.47));
+float foot=1.-smoothstep(.02,.56,abs(Pos.z*.01));
+rock*=lerp(.48,1.,smoothstep(.0,2.65,abs(Pos.z*.01)+.67*lum));
+return lerp(rock*1.11,float3(.84,.84,.80)*(.34+lum),saturate(salt*.89+foot*.47));
 """,[('Pixel',tex),('Pos',world)],-180)
         else:
             rgb=shade("return lerp(Pixel.rgb,float3(.054,.21,.16),.55*Params.b);",

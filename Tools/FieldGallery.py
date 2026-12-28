@@ -3,7 +3,7 @@ import bpy,math
 from mathutils import Vector
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
-bpy.ops.wm.open_mainfile(filepath=str(root/'Art/Surveyor/Lin.blend'))
+bpy.ops.wm.open_mainfile(filepath=str(root/'Saved/Surveyor/Lin.blend'))
 scene=bpy.context.scene
 lin=bpy.data.objects['Lin']
 lin.hide_render=True

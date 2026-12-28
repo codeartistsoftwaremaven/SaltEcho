@@ -138,6 +138,22 @@ void Verify()
         assert(Changed.Seed==Site.Seed && std::includes(Guard.begin(),Guard.end(),Base.begin(),Base.end()));
         assert(Guard.size()==Base.size()+(Sample?0:50));
         if(!Sample){
+            // The five lowered outcrops behind the breach must have
+            // watertight crowns. Each side quad precedes a cap triangle.
+            int Crowns=0;
+            for(std::size_t N=2;N+21<Changed.Faces.size();++N){
+                const auto& Apex=Changed.Faces[N].C;
+                if(Apex.X<71. || Apex.Y<=-34. || Apex.Y>=-22. || Apex.Z<14.)continue;
+                bool Closed=true;
+                for(std::size_t J=0;J<8;++J){
+                    const auto& F=Changed.Faces[N+3*J];
+                    const auto& G=Changed.Faces[N+3*((J+1)%8)];
+                    V D=F.C-Apex,E=F.B-G.A;
+                    Closed&=Dot(D,D)<1e-16 && Dot(E,E)<1e-16;
+                }
+                if(Closed)++Crowns;
+            }
+            Check(Crowns==5,"closed rockfall crowns");
             for(const auto* Layer:{&Changed.Faces,&Port.Faces})for(const auto& F:*Layer){
                 V P=(F.A+F.B+F.C)*(1./3.);
                 Check(!(P.X>65. && P.X<69.99 && P.Y>-28.79 && P.Y<-26.35 && P.Z>22.),"sealed breach");

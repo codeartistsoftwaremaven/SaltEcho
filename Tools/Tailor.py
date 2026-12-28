@@ -42,14 +42,14 @@ for side,s in [('L',-1),('R',1)]:
 palette={'storm':'CA5827','rust':'85321A','hem':'DE7834','dark':'292625','thread':'C1A471',
          'duck':'88765B','strap':'494434','olive':'66634C','panel':'484836','suede':'513E31',
          'boot':'302C28','rubber':'1D2020','brass':'BD874D','alloy':'77756B','lens':'2C5C64',
-         'salt':'B7AB8E','hair':'241B19','shine':'42302A','skin':'B77B60','lip':'874937','eye':'3C2820'}
+         'salt':'B7AB8E','hair':'241B19','shine':'42302A','skin':'B77B60','lip':'874937','eye':'241914','glint':'F8EEDE','iris':'60402A','ivory':'CAB59E','cheek':'AD6551','umber':'38271E'}
 slots=['Shell','Canvas','Hide','Metal','Skin','Hair']
 def slot(dye):
     if dye in ['storm','rust','hem']:return 0
     if dye in ['brass','alloy','lens']:return 3
     if dye in ['suede','rubber','boot','dark']:return 2
-    if dye in ['skin','eye','lip']:return 4
-    if dye in ['hair','shine']:return 5
+    if dye in ['skin','eye','lip','glint','iris','ivory','cheek']:return 4
+    if dye in ['hair','shine','umber']:return 5
     return 1
 points=[];weights=[];faces=[];colors=[];uv=[];dyes=[]
 def add(p,b):
@@ -125,7 +125,7 @@ def bead(b,dye,c,r):
     x,y,z=c
     stack(b,dye,[(z+r[2]*sin(t*.39),x,y,r[0]*cos(t*.39),r[1]*cos(t*.39)) for t in range(-4,5)],14)
 # Use the CC0 MPFB adult Asian female macro on the actual body topology.
-# Only visible skin above the covered neck is carried into the exported mesh.
+# The historic head.target.gz contains the full-body morph.
 verts=[];polys=[];group=''
 for line in (src/'base.obj').read_text().splitlines():
     if line.startswith('v '):verts.append(Vector(tuple(map(float,line.split()[1:4]))))
@@ -136,6 +136,76 @@ for line in gzip.open(src/'head.target.gz','rt'):
 def hp(p):
     x,y,z=p
     return Vector((.022+.104*(z-.47),-.108*x,1.51+.11*(y-4.82)))
+# Use the complete MPFB body. Fit elbow/wrist, thigh and ankle landmarks to
+# the game rig before taking a garment surface. The hidden fit model stays
+# editable in the blend; only the dressed mesh is selected for export.
+import numpy as np
+def smooth(x):
+    t=max(0.,min(1.,x))
+    return t*t*(3.-2.*t)
+def grade(t,nodes):
+    for a,b in zip(nodes,nodes[1:]):
+        if t<=b[0]:return a[1]+(b[1]-a[1])*max(0.,(t-a[0])/(b[0]-a[0]))
+    return nodes[-1][1]
+def fitted(p):
+    u,h,f=p; side='L' if u>0 else 'R'; sign=-1 if u>0 else 1
+    w=abs(u)
+    if h>=4.34:
+        return hp(p),mix(neck,head,(h-4.37)/.55),0.
+    if h<-.15:
+        z=grade(h,[(-8.17,.015),(-7.35,.125),(-4.,.506),(-.45,.906),(-.15,.93)])
+        span=grade(h,[(-8.,1.59),(-4.,1.23),(-2.,.992),(-.15,.845)])
+        x=(f-grade(h,[(-7.6,.33),(-4.,.51),(-1.,.23),(0.,.15)]))*.098
+        y=w*.101+(.103-span*.101)*smooth((-h-.25)/2)
+        if z<.2:wt=mix('Foot'+side,'Shin'+side,(z-.11)/.085)
+        elif z>.79:wt=mix('Thigh'+side,hips,(z-.79)/.132)
+        else:wt=mix('Shin'+side,'Thigh'+side,(z-.42)/.167)
+        return Vector((x,y*sign,z)),wt,0.
+    # Forearms in the source reach forward. Unbend about the centreline of
+    # each cross section rather than scaling the hands into cylinders.
+    lift=grade(h,[(-.15,.93),(1.,1.046),(2.,1.166),(3.1,1.303),(3.9,1.409),(4.34,1.457)])
+    cx=grade(h,[(0.,.15),(1.55,.55),(2.1,.54),(3.,.33),(3.92,.22),(4.34,.26)])
+    z=lift
+    x=.104*(f-cx)
+    y=w*.109
+    armFactor=smooth((w-1.24-.17*smooth((h-2.5)/.7))/.48)*smooth((4.27-h)/.74)
+    if h>2.82 and w<1.68:armFactor*=smooth((w-1.23)/.49)
+    if armFactor>.0001:
+        centre=grade(h,[(0.,4.32),(.7,4.),(1.6,3.27),(2.4,2.56),(3.2,1.98),(4.2,1.71)])
+        reach=grade(h,[(0.,2.22),(.7,1.84),(1.5,.735),(2.3,.213),(3.9,.11)])
+        az=grade(h,[(-.15,.684),(.76,.838),(1.54,1.016),(2.2,1.111),(3.15,1.289),(4.22,1.446)])
+        az-=(w-centre)*.058+(f-reach)*.053*smooth((2.5-h)/1.3)
+        z+=(az-z)*armFactor
+        x+=((f-reach)*.089-.006-x)*armFactor
+        y+=(.215+(w-centre)*.081-y)*armFactor
+    if armFactor:
+        local=mix('Forearm'+side,'Arm'+side,(z-1.029)/.166)
+        if z<.879:local=mix('Palm'+side,'Forearm'+side,(z-.795)/.084)
+        wt={k:v*armFactor for k,v in local.items()}
+        wt[chest]=1.-armFactor
+    else:wt=mix(hips,chest,(z-1.065)/.153)
+    return Vector((x,sign*y,z)),wt,armFactor
+fit={k:fitted(verts[k]) for k in sorted({j for row in polys for j in row})}
+assert len(fit)==13380
+# Covered body and visible skin share indices from the original CC0 topology.
+def fit_object():
+    lookup={k:n for n,k in enumerate(fit)}
+    base=bpy.data.meshes.new('MPFB_Fitted')
+    base.from_pydata([(100*p.x,-100*p.y,100*p.z) for p,w,a in fit.values()],[],
+                     [[lookup[k] for k in row] for row in polys])
+    base.update()
+    obj=bpy.data.objects.new('Lin_Fitting_Form',base)
+    scene.collection.objects.link(obj)
+    refs={k:obj.vertex_groups.new(name=k) for k in bones}
+    for i,(p,wt,_) in enumerate(fit.values()):
+        for k,w in wt.items():
+            if w>0:refs[k].add([i],w,'REPLACE')
+    obj.parent=arm
+    obj.modifiers.new('Fit pose','ARMATURE').object=arm
+    obj.hide_render=True
+    obj.hide_set(True)
+    print('FIT_REFERENCE',len(fit),len(polys))
+
 indices={}
 for f in polys:
     if min(verts[k].y for k in f)<4.34:continue
@@ -144,21 +214,61 @@ for f in polys:
     q=sum((verts[k] for k in f),Vector())/len(f)
     lip=q.z>1.218 and abs(q.x)<.214 and 5.06<q.y<5.21
     # MPFB to game (Z,-X,Y) reverses the original basis.
-    face([indices[k] for k in f[::-1]],'lip' if lip else 'skin',.88 if abs(q.y-5.785)<.1 else 1.)
+    scalp=q.y>6.34 or (q.z<.16 and q.y>5.50) or (q.z<.74 and q.y>6.04)
+    cheek=.50<abs(q.x)<.68 and q.z>.79 and 5.31<q.y<5.73
+    dye='hair' if scalp else 'lip' if lip else 'cheek' if cheek else 'skin'
+    value=.84 if abs(q.y-5.785)<.1 else (.89 if q.z<.2 else 1.)
+    face([indices[k] for k in f[::-1]],dye,value,[(verts[k].x*.55,verts[k].y*.53) for k in f[::-1]])
 for s in (-1,1):
-    bead(head,'salt',hp((.276*s,5.793,1.101)),(.0131,.0137,.0123))
-    tube(head,'dark',[hp((s*x,y,z)) for x,y,z in [(.18,5.79,1.18),(.265,5.837,1.235),(.38,5.804,1.13)]],[.0008,.0016,.0006],6)
-    bead(head,'eye',hp((.276*s,5.793,1.218)),(.003,.0055,.0058))
-    tube(head,'hair',[hp((s*x,y,z)) for x,y,z in [(.115,5.986,1.28),(.28,6.02,1.23),(.415,6,1.147),(.52,5.944,1.03)]],[.002,.004,.003,.0007])
-# Comb the cap into the tie. Individual locks turn back at the temples.
-stack(head,'hair',[(1.545,-.035,0,.018,.046),(1.578,-.032,0,.041,.069),(1.627,-.002,0,.083,.084),
-    (1.661,.017,0,.108,.083),(1.69,.018,0,.088,.073),(1.719,.021,0,.057,.05),(1.731,.02,0,.012,.012)],34,1,.038)
-for s in [-1,1]:
-    for i in range(22):
-        t=i/21
-        tube(head,'shine' if i%5==0 else 'hair',[(.112-.06*t,s*(.035+.034*t),1.665-.048*t),
-             (.053-.03*t,s*(.064+.015*t),1.709-.087*t),(-.018,s*(.072+.008*t),1.697-.10*t),
-             (-.079,s*.045,1.63-.05*t),(-.102,s*.012,1.586)],[.001,.005,.008,.007,.003],7)
+    key='LookL' if s==1 else 'LookR'
+    lid='LidL' if s==1 else 'LidR'
+    target=hp((.274*s,5.79,1.204))
+    bone(key,head,target);bone(lid,head,target)
+    bead(head,'ivory',hp((.274*s,5.79,1.110)),(.0137,.0138,.011))
+    bead(key,'iris',target+Vector((.0033,0,.0001)),(.0027,.0052,.0052))
+    bead(key,'eye',target+Vector((.0051,.0002,.0001)),(.0018,.00275,.003))
+    bead(key,'glint',target+Vector((.0069,.0018,.0017)),(.0008,.001,.00092))
+    # Upper eyelid and lashes close together. Low inner corners remain anchored.
+    lidline=[];lower=[]
+    for n in range(11):
+        t=n/10
+        a=.146+.264*t
+        arc=sin(pi*t)
+        lidline.append(hp((s*a,5.772+.027*t+.053*arc,1.205-.097*t+.081*arc)))
+        lower.append(hp((s*a,5.772+.027*t-.032*arc,1.196-.098*t+.082*arc)))
+    tube(lid,'skin',lidline,[.0007+.0013*sin(n*pi/10) for n in range(11)],8)
+    tube(lid,'hair',[v+Vector((.0012,0,-.00074)) for v in lidline],.0007,6)
+    tube(head,'cheek',lower,.00083,6)
+    tube(head,'hair',[hp((s*x,y,z)) for x,y,z in [(.115,5.95,1.28),(.28,5.993,1.243),(.415,5.993,1.147),(.52,5.927,1.03)]],[.0017,.0036,.003,.0005])
+# A swept part following the scalp. Broad overlapping sections change
+# width on their way into the low tie. Avoid a second spherical helmet.
+for s in (-1,1):
+    for j in range(36):
+        v=(j+.25)/36
+        top=cos(1.495*v)
+        edge=sin(1.495*v)
+        q=.0025*sin(3*j)
+        guide=[(.113-.035*v*v,s*.067*edge-.014*top,1.669-.062*v**3),
+               (.080-.019*v,s*.081*edge-.013*top,1.626+.090*top),
+               (.025,s*.088*edge-.009*top,1.622+.112*top),
+               (-.038,s*.083*edge,1.609+.107*top),
+               (-.072,s*.065*edge,1.592+.087*top),
+               (-.091,s*.037*edge,1.584+.047*top),
+               (-.107,s*.015*edge,1.582+.012*top)]
+        path=[]
+        for l,r in zip(guide,guide[1:]):
+            path.append(l)
+            path.append(tuple((x+y)*.5 for x,y in zip(l,r)))
+        path.append(guide[-1])
+        width=.009+.005*sin(pi*v)
+        strand='hair' if j%4 else 'umber'
+        tube(head,strand,[(x,y,z+q) for x,y,z in path],[width*min(1.,.21+n*.52,.46+(12-n)*.3) for n in range(13)],7)
+        if j%2==0:
+            tube(head,'shine',[(x,y+s*.009*edge,z+.011*top+q) for x,y,z in path[:9]],.00086,5)
+    for j in range(7):
+        yy=s*(.065+.001*j)
+        tube(head,'umber',[(.088,yy,1.668),(.072,yy+s*.009,1.642),(.039+.002*j,yy+s*.012,1.618),
+             (.043+.002*j,yy+s*.009,1.579),(.05+.004*j,yy+s*.012,1.551-j*.004)],[.0006,.0018,.002,.0011,.00024],6)
 tube(tail,'dark',[(-.075,0,1.591),(-.105,0,1.585)],.022)
 for i in range(29):
     a=i*2*pi/29;dy=.018*sin(a);dx=.015*cos(a)
@@ -229,9 +339,95 @@ stack(torso,'storm',[(z,x,0,r,w,*d) for z,x,r,w,*d in [
     (.842,-.011,.151,.208),(.856,-.01,.154,.209,'rust'),(.871,-.01,.14,.202),(.885,-.012,.151,.204),(.907,-.008,.14,.197),(.918,-.008,.146,.192),
     (.946,-.006,.135,.178),(.99,-.009,.123,.167),(1.021,-.007,.117,.163),
     (1.035,-.01,.113,.159),(1.071,-.008,.13,.158),(1.086,-.016,.123,.154),
-    (1.142,-.011,.125,.158),(1.235,.003,.138,.165),(1.3,.006,.135,.172),
-    (1.355,-.004,.126,.192),(1.397,-.008,.114,.205,'rust'),
-    (1.435,0,.103,.177,'rust'),(1.46,0,.075,.095)]],32,.93,.041)
+    (1.121,-.011,.123,.148),(1.155,-.009,.111,.137),(1.182,-.009,.101,.125)]],32,.93,.041)
+# Cut and drape one connected upper shell directly over the retargeted
+# shoulder/arm topology. The separate skirt tucks behind it at the belt.
+def field_shell():
+    from math import exp
+    loops=[]
+    for f in polys:
+        if min(verts[i].y for i in f)>4.4:continue
+        if max(verts[i].y for i in f)>4.55:continue
+        if any(fit[i][0].z<(.845 if fit[i][2]>.4 else 1.055) for i in f):continue
+        loops.append(f[::-1])
+    support={k for row in loops for k in row}
+    pos={};skin={};sleeves={}
+    for k in support:
+        p,wt,a=fit[k];x,y,z=p; side=1 if y>=0 else -1
+        # Thicker rain cloth bridges the small hollows of the torso, but
+        # compresses where the webbing loads the clavicles.
+        center=.215*side*a
+        dx=x+.003
+        dy=y-center
+        length=math.hypot(dx,dy)+.00001
+        u=dx/length;v=dy/length
+        radial=.026+.005*sin(z*18)+.009*exp(-((z-1.10)/.09)**2)
+        ease=radial*(1-a)+a*(.021+.009*exp(-((z-1.17)/.11)**2))
+        tension=exp(-((abs(y)-.109)/.031)**2)*smooth((z-1.22)/.14)
+        x+=u*ease-.009*tension-.006*smooth((z-1.205)/.18)
+        y+=v*ease
+        z+=.014*smooth((z-1.345)/.118)-.012*tension
+        if a>.96:
+            # Pull the elbow crease away from the inside of the sleeve.
+            r=max(.046,.055+.01*smooth((z-.86)/.25))
+            dr=max(0.,r-math.hypot(x,y-side*.215))
+            x+=u*dr;y+=v*dr
+        pos[k]=Vector((x,y,z));skin[k]=wt;sleeves[k]=a
+    nextId=len(verts)
+    def soften(strength):
+        graph=defaultdict(set)
+        for row in loops:
+            for i,j in zip(row,row[1:]+row[:1]):
+                graph[i].add(j);graph[j].add(i)
+        avg={i:sum((pos[j] for j in ids),Vector())/len(ids) for i,ids in graph.items()}
+        for i in avg:pos[i]=pos[i].lerp(avg[i],strength)
+    soften(.31)
+    # Subdivide the actual garment surface, retaining a shared underarm seam.
+    for iteration in range(2):
+        edges={};children=[]
+        def mid(keys):
+            nonlocal nextId
+            key=tuple(sorted(keys))
+            if key in edges:return edges[key]
+            i=nextId;nextId+=1;edges[key]=i
+            pos[i]=sum((pos[j] for j in keys),Vector())/len(keys)
+            sleeves[i]=sum(sleeves[j] for j in keys)/len(keys)
+            w=defaultdict(float)
+            for j in keys:
+                for name,t in skin[j].items():w[name]+=t/len(keys)
+            skin[i]=w
+            return i
+        for row in loops:
+            c=mid(row)
+            e=[mid([i,j]) for i,j in zip(row,row[1:]+row[:1])]
+            for n,i in enumerate(row):children.append([i,e[n],c,e[n-1]])
+        loops=children
+        soften(.53);soften(.27)
+    ids={};tex={}
+    for k,p in pos.items():
+        x,y,z=p; t=sleeves[k]
+        sign=1 if y>=0 else -1
+        a=math.atan2(y-.215*sign*t,x+.004)
+        elbow=exp(-((z-1.109)/.07)**2)
+        cuff=exp(-((z-.907)/.075)**2)
+        strap=exp(-((abs(y)-.116)/.024)**2)*smooth((z-1.19)/.16)
+        f=.0036*sin(81*z+3*sin(5*a)+.9*sin(109*z+2*a))
+        f+=.003*sin(162*z+8*sin(a)+.4*cos(3*a))
+        folds=f*(t*(.24+1.35*elbow+1.14*cuff)+(1-t)*(.32+.44*strap))
+        folds-=.005*t*exp(-((z-1.106-.02*sin(a))/.009)**2)
+        folds+=.0035*(1-t)*sin(119*(z-.46*abs(y)))*exp(-((z-1.123)/.08)**2)
+        pt=(x+folds*cos(a),y+folds*sin(a),z)
+        ids[k]=add(pt,skin[k]);tex[k]=(a/pi,z*3.)
+    for row in loops:
+        p=sum((pos[k] for k in row),Vector())/len(row)
+        t=sum(sleeves[k] for k in row)/len(row)
+        edge=1.442-.315*abs(p.y)+.081*p.x
+        dye='rust' if p.z>edge and p.x<.04 else 'storm'
+        if t>.82 and p.x<-.031 and abs(p.z-1.112)<.068:dye='rust'
+        val=.91+.042*sin(p.z*65+21*p.y)-.14*max(0.,-p.x*6)
+        face([ids[k] for k in row],dye,val,[tex[k] for k in row])
+    print('MPFB_SHELL',len(support),len(pos),len(loops))
+field_shell()
 stack(chest,'rust',[(1.395,-.042,0,.132,.143),(1.432,-.06,0,.121,.154),
                     (1.485,-.032,0,.116,.12),(1.506,-.011,0,.101,.091)],28,1,.05)
 for i in range(2):
@@ -270,20 +466,11 @@ for side,s in [('L',-1),('R',1)]:
         tube(foot,'thread',[(x-.018,s*.103-.038,z),(x,s*.103,z+.006),(x-.018,s*.103+.038,z+.011)],.0025,6)
     for k in range(8):
         tube(foot,'salt',[(.014*k+.030,s*.165,.033),(.014*k+.034,s*.165,.034+.002*(k%3))],.0014,5)
-    def sleeve(p):
-        z=p[2]
-        if z>1.32:return mix(arm,chest,.6*(z-1.32)/.135)
-        return mix(fore,arm,(z-1.03)/.159)
-    stack(sleeve,'storm',[(z,x,y*s,r,w,*d) for z,x,y,r,w,*d in [
-        (.825,0,.215,.05,.046),(.846,0,.215,.052,.046,'dark'),(.861,0,.215,.057,.049,'rust'),
-        (.879,.006,.215,.064,.058),(.896,-.003,.215,.058,.049),(.909,-.008,.215,.061,.055),(.915,-.006,.215,.054,.052),(.927,.005,.215,.064,.059),(.943,.001,.215,.057,.055),(.961,.002,.215,.063,.061),
-        (1.015,0,.217,.069,.063),(1.077,-.01,.22,.072,.063),(1.094,0,.221,.063,.061),
-        (1.123,-.011,.222,.071,.065,'rust'),(1.148,-.008,.22,.078,.068),
-        (1.165,-.002,.218,.066,.059),(1.189,.003,.214,.078,.073),(1.211,-.003,.215,.067,.064),(1.251,0,.215,.072,.07),(1.322,0,.209,.082,.073),
-        (1.373,0,.19,.086,.081,'rust'),(1.415,-.005,.17,.073,.076,'rust'),
-        (1.446,-.005,.143,.05,.056,'storm')]],22,1,.044)
-    shape(arm,'rust',(-.004,s*.283,1.285),(.086,.009,.081))
-    shape(arm,'hem',(-.004,s*.289,1.302),(.055,.005,.009))
+    # Sealed knitted cuffs with a narrow adjustment tab.
+    stack(fore,'storm',[(.821,0,.215*s,.049,.047),(.839,0,.215*s,.051,.047,'dark'),
+        (.854,0,.215*s,.057,.054,'rust'),(.893,0,.215*s,.066,.058),(.903,0,.215*s,.049,.045)],24,.88,.03)
+    shape(arm,'rust',(-.009,s*.265,1.285),(.073,.016,.086))
+    shape(arm,'hem',(-.009,s*.272,1.302),(.055,.005,.009))
     tube(torso,'strap',[(-.151,.106*s,1.286),(-.101,.113*s,1.404),(-.042,.119*s,1.444),
         (.044,.117*s,1.438),(.111,.113*s,1.341),(.115,.102*s,1.24),(.084,.125*s,1.149),(-.113,.133*s,1.036)],.021)
     shape(chest,'dark',(.122,.104*s,1.223),(.022,.051,.047))
@@ -331,6 +518,16 @@ for j in range(28):
     a=j*pi/14
     tube(optic,'thread',[(.063,.174+.047*cos(a),.932+.047*sin(a)),(.076,.174+.047*cos(a),.932+.047*sin(a))],.0016,5)
 # One mesh and one armature. UVs and vertex pigments survive FBX import.
+# Loaded canvas settles against the waist. All attached fittings follow
+# the same field so their relative locations survive the deformation.
+for i,(x,y,z) in enumerate(points):
+    if pack not in weights[i]:continue
+    depth=max(0.,min(1.,(-x-13.)/18.))
+    t=(z-115.)/25.
+    x+=.87*t+.31*sin(.91*z+.14*y)*depth+.6*sin(.33*y-.3*z)
+    y+=.72*sin(.12*z)+.56*t
+    z-=1.65*depth+.064*y+1.09*math.exp(-(y/7)**2)*depth
+    points[i]=(x,y,z)
 mesh=bpy.data.meshes.new('Lin')
 mesh.from_pydata(points,[],faces)
 mesh.update()
@@ -371,9 +568,10 @@ for i,wt in enumerate(weights):
         if w>0:groups[k].add([i],w,'REPLACE')
 obj.parent=arm
 obj.modifiers.new('Skin','ARMATURE').object=arm
+fit_object()
 obj.select_set(True)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/'Lin.blend'),compress=True)
 bpy.ops.export_scene.fbx(filepath=str(out/'Lin.fbx'),object_types={'MESH','ARMATURE'},add_leaf_bones=False,
-    use_armature_deform_only=False,use_mesh_modifiers=False,bake_anim=False,axis_forward='-Y',axis_up='Z',
+    use_selection=True,use_armature_deform_only=False,use_mesh_modifiers=False,bake_anim=False,axis_forward='-Y',axis_up='Z',
     apply_unit_scale=True,mesh_smooth_type='FACE',use_tspace=True)
 print('LIN_BIND',len(points),sum(len(f)-2 for f in faces),len(bones),slots)

@@ -48,8 +48,11 @@ void ASaltEchoHarbor::DressShore(bool Footing)
     Place(Wall,{5.3,32.7,6.1},{11.7,10.,17.3},-37,12);
     Place(Wall,{3.8,25.1,2.4},{6.,5.1,7.9},79,8);
     Place(Wall,{31.,37.,6.2},{16.,9.5,18.1},194,13);
-    Place(Wall,{55.7,18.,5.7},{6.1,8.2,12.9},-84,-7);
-    Place(Wall,{65.1,17.8,6.8},{9.,7.6,14.1},41,12);
+    // Bury the scan into the lower bench. The arcade above it is built
+    // into the screen wall, so neither a cut back nor a hanging toe shows.
+    Place(Wall,{56.37,18.95,2.53},{5.15,6.37,8.22},-84,-7);
+    Place(Toe,{55.54,19.14,.43},{4.16,5.27,3.59},32,-6);
+    Place(Wall,{66.7,18.72,3.08},{6.,6.2,8.52},41,8);
     Place(Wall,{71.3,38.4,5.9},{9.,6.3,15.},-19,-11);
     Place(Wall,{82.1,22.,7.9},{8.1,6.,12.},123,14);
     if(Footing){

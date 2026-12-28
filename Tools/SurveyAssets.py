@@ -1,5 +1,5 @@
 """Fetch only manifest-pinned CC0 sources; verify both the inputs and cooked editor cache."""
-import argparse,base64,hashlib,json,os,shutil,sys,urllib.request
+import argparse,base64,hashlib,json,os,subprocess,sys,urllib.request
 from pathlib import Path
 
 base=Path(__file__).resolve().parents[1]
@@ -24,8 +24,35 @@ def fetch(path,rec,offline):
     tmp.write_bytes(data)
     tmp.replace(path)
 
+def pattern():
+    files=[base/'Tools/Tailor.py']+sorted((base/'Art/Field12').glob('*.obj'))
+    data={str(p.relative_to(base)):sha(p) for p in files}
+    data.update({k:items[k]['sha256'] for k in ('base.obj','head.target.gz')})
+    return data
+
+def tailor(offline):
+    # The 0.12 interchange files are an archive. Never import a 36-bone
+    # mesh into the 40-bone pose driver or overwrite the previous originals.
+    stamp=out/'pattern.json'
+    sources=pattern()
+    def state():
+        return {'pattern':sources, 'model':sha(out/'Lin.fbx'), 'edit':sha(out/'Lin.blend')}
+    if stamp.exists() and all((out/n).is_file() for n in ('Lin.fbx','Lin.blend')):
+        if json.loads(stamp.read_text())==state():return
+    for name in ('base.obj','head.target.gz'):fetch(art/name,items[name],offline)
+    try:
+        subprocess.check_call([os.environ.get('BLENDER','blender'),'-b','-t','4','--factory-startup',
+            '--python-exit-code','1','-P',str(base/'Tools/Tailor.py')],cwd=str(base))
+    except FileNotFoundError:
+        raise SystemExit('Set BLENDER to the Blender 2.93.18 executable for the 0.13 fitting step.')
+    subprocess.check_call([sys.executable,str(base/'Tools/InspectLin.py')],cwd=str(base))
+    result=state()
+    if not result['model'] or not result['edit']:raise SystemExit('Incomplete Lin export')
+    stamp.write_text(json.dumps(result,sort_keys=True))
+
 def signature():
-    files=[catalog,art/'Lin.fbx',base/'Tools/LinImport.py',base/'Tools/Tailor.py']
+    files=[catalog,out/'Lin.fbx',base/'Tools/LinImport.py',base/'Tools/Tailor.py']
+    files.extend(sorted((base/'Art/Field12').glob('*.obj')))
     files.extend(base/'Art/Field12'/('copper_'+c+'_1k.jpg') for c in ['diff','nor_dx','rough'])
     files.append(base/'Art/Shore/manifest.json')
     for part,labels in [('Surveyor',['SK_Lin','SK_Lin_Skeleton','M_Shell','M_Canvas','M_Metal','M_Hide','M_Hair','M_Skin','T_hessian_230_nor_dx','T_hessian_230_rough']),
@@ -39,7 +66,7 @@ def signature():
 
 def main():
     ap=argparse.ArgumentParser()
-    for key in ('offline','ready','seal'):ap.add_argument('--'+key,action='store_true')
+    for key in ('offline','ready','seal','fit'):ap.add_argument('--'+key,action='store_true')
     opt=ap.parse_args()
     seal=out/'import.json'
     if opt.ready or opt.seal:
@@ -51,6 +78,7 @@ def main():
         elif not seal.exists() or seal.read_text()!=text:sys.exit(1)
         return
     out.mkdir(parents=True,exist_ok=True)
-    for key,rec in items.items():fetch(art/key,rec,opt.offline)
-    shutil.copyfile(str(art/'Lin.fbx'),str(out/'Lin.fbx'))
+    tailor(opt.offline)
+    if not opt.fit:
+        for key,rec in items.items():fetch(art/key,rec,opt.offline)
 if __name__=='__main__':main()

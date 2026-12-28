@@ -375,14 +375,14 @@ struct StepOver
         T(U),End(Landing)
     {
         const double Tilt=VaultLean(U),OldPitch=Lean+Tilt;
-        const double Blend=Ramp(T,.349,.414);
+        const double Blend=Ramp(T,.285,.361);
         const double Stand=Ramp(T,.82,1.);
         const double Slide=Ramp(T,.575,.805),Finish=Ramp(T,.775,1.);
         // Drive the pelvis forward while the shoulder passes the edge. Keep
         // the trailing shoulder within reach until the front tread is down.
-        const double Advance=Mix(-.657,-.429,Ramp(T,.517,.612))
+        const double Advance=Mix(-.683,-.429,Ramp(T,.517,.612))
             +(.405+.435*End)*Slide+.565*End*Finish;
-        const double Height=-.123+.19*Ramp(T,.39,.515)+.163*Ramp(T,.515,.59)+.37*Ramp(T,.56,.754)
+        const double Height=-.202+.269*Ramp(T,.33,.515)+.163*Ramp(T,.515,.59)+.37*Ramp(T,.56,.754)
             +.177*Ramp(T,.712,.86)+.129*Stand+.028*Ramp(T,.95,1.);
         Pitch=Mix(OldPitch,25.+26.*Ramp(T,.404,.582)-31.*Ramp(T,.586,.818)-20.*Stand,Blend);
         const double Angle=Pitch*Pi/180.;
@@ -398,21 +398,26 @@ struct StepOver
     {
         const bool Lead=Joint==1 || Joint==2 || Joint==9;
         if(!Lead && Joint!=5 && Joint!=6 && Joint!=10)return Original;
-        const double Blend=Lead?Ramp(T,.482,.531):Ramp(T,.562,.652);
-        const double Fold=Lead?Ramp(T,.361,.453):Ramp(T,.452,.547);
-        if(Fold==0.)return Original;
-        // Tuck the heel behind the knee first. Rotating directly into the
-        // final ankle solve sweeps the toe through the vertical face.
-        const double Front=Lead?141.:113.;
-        const double Lower=Lead?-16.:-43.;
-        const double Raised=Joint==1 || Joint==5?Front+Pitch:Joint==2 || Joint==6?Lower-Front:(Lead?48.:3.)-Lower;
-        const double Folded=Mix(Original,Raised,Fold);
+        const double Blend=Lead?Ramp(T,.251,.321):Ramp(T,.562,.652);
+        // The trailing leg tucks its heel before the ankle solve.
+        if(Lead && Blend==0.)return Original;
+        const double Raised=Joint==5?113.+Pitch:Joint==6?-156.:46.;
+        const double Folded=Lead?Original:Mix(Original,Raised,Ramp(T,.452,.547));
         if(Blend==0.)return Folded;
         const double Swing=Lead?Ramp(T,.751,.911):Ramp(T,.617,.751);
         const double Settle=Ramp(T,.896,.995);
         const double Next=.533*End;
-        const double Ax=Lead?Mix(-.045,End,Swing):Mix(Mix(-.312,Next,Swing),End,Settle);
-        const double Rise=Lead?.177*(1.-Ramp(T,.516,.553)):.045*(1.-Swing);
+        // Ease the ankle toward the lip over 330 ms, already clearing the
+        // metal band while the rear palm carries the load.
+        const double Approach=Mix(-.511,-.587,Ramp(T,.28,.353))+.542*Ramp(T,.358,.552);
+        const double Ax=Lead?Mix(Approach,End,Swing):Mix(Mix(-.312,Next,Swing),End,Settle);
+        const auto Integral=[](double V){
+            if(V<=0.)return 0.;
+            if(V>=.04)return V-.02;
+            return V*V/.08;
+        };
+        const double Arc=(Integral(T-.257)-Integral(T-.449))/.192;
+        const double Rise=Lead?.092*(1.-Ramp(T,.481,.553))-1.351*(1.-Arc):.045*(1.-Swing);
         const double Az=.127+Rise+(Lead?.235:.162)*std::sin(Pi*Swing)
             +(Lead?0.:.132*std::sin(Pi*Settle));
         const double Dx=Ax-HipX,Dz=HipZ-Az;

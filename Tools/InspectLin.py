@@ -6,7 +6,7 @@ from collections import defaultdict
 import struct,zlib,io
 
 base=Path(__file__).resolve().parents[1]
-stream=io.BytesIO((base/'Art/Surveyor/Lin.fbx').read_bytes())
+stream=io.BytesIO((base/'Saved/Surveyor/Lin.fbx').read_bytes())
 read=stream.read
 def take(fmt):
     return struct.unpack('<'+fmt,read(struct.calcsize('<'+fmt)))
@@ -35,7 +35,7 @@ objs=fbx['Objects'][0][1]
 mesh=objs['Geometry'][0][1]
 def value(node,k):return node[k][0][0][0]
 points=value(mesh,'Vertices')
-assert len(points)==3*22184
+assert len(points)==3*65454
 uv=[list(zip(*[iter(value(n,'UV'))]*2)) for fields,n in mesh['LayerElementUV']]
 assert len(uv)==3
 assert len(set(uv[1]))>25 and len(set(uv[2]))>12
@@ -46,7 +46,7 @@ for fields,n in objs['Deformer']:
     if fields[2]!=b'Cluster' or 'Indexes' not in n:continue
     for j,w in zip(value(n,'Indexes'),value(n,'Weights')):
         sk[j][links[fields[0]]]=w
-assert len(bones)==36 and len(sk)==len(points)//3
+assert len(bones)==40 and len(sk)==len(points)//3
 assert all(abs(sum(w.values())-1)<.001 for w in sk.values())
 p=base/'Saved/Surveyor/legs.dat'
 p.parent.mkdir(parents=True,exist_ok=True)

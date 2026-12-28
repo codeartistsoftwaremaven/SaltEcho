@@ -22,6 +22,7 @@ int DriverFor(const FString& Bone)
     if(Stem==TEXT("Foot")) return Right?10:9;
     if(Stem==TEXT("Palm") || Stem==TEXT("Tip0")) return Right?13:12;
     if(Stem==TEXT("Digits") || Stem.StartsWith(TEXT("Tip"))) return Right?16:15;
+    if(Stem==TEXT("Look") || Stem==TEXT("Lid"))return 11;
     if(Bone==TEXT("Head") || Bone==TEXT("Tie")) return 11;
     if(Bone==TEXT("Harness")) return 14;
     return 0;
@@ -48,7 +49,7 @@ bool ASurveyor::LoadLin()
         auto* Mat=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Harbor/Surveyor/M_%s.M_%s"),*Name,*Name),nullptr,LOAD_NoWarn);
         if(Mat)Cloth.Add(Mat);
     }
-    if(!Asset || Cloth.Num()!=6 || Asset->GetRefSkeleton().GetNum()!=36){
+    if(!Asset || Cloth.Num()!=6 || Asset->GetRefSkeleton().GetNum()!=40){
         UE_LOG(LogTemp,Warning,TEXT("SALT_SURVEYOR fallback mesh=%d bones=%d materials=%d"),Asset!=nullptr,Asset?Asset->GetRefSkeleton().GetNum():0,Cloth.Num());
         return false;
     }
@@ -198,6 +199,15 @@ void ASurveyor::AnimateLin(float Dt,float Weight,float Study,bool Scope)
             const double Angle=FMath::RadiansToDegrees(FMath::Atan2(Axis.X,-Axis.Z));
             const double Fold=SaltHarbor::Ease(Angle/86.);
             Pos+=FVector(4.6,0.,16.5)*Fold;
+        }
+        if(Name==TEXT("LookL") || Name==TEXT("LookR") || Name==TEXT("LidL") || Name==TEXT("LidR")){
+            const double Time=GetWorld()->GetTimeSeconds();
+            const double Blink=SaltHarbor::Ease(1.-FMath::Abs(FMath::Fmod(Time+1.36,4.27)-.12)/.103);
+            const bool Lid=Name==TEXT("LidL") || Name==TEXT("LidR");
+            const double Glance=FMath::Sin(Time*1.37)*.093;
+            const FVector Adjust=Lid?FVector(.19*Blink,0.,-.74*Blink):
+                FVector(-.39*Blink,Glance,(Study>0.?-.123:.019)*Study);
+            Pos+=Rot.RotateVector(Adjust);
         }
         if(Name==TEXT("Transit")){
             Pos=FMath::Lerp(Pos,FVector(19.,3.,160.),Raise);

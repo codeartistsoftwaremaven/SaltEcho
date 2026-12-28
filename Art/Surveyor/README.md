@@ -2,11 +2,13 @@
 
 ## 林的野外装备
 
-[Lin.blend](Lin.blend) 和 [Lin.fbx](Lin.fbx) 是同一次 Blender 2.93.18 导出的编辑源与运行输入。仅使用 MakeHuman 核心数据里的成年女性头脸、耳部和形态变换。短靴、长裤、手套取自 [MakeHuman 服装网格](../Field12/README.md)。外套、低马尾、背包、折叠脚架和黄铜测绘镜由 [Tailor.py](../../Tools/Tailor.py) 生成。单网格 18,724 个源顶点、36,564 个三角面，厘米制。FBX 分成六个材质槽。UV0 覆盖皮革和衣料细节，UV1/2 携带线性 RGB，避免烘焙后 GPU 蒙皮路径丢失顶点色。仓库内含用于重定向的 CC0 动作库。
+0.13 从 MakeHuman 完整成年女性拓扑生成带权重的量体参考。13,380 个参考点保留在 Blender 隐藏对象中。上衣裁自躯干和双臂的 2,335 个点，肩缝与袖子共用拓扑。重新分配腋下的蒙皮权重后，布料表面细分到 36,442 个点。导出只选着装角色和骨架，避免叠加一层被衣物遮住的全身皮肤。
+
+[制作脚本](../../Tools/Tailor.py) 输出厘米制网格，65,454 个蒙皮顶点、128,696 个三角面、40 根骨骼、六个材质槽。UV0 负责表面细节，UV1/2 携带线性颜色。皮肤独立计算色泽和粗糙度。背包使用 Hessian 230，冲锋衣使用 Terlenka。手套、长裤和改制的登山靴沿用 [MakeHuman 服装数据](../Field12/README.md)。
 
 | 来源 | 使用位置 |
 |---|---|
-| [MakeHuman 核心资产](https://static.makehumancommunity.org/about/license.html) | 仅提取头部网格并套用成年面部形态 |
+| [MakeHuman 核心资产](https://static.makehumancommunity.org/about/license.html) | 全身量体、躯干与上臂裁片、头脸及耳部形态 |
 | [Terlenka](https://polyhaven.com/a/terlenka) 与 [Brown Leather](https://polyhaven.com/a/brown_leather) | 冲锋衣、手套、靴子，法线与粗糙度。背包另用 Hessian 230 |
 | [Rock 06](https://polyhaven.com/a/rock_06) 与 [Red Sandstone Wall](https://polyhaven.com/a/red_sandstone_wall) | 单石 1.5 m 和砌墙 2 m 贴图，底色、法线、粗糙度 |
 
@@ -22,17 +24,19 @@
 | 1/5、2/6、9/10 | Thigh、Shin、Foot 左右各一 |
 | 3/7、4/8、12/13 | Arm、Forearm、Palm、Tip0 左右各一 |
 | 15/16 | Digits、Tip1…4 左右各一 |
-| 11、14 | Head、Tie、Harness |
+| 11、14 | Head、Tie、Harness，眼球和眼睑随头部运动，附加视线和眨眼 |
 
 ### 服务器构建
 
-在仓库根目录设置 UE_ROOT。通常直接使用已提交的 FBX。首次构建需联网，或按清单将经过验证的下载结果预置到对应 Art 目录。重新设计模型时，先下载源数据，再执行以下可选步骤。
+在仓库根目录设置 UE_ROOT。首次构建和完整蒙皮测试使用 Blender 2.93.18，命令名为 `blender` 或用 `BLENDER` 指定可执行文件。0.13 构建读取 `Saved/Surveyor/Lin.fbx`，编辑文件写入同一目录。`Art/Surveyor` 下的历史二进制不参与构建。不要用 36 骨模型覆盖 40 骨版本。
 
 ```bash
-python3 Tools/SurveyAssets.py
-blender -b -t 4 --factory-startup --python-exit-code 1 -P Tools/Tailor.py
-cp Saved/Surveyor/Lin.{blend,fbx} Art/Surveyor/
+python3 Tools/SurveyAssets.py --fit
+python3 Tools/InspectLin.py
+python3 Tests/Transfer.py
 ```
+
+量体只需按清单获取 base.obj 和 head.target.gz，服装 OBJ 已在仓库内。输入或脚本变更后会重新生成缓存。离线复建用 `--fit --offline`，需事先准备这两个通过校验的文件。完整的 UE 构建还会下载材质贴图。
 
 如有建筑更改，编辑 [layout.json](../PortKit/layout.json) 后运行生成器。下列命令在已配置的 Linux UE 5.4.4 环境执行。
 
@@ -44,7 +48,7 @@ bash Tools/ue.sh build
 python3 Tools/SurveyAssets.py --ready
 bash Tools/ue.sh smoke
 bash Tools/package.sh
-bash Tools/trial_bundle.sh Saved/StagedBuilds/Linux Saved/FirstPlay011.tar.gz
+bash Tools/trial_bundle.sh Saved/StagedBuilds/Linux Saved/FirstPlay013.tar.gz
 ```
 
 [LinImport.py](../../Tools/LinImport.py) 由 UE 命令行触发，单独保存骨架。构建检查 FBX、生成脚本、清单与 20 份编辑器资产的内容摘要。只生成传统资源的构建可设置 SALT_ECHO_ART11=0 跳过导入，已有缓存仍可被加载。运行时用 -SurveyorPass=0 或 -PortKitPass=0 明确关闭。查看 SALT_SURVEYOR、SALT_PORT、SALT_SHORE 判别实际资源状态。

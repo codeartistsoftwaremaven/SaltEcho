@@ -7,6 +7,7 @@ art=base/'Art/Surveyor'
 out=base/'Saved/Surveyor'
 catalog=art/'manifest.json'
 items=json.loads(catalog.read_text())
+fit_inputs=sorted(k for k in items if k=='base.obj' or k.endswith('.target.gz'))
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
 
@@ -27,7 +28,8 @@ def fetch(path,rec,offline):
 def pattern():
     files=[base/'Tools/Tailor.py']+sorted((base/'Art/Field12').glob('*.obj'))
     data={str(p.relative_to(base)):sha(p) for p in files}
-    data.update({k:items[k]['sha256'] for k in ('base.obj','head.target.gz')})
+    data.update({k:items[k]['sha256'] for k in fit_inputs})
+    data['strengths']={k:items[k].get('strength') for k in fit_inputs}
     return data
 
 def tailor(offline):
@@ -39,12 +41,12 @@ def tailor(offline):
         return {'pattern':sources, 'model':sha(out/'Lin.fbx'), 'edit':sha(out/'Lin.blend')}
     if stamp.exists() and all((out/n).is_file() for n in ('Lin.fbx','Lin.blend')):
         if json.loads(stamp.read_text())==state():return
-    for name in ('base.obj','head.target.gz'):fetch(art/name,items[name],offline)
+    for name in fit_inputs:fetch(art/name,items[name],offline)
     try:
         subprocess.check_call([os.environ.get('BLENDER','blender'),'-b','-t','4','--factory-startup',
             '--python-exit-code','1','-P',str(base/'Tools/Tailor.py')],cwd=str(base))
     except FileNotFoundError:
-        raise SystemExit('Set BLENDER to the Blender 2.93.18 executable for the 0.13 fitting step.')
+        raise SystemExit('Set BLENDER to the Blender 2.93.18 executable for the 0.14 fitting step.')
     subprocess.check_call([sys.executable,str(base/'Tools/InspectLin.py')],cwd=str(base))
     result=state()
     if not result['model'] or not result['edit']:raise SystemExit('Incomplete Lin export')

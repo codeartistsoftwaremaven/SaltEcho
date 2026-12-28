@@ -67,6 +67,17 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
         Spill->SetCastShadows(false);
         Spill->RegisterComponent();
     }
+    // Reflected morning light reaches the two recessed counting tables.
+    for(double X:{1875.,2425.}){
+        auto* Daylight=NewObject<UPointLightComponent>(Harbor);
+        Daylight->SetMobility(EComponentMobility::Movable);
+        Daylight->SetWorldLocation(FVector(X-55.,-3270.,1200.));
+        Daylight->SetLightColor(FLinearColor(1.f,.806f,.597f));
+        Daylight->SetIntensity(3460.f);
+        Daylight->SetAttenuationRadius(425.f);
+        Daylight->SetCastShadows(false);
+        Daylight->RegisterComponent();
+    }
     auto* Sky=NewObject<USkyAtmosphereComponent>(Harbor);
     Sky->RegisterComponent();
     auto* Dust=NewObject<UExponentialHeightFogComponent>(Harbor);

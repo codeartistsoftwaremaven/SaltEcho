@@ -88,7 +88,7 @@ def build(name,layer,scale,stone=False):
                  [('Opacity',fade)],-810,u.CustomMaterialOutputType.CMOT_FLOAT1),prop.MP_OPACITY_MASK)
     args=[('Ink',base)]
     metal=name in ('M_Metal','M_Copper')
-    rough={'M_Skin':.72,'M_Hair':.76,'M_Metal':.38,'M_Copper':.72,'M_Hide':.67,'M_Shell':.78}.get(name,.78)
+    rough={'M_Skin':.72,'M_Hair':.87,'M_Metal':.38,'M_Copper':.72,'M_Hide':.67,'M_Shell':.78}.get(name,.78)
     if layer:
         normal=tap('nor_dx',u.MaterialSamplerType.SAMPLERTYPE_NORMAL,530)
         mask=tap('rough',u.MaterialSamplerType.SAMPLERTYPE_MASKS,190)
@@ -112,10 +112,10 @@ def build(name,layer,scale,stone=False):
             expr='lerp(float3(.033,.072,.055),Sand.rgb*.56,.71)*(.38+.63*Ink.g)*lerp(1.,.63,smoothstep(5300.,6300.,P.x))'
     else:expr='Ink.rgb'+('*(.86+Grain.r*.23)' if layer else '')
     if name=='M_Hair':
-        expr='Ink.rgb*(.83+.26*abs(sin(176.*U.x+2.4*sin(37.*U.y))))'
+        expr='Ink.rgb*(.79+.16*abs(sin(136.*U.x+3.4*sin(37.*U.y))))'
         args.append(('U',uv))
     if name=='M_Skin':
-        expr='Ink.rgb*float3(1.05,.94,.91)*(.984+.016*sin(271.*U.y)*sin(208.*U.x+sin(85.*U.y)))'
+        expr='Ink.rgb*float3(1.05,.94,.91)*(.99+.011*sin(346.*U.y)*sin(279.*U.x+sin(85.*U.y)))'
     if name=='M_Canvas' or name=='M_Shell':
         expr='Ink.rgb*(.53+.54*Grain.r)'
     rgb=calc(expr,args,-100)

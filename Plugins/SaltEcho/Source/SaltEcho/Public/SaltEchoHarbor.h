@@ -30,6 +30,7 @@ public:
     void Lighting(const FVector& Eye,const FRotator& Direction,float Narrow);
     void FieldSound(int Id,const FVector& At){FoleyAt=At;Strike(Id+3);}
     bool Sighted=false;
+    bool UpperQuay=false;
     bool StreamPaused=false, StreamRing=false;
     int StreamSeen=2;
     void StreamReset();

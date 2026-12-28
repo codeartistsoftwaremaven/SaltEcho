@@ -181,6 +181,20 @@ FString ASurveyor::FieldCaption() const
         if(Basin.Feedback>0.) return TEXT("水压不对。再看看裂缝里的水纹。");
         return FString::Printf(TEXT("水位　%d / 4　　 E　调整　　 按住 F　合闸"),Basin.Detent+1);
     }
+    if(Site.IsValid() && Site->UpperQuay){
+        if(Here.X> -23. && Here.X< -12. && Here.Y>2. && Here.Y<=10.)
+            return TEXT("铜钟在前方。左岸的残梯通往高处的卸货廊。");
+        if(Here.Y< -24. && Here.Y> -32. && Here.X> -15. && Here.X< -7.2)
+            return TEXT("左岸旧梯　·　沿补过的木踏板上行");
+        if(Here.Z>10. && Here.X>=13. && Here.X<=35. && Here.Y< -26.){
+            if(Here.Y< -32.35 && Here.X<21.)
+                return TEXT("盐霜下有两行刻度。上面记货重，下面记工钱。");
+            if(Here.Y< -32.35 && Here.X<26.)
+                return TEXT("吊索还在。绳结旁的小碗，里头全是盐。");
+            if(Here.X>27.)return TEXT("断廊尽头　·　沿来路下梯，前往铜钟");
+            return TEXT("左岸卸货廊　 /　 湖床上方 9.55 米");
+        }
+    }
     if(Site.IsValid() && Site->State().AtLift({Here.X,Here.Y})){
         if(Site->State().LiftReady({Here.X,Here.Y},ChartView.Blend))
             return TEXT("E　乘升降台下行　·　F　查看沙盘");

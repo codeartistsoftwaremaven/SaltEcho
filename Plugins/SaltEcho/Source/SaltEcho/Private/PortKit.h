@@ -263,10 +263,11 @@ inline void Bearing(Mesh& M,const Span& A)
     }
 }
 #include "QuayGallery.inl"
+#include "HighQuay.inl"
 inline void Dress(Mesh& M,bool Sample)
 {
     M.Seed=GrainSeed;
-    if(!Sample)PortTown(M);
+    if(!Sample){PortTown(M);UpperLanding(M);}
     for(const Span& S:Layout){
         if(Sample && !S.Sample)continue;
         switch(S.Purpose){

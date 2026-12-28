@@ -36,6 +36,8 @@ mkdir -p "$out"
 "$out/scene"
 "$cxx" "${flags[@]}" Tests/Wall.cpp "$P/Private/HarborScene.cpp" -o "$out/wall"
 "$out/wall"
+"$cxx" "${flags[@]}" Tests/HighQuay.cpp "$P/Private/HarborScene.cpp" -o "$out/quay"
+"$out/quay"
 "$cxx" "${flags[@]}" Tests/Basin.cpp "$P/Private/HarborScene.cpp" -o "$out/basin"
 "$out/basin"
 python3 Tools/PortLayout.py --check

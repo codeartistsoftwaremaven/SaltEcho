@@ -42,7 +42,7 @@ for side,s in [('L',-1),('R',1)]:
 palette={'storm':'CA5827','rust':'85321A','hem':'DE7834','dark':'292625','thread':'C1A471',
          'duck':'88765B','strap':'494434','olive':'66634C','panel':'484836','suede':'513E31',
          'boot':'302C28','rubber':'1D2020','brass':'BD874D','alloy':'77756B','lens':'2C5C64',
-         'salt':'B7AB8E','hair':'241B19','shine':'42302A','skin':'B77B60','lip':'874937','eye':'241914','glint':'F8EEDE','iris':'60402A','ivory':'CAB59E','cheek':'AD6551','umber':'38271E'}
+         'salt':'B7AB8E','hair':'241B19','shine':'382820','skin':'B77B60','lip':'874937','eye':'241914','glint':'F8EEDE','iris':'60402A','ivory':'CAB59E','cheek':'AD6551','umber':'30211B'}
 slots=['Shell','Canvas','Hide','Metal','Skin','Hair']
 def slot(dye):
     if dye in ['storm','rust','hem']:return 0
@@ -74,7 +74,7 @@ def crease(p):
         h=z-.95
         tension=.5+.5*sin(19*y+3*z)
         ripple=sin(102*h+9*y+1.7*sin(18*y+5*z))
-        return (.003+.006*tension)*ripple*(.4+.6*abs(y)*5)
+        return (.001+.002*tension)*ripple*(.4+.6*abs(y)*5)
     return 0.
 def stack(b,dye,rows,n=20,sq=1,wr=0,texture=1):
     rings=[];m=len(rows)
@@ -133,6 +133,13 @@ for line in (src/'base.obj').read_text().splitlines():
     if group=='body' and line.startswith('f '):polys.append([int(k.split('/')[0])-1 for k in line.split()[1:]])
 for line in gzip.open(src/'head.target.gz','rt'):
     i,*ds=line.split();verts[int(i)]+=Vector(tuple(map(float,ds)))
+# CC0 MPFB expression and anatomy targets share the macro's vertex IDs.
+for name,rec in sorted(json.loads((src/'manifest.json').read_text()).items()):
+    if 'strength' not in rec:continue
+    for line in gzip.open(src/name,'rt'):
+        if not line.strip() or line.startswith('#'):continue
+        i,*ds=line.split()
+        verts[int(i)]+=Vector(tuple(map(float,ds)))*rec['strength']
 def hp(p):
     x,y,z=p
     return Vector((.022+.104*(z-.47),-.108*x,1.51+.11*(y-4.82)))
@@ -212,13 +219,25 @@ for f in polys:
     for k in f:
         if k not in indices:indices[k]=add(hp(verts[k]),mix(neck,head,(verts[k].y-4.37)/.55))
     q=sum((verts[k] for k in f),Vector())/len(f)
-    lip=q.z>1.218 and abs(q.x)<.214 and 5.06<q.y<5.21
-    # MPFB to game (Z,-X,Y) reverses the original basis.
     scalp=q.y>6.34 or (q.z<.16 and q.y>5.50) or (q.z<.74 and q.y>6.04)
-    cheek=.50<abs(q.x)<.68 and q.z>.79 and 5.31<q.y<5.73
-    dye='hair' if scalp else 'lip' if lip else 'cheek' if cheek else 'skin'
-    value=.84 if abs(q.y-5.785)<.1 else (.89 if q.z<.2 else 1.)
-    face([indices[k] for k in f[::-1]],dye,value,[(verts[k].x*.55,verts[k].y*.53) for k in f[::-1]])
+    face([indices[k] for k in f[::-1]],'hair' if scalp else 'skin',1.,[(verts[k].x*.55,verts[k].y*.53) for k in f[::-1]])
+# Blend pigment at shared corners instead of painting hard-edged face groups.
+skin_color={}
+for k,i in indices.items():
+    x,y,z=verts[k];a=abs(x)
+    def fall(h,w,r,s):return math.exp(-((a-h)/w)**2-((y-r)/s)**2)
+    front=smooth((z-.59)/.49)
+    cheek=fall(.474,.264,5.495,.167)*smooth((z-.49)/.43)
+    eyes=fall(.282,.215,5.775,.11)*front
+    seam=5.137+.014*math.exp(-((a-.065)/.04)**2)-.018*a
+    lip=smooth((.233-a)/.088)*math.exp(-((y-seam)/.056)**2)*front
+    line=math.exp(-((y-seam+.006)/.012)**2)*lip
+    warmth=fall(0.,.153,5.42,.097)*front
+    side=.89+.11*smooth((z-.06)/.72)
+    rgb=(.739+.048*cheek-.18*lip-.062*eyes,
+         .503-.048*cheek-.203*lip-.058*eyes-.044*warmth,
+         .398-.027*cheek-.115*lip-.029*eyes-.027*warmth)
+    skin_color[i]=tuple((max(.01,c)*side*(1.-.34*line))**2.2 for c in rgb)+(1.,)
 for s in (-1,1):
     key='LookL' if s==1 else 'LookR'
     lid='LidL' if s==1 else 'LidR'
@@ -243,12 +262,14 @@ for s in (-1,1):
 # A swept part following the scalp. Broad overlapping sections change
 # width on their way into the low tie. Avoid a second spherical helmet.
 for s in (-1,1):
+    locks=random.Random(734+int(s))
     for j in range(36):
-        v=(j+.25)/36
+        v=(j+locks.uniform(.08,.86))/36
         top=cos(1.495*v)
         edge=sin(1.495*v)
-        q=.0025*sin(3*j)
-        guide=[(.113-.035*v*v,s*.067*edge-.014*top,1.669-.062*v**3),
+        q=.0026*sin(1.1*j+.4*s)+locks.uniform(-.0016,.0016)
+        widow=locks.uniform(-.003,.003)+.003*sin(v*15.+s)
+        guide=[(.109-.036*v*v+widow,s*.065*edge-.017*top,1.669-.061*v**3+widow*1.4),
                (.080-.019*v,s*.081*edge-.013*top,1.626+.090*top),
                (.025,s*.088*edge-.009*top,1.622+.112*top),
                (-.038,s*.083*edge,1.609+.107*top),
@@ -260,15 +281,19 @@ for s in (-1,1):
             path.append(l)
             path.append(tuple((x+y)*.5 for x,y in zip(l,r)))
         path.append(guide[-1])
-        width=.009+.005*sin(pi*v)
-        strand='hair' if j%4 else 'umber'
-        tube(head,strand,[(x,y,z+q) for x,y,z in path],[width*min(1.,.21+n*.52,.46+(12-n)*.3) for n in range(13)],7)
+        # Sweep stray locks over a softer, asymmetric part.
+        drift=locks.uniform(-.003,.0045)
+        path=[(x+.002*sin(i*.84+j),y+drift*sin(i*pi/12)+.006*sin(i*.57)*top,
+               z+.004*sin(v*11+s+i*.27)*sin(i*pi/12)) for i,(x,y,z) in enumerate(path)]
+        width=.0075+.0044*sin(pi*v)+locks.uniform(-.001,.0016)
+        strand=locks.choice(['hair','umber','hair','hair','hair'])
+        tube(head,strand,[(x,y,z+q) for x,y,z in path],[width*min(1.,.06+n*.72,.32+(12-n)*.3) for n in range(13)],7)
         if j%2==0:
-            tube(head,'shine',[(x,y+s*.009*edge,z+.011*top+q) for x,y,z in path[:9]],.00086,5)
+            tube(head,'shine',[(x,y+s*(width-.0003)*edge,z+width*top+q) for x,y,z in path[:9]],.00086,5)
     for j in range(7):
-        yy=s*(.065+.001*j)
+        yy=s*locks.uniform(.062,.071)
         tube(head,'umber',[(.088,yy,1.668),(.072,yy+s*.009,1.642),(.039+.002*j,yy+s*.012,1.618),
-             (.043+.002*j,yy+s*.009,1.579),(.05+.004*j,yy+s*.012,1.551-j*.004)],[.0006,.0018,.002,.0011,.00024],6)
+             (.043+.002*j,yy+s*.009,1.579),(.05+.004*j,yy+s*.012,1.548+locks.uniform(-.022,.019))],[.0006,.0018,.002,.0011,.00024],6)
 tube(tail,'dark',[(-.075,0,1.591),(-.105,0,1.585)],.022)
 for i in range(29):
     a=i*2*pi/29;dy=.018*sin(a);dx=.015*cos(a)
@@ -408,14 +433,20 @@ def field_shell():
         x,y,z=p; t=sleeves[k]
         sign=1 if y>=0 else -1
         a=math.atan2(y-.215*sign*t,x+.004)
-        elbow=exp(-((z-1.109)/.07)**2)
-        cuff=exp(-((z-.907)/.075)**2)
-        strap=exp(-((abs(y)-.116)/.024)**2)*smooth((z-1.19)/.16)
-        f=.0036*sin(81*z+3*sin(5*a)+.9*sin(109*z+2*a))
-        f+=.003*sin(162*z+8*sin(a)+.4*cos(3*a))
-        folds=f*(t*(.24+1.35*elbow+1.14*cuff)+(1-t)*(.32+.44*strap))
-        folds-=.005*t*exp(-((z-1.106-.02*sin(a))/.009)**2)
-        folds+=.0035*(1-t)*sin(119*(z-.46*abs(y)))*exp(-((z-1.123)/.08)**2)
+        # Cut on the bias. Only the inside of the bend, cuff and webbing
+        # gather material. Long forearm sections remain under tension.
+        def pleat(d,width):
+            r=d/width
+            return .54*exp(-((r-1.25)/1.15)**2)-exp(-r*r)
+        inside=.13+.87*max(0.,cos(a-.23*sign))**2
+        underarm=exp(-((z-1.303)/.048)**2)*max(0.,-sign*sin(a))
+        sleeve=.0057*inside*pleat(z-1.115-.017*sin(a+sign),.009)
+        sleeve+=.0039*inside*pleat(z-1.085+.016*sin(a),.008)
+        sleeve+=.0037*pleat(z-.901+.013*cos(2*a+sign),.009)
+        sleeve+=.0029*underarm*sin(59*z+2*a)
+        strap=exp(-((abs(y)-.114)/.034)**2)*smooth((z-1.22)/.11)
+        waist=pleat(z-1.132-.28*abs(y)-.016*sin(2*a),.015)
+        folds=t*sleeve+(1.-t)*(.0036*waist-.004*strap)
         pt=(x+folds*cos(a),y+folds*sin(a),z)
         ids[k]=add(pt,skin[k]);tex[k]=(a/pi,z*3.)
     for row in loops:
@@ -424,7 +455,7 @@ def field_shell():
         edge=1.442-.315*abs(p.y)+.081*p.x
         dye='rust' if p.z>edge and p.x<.04 else 'storm'
         if t>.82 and p.x<-.031 and abs(p.z-1.112)<.068:dye='rust'
-        val=.91+.042*sin(p.z*65+21*p.y)-.14*max(0.,-p.x*6)
+        val=.94+.018*sin(p.z*29+12*p.y)-.14*max(0.,-p.x*6)
         face([ids[k] for k in row],dye,val,[tex[k] for k in row])
     print('MPFB_SHELL',len(support),len(pos),len(loops))
 field_shell()
@@ -543,10 +574,11 @@ for p in mesh.polygons:
     p.material_index=dyes[p.index]
     p.use_smooth=True
     for j,i in enumerate(p.loop_indices):
-        col.data[i].color=colors[p.index]
+        tone=skin_color.get(mesh.loops[i].vertex_index,colors[p.index]) if p.material_index==4 else colors[p.index]
+        col.data[i].color=tone
         tex.data[i].uv=uv[p.index][j]
         # UVs carry linear colour even when the GPU skin factory drops vertex colours.
-        r,g,b,_=colors[p.index]
+        r,g,b,_=tone
         rg.data[i].uv=(r,1.-g)
         blue.data[i].uv=(b,1.)
 rig=bpy.data.armatures.new('SurveySkeleton')

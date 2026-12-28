@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Salt Echo · 断渠上攀离线检查。改自 9e0567b 复查附件，适用于 0.13。
+"""Salt Echo · 断渠上攀离线检查。改自 9e0567b 复查附件，适用于 0.14。
 使用仓库 Tests/Skinned.cpp 的上攀姿态和 Lin.fbx，逐 0.1% 取样。
 仅运行自己信任的仓库代码。Python 3.6+，C++14。无 UE 依赖。
 """

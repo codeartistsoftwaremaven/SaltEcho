@@ -137,6 +137,23 @@ void ASurveyor::AnimateLin(float Dt,float Weight,float Study,bool Scope)
         Swing(Palm+3,Tip,Tip+FVector(0.,-Side*5.,1.));
     }
     if(Haul>=0.f){
+        const SaltKit::CanalTurn Turn(Haul);
+        const FVector Hip=Drives[1].GetLocation();
+        const FVector Axis=(Drives[9].GetLocation()-Hip).GetSafeNormal();
+        const FQuat KneeSwing(Axis,Turn.Pole);
+        const FVector Up=Lin->GetComponentTransform().InverseTransformVectorNoScale(FVector::UpVector);
+        const FQuat Outward(Up,Turn.Yaw);
+        // Shift weight towards the leading leg. Both leg chains translate
+        // together, while the belt stays with the upper body.
+        for(int I:{1,2,9,5,6,10}){
+            auto& Limb=Drives[I];
+            if(I==1 || I==2 || I==9){
+                const FQuat Swing=I==9?Outward:Outward*KneeSwing;
+                Limb.SetLocation(Hip+Swing.RotateVector(Limb.GetLocation()-Hip));
+                Limb.SetRotation((Swing*Limb.GetRotation()).GetNormalized());
+            }
+            Limb.AddToTranslation(FVector(0.,100.*Turn.Sway,0.));
+        }
         // Set the palm plane down on the stone. Both digit drivers share the
         // same rigid transform while the fingers bear weight, including the thumb.
         const FTransform Root=Lin->GetComponentTransform();
@@ -197,8 +214,12 @@ void ASurveyor::AnimateLin(float Dt,float Weight,float Study,bool Scope)
             const int Leg=Name==TEXT("GoreL")?1:5;
             const FVector Axis=Drives[Leg].GetRotation().RotateVector(-FVector::UpVector);
             const double Angle=FMath::RadiansToDegrees(FMath::Atan2(Axis.X,-Axis.Z));
-            const double Fold=SaltHarbor::Ease(Angle/86.);
+            const double Fold=SaltKit::PanelLift(Angle);
             Pos+=FVector(4.6,0.,16.5)*Fold;
+            if(Leg==1 && Haul>=0.f){
+                const auto Gather=SaltKit::FrontTuck(Haul);
+                Pos+=FVector(0.,100.*Gather.Y,100.*Gather.Z);
+            }
         }
         if(Name==TEXT("LookL") || Name==TEXT("LookR") || Name==TEXT("LidL") || Name==TEXT("LidR")){
             const double Time=GetWorld()->GetTimeSeconds();

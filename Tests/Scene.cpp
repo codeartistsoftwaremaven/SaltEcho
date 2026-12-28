@@ -159,7 +159,7 @@ void Verify()
                 Check(!(P.X>65. && P.X<69.99 && P.Y>-28.79 && P.Y<-26.35 && P.Z>22.),"sealed breach");
             }
         }
-        assert(Changed.Blocks.size()==Site.Blocks.size() && Port.Blocks.empty());
+        assert(Changed.Blocks.size()==Site.Blocks.size() && Port.Blocks.empty()==Sample);
         for(std::size_t J=0;J<Site.Blocks.size();++J){
             auto P=Changed.Blocks[J],B=Site.Blocks[J];
             auto L=P.Center-B.Center,D=P.Size-B.Size;

@@ -365,6 +365,35 @@ inline double PullDepth(double U)
 // Blend a planted lead foot and a following step with the original wall approach.
 // Values are in metres from the stone lip. The character capsule still follows
 // the original collision sweep in both directions.
+// Swing the knee around the existing hip-to-ankle line. Turning about
+// world up widens the landing without pitching the tread into the stone.
+struct CanalTurn {
+    double Pole,Yaw,Sway;
+    explicit CanalTurn(double U){
+        auto Window=[&](double A,double B,double C,double D){
+            return SaltHarbor::Ease((U-A)/(B-A))*SaltHarbor::Ease((D-U)/(D-C));
+        };
+        Pole=66.*Pi/180.*Window(.315,.409,.611,.745);
+        Yaw=-24.*Pi/180.*Window(.303,.424,.751,.918);
+        Sway=-.076*Window(.307,.439,.751,.918);
+    }
+    V Apply(V P,V Hip,V Axis,int Part)const {
+        V R=P-Hip;
+        if(Part!=3){
+            R=R*std::cos(Pole)+Cross(Axis,R)*std::sin(Pole)+Axis*(Dot(Axis,R)*(1.-std::cos(Pole)));
+        }
+        return Hip+V{R.X*std::cos(Yaw)-R.Y*std::sin(Yaw),R.Y*std::cos(Yaw)+R.X*std::sin(Yaw)+Sway,R.Z};
+    }
+};
+inline V FrontTuck(double U){
+    // The leading seam gathers towards the zip before the knee opens.
+    const double Gather=SaltHarbor::Ease((U-.300)/.050)*SaltHarbor::Ease((.454-U)/.065);
+    return V{0.,.032,.035}*Gather;
+}
+inline double PanelLift(double Degrees){
+    // atan2 wraps at the inverted leg. Both sides there must stay lifted.
+    return std::max(SaltHarbor::Ease(Degrees/86.),SaltHarbor::Ease((-Degrees-90.)/54.));
+}
 struct StepOver
 {
     double Pitch,OffsetX,OffsetZ;

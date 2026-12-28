@@ -43,8 +43,10 @@ inline void Gallery(Mesh& M,const Wharf& W)
         M.Brick({-2.63,Mid,B-.347},{.14,L-.019,.12},Basalt,false,.62);
         // Dark shade at the rear of each recessed loading bay. Neither
         // the side passages nor the survey plaque are covered by the arcade.
-        M.Brick({-.39,Mid,B+.43*(Roof-B)},{.17,L-.34,.86*(Roof-B)},Basalt,false,.26);
-        for(int k:{-1,1})M.Brick({-.52,Mid+k*R*.71,B+1.26},{.26,.22,2.56},Shale,false,.55);
+        if(!W.Across || i>=2){
+            M.Brick({-.39,Mid,B+.43*(Roof-B)},{.17,L-.34,.86*(Roof-B)},Basalt,false,.26);
+            for(int k:{-1,1})M.Brick({-.52,Mid+k*R*.71,B+1.26},{.26,.22,2.56},Shale,false,.55);
+        }
         for(int j=0;j<15;j++){
             if(Ruined && (i==W.Broken?j>3:j<10))continue;
             const double A=(j+.023)*Pi/15.,C=(j+.977)*Pi/15.;
@@ -98,11 +100,12 @@ inline void PortTown(Mesh& M)
     // A timber cargo hoist at each of the two surviving landing platforms.
     for(double X:{21.5,49.}){
         const V Post{X,-31.71,9.82};
-        Stone(M,{X,-32.78,9.52},{4.08,5.27,.66},.87);
+        const double Bed=X<30.?9.22:9.52;
+        Stone(M,{X,-32.78,Bed},{4.08,5.27,.66},.87);
         M.Rod(Post,Post+V{0,0,4.91},.247,.162,Basalt,9);
         M.Rod(Post+V{0,-.58,4.27},Post+V{0,4.29,4.22},.152,.121,Basalt,8);
         M.Rod(Post+V{0,0,1.17},Post+V{0,2.75,4.24},.12,.088,Patina,8);
-        M.Rod(Post+V{0,4.02,4.25},Post+V{0,4.02,1.06},.038,.039,Rope,6);
+        M.Rod(Post+V{0,4.02,4.25},Post+V{0,4.02,X<30.?2.34:1.06},.038,.039,Rope,6);
         for(double S:{-.34,.34})
             M.Rod(Post+V{S,.47,.33},Post+V{S,.47,.94},.173,.211,Patina,8);
     }

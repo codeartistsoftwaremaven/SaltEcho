@@ -33,6 +33,17 @@
     "source": "https://polyhaven.com/a/brown_leather",
     "usage": "/Game/Harbor/Surveyor"
   },
+  "eyebrows-angle-up.target.gz": {
+    "authors": "MakeHuman Community",
+    "bytes": 1433,
+    "download": "https://api.github.com/repos/makehumancommunity/mpfb2/git/blobs/d25825b05682a94ca76c89281ed73a98712fed7a",
+    "item": "MPFB2 targets/eyebrows/eyebrows-angle-up.target.gz",
+    "license": "CC0-1.0",
+    "sha256": "87bcf04d2bc5aad60d5a403c00eda5ec567141fc38fe6a19f8c65994ba7633b5",
+    "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/eyebrows/eyebrows-angle-up.target.gz",
+    "strength": 0.137,
+    "usage": "Lin facial shape / eyebrows-angle-up"
+  },
   "head.target.gz": {
     "authors": "MakeHuman Community / Data Collection AB, Joel Palmius, Jonas Hauquier",
     "bytes": 135687,
@@ -42,6 +53,83 @@
     "sha256": "ee17da733288434e5b6fa120497f1fa6e72bf7faad5d694b0431d7275139170d",
     "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/macrodetails/asian-female-young.target.gz",
     "usage": "/Game/Harbor/Surveyor/SK_Lin, adult full-body fitting block, fitted jacket, face and ears"
+  },
+  "l-cheek-bones-incr.target.gz": {
+    "authors": "MakeHuman Community",
+    "bytes": 305,
+    "download": "https://api.github.com/repos/makehumancommunity/mpfb2/git/blobs/6dcd1f96fa7666811605c46753d61a4984c4c634",
+    "item": "MPFB2 targets/cheek/l-cheek-bones-incr.target.gz",
+    "license": "CC0-1.0",
+    "sha256": "ea5aa60abcc2926e61cdabf5d40701c2b23b3f8027f949cea0b80bcbc55df301",
+    "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/cheek/l-cheek-bones-incr.target.gz",
+    "strength": 0.175,
+    "usage": "Lin facial shape / l-cheek-bones-incr"
+  },
+  "mouth-angles-up.target.gz": {
+    "authors": "MakeHuman Community",
+    "bytes": 1529,
+    "download": "https://api.github.com/repos/makehumancommunity/mpfb2/git/blobs/96ed7003b439e118fdb35858a99a44b195fd77c1",
+    "item": "MPFB2 targets/mouth/mouth-angles-up.target.gz",
+    "license": "CC0-1.0",
+    "sha256": "81fb84776356e4f1f1f99bd6f7d16707f385568ed585df4d1826de8ff76e778f",
+    "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/mouth/mouth-angles-up.target.gz",
+    "strength": 0.088,
+    "usage": "Lin facial shape / mouth-angles-up"
+  },
+  "mouth-cupidsbow-incr.target.gz": {
+    "authors": "MakeHuman Community",
+    "bytes": 483,
+    "download": "https://api.github.com/repos/makehumancommunity/mpfb2/git/blobs/d0ea64ed7629e53e4b90043ed34df0bb364fa6df",
+    "item": "MPFB2 targets/mouth/mouth-cupidsbow-incr.target.gz",
+    "license": "CC0-1.0",
+    "sha256": "b8d7bfcdb811d56ab47d5a0c87c5de083695670a59126bb3e792cb8a0d760813",
+    "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/mouth/mouth-cupidsbow-incr.target.gz",
+    "strength": 0.289,
+    "usage": "Lin facial shape / mouth-cupidsbow-incr"
+  },
+  "mouth-dimples-in.target.gz": {
+    "authors": "MakeHuman Community",
+    "bytes": 206,
+    "download": "https://api.github.com/repos/makehumancommunity/mpfb2/git/blobs/8b96743d0cd21c811fa00e5b022076617d4eaf0f",
+    "item": "MPFB2 targets/mouth/mouth-dimples-in.target.gz",
+    "license": "CC0-1.0",
+    "sha256": "34dfeac497331292d5895c03863459c6b07a7bc34c1aee14088aac7767585479",
+    "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/mouth/mouth-dimples-in.target.gz",
+    "strength": 0.116,
+    "usage": "Lin facial shape / mouth-dimples-in"
+  },
+  "mouth-lowerlip-volume-incr.target.gz": {
+    "authors": "MakeHuman Community",
+    "bytes": 896,
+    "download": "https://api.github.com/repos/makehumancommunity/mpfb2/git/blobs/5b355ad4514e4a8fb0cafc5c03b56825afc58341",
+    "item": "MPFB2 targets/mouth/mouth-lowerlip-volume-incr.target.gz",
+    "license": "CC0-1.0",
+    "sha256": "6eefdf010318ac86aa59aeefffdf1f7e566f280a04e9843003b0543b4dc99179",
+    "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/mouth/mouth-lowerlip-volume-incr.target.gz",
+    "strength": 0.137,
+    "usage": "Lin facial shape / mouth-lowerlip-volume-incr"
+  },
+  "mouth-upperlip-volume-incr.target.gz": {
+    "authors": "MakeHuman Community",
+    "bytes": 861,
+    "download": "https://api.github.com/repos/makehumancommunity/mpfb2/git/blobs/1b1ad69e27ae330a6a88b03869c7fbc5344e5cfc",
+    "item": "MPFB2 targets/mouth/mouth-upperlip-volume-incr.target.gz",
+    "license": "CC0-1.0",
+    "sha256": "e11c109910b3941d5b6c809f6a1c28c12bf08f67f5c126d109002c1aacd43ef6",
+    "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/mouth/mouth-upperlip-volume-incr.target.gz",
+    "strength": 0.18,
+    "usage": "Lin facial shape / mouth-upperlip-volume-incr"
+  },
+  "r-cheek-bones-incr.target.gz": {
+    "authors": "MakeHuman Community",
+    "bytes": 310,
+    "download": "https://api.github.com/repos/makehumancommunity/mpfb2/git/blobs/3eca5afc671d5b66d7bd1ec9b189bfc44e40f56d",
+    "item": "MPFB2 targets/cheek/r-cheek-bones-incr.target.gz",
+    "license": "CC0-1.0",
+    "sha256": "c608528b9e5e1c670179cfb502dab3d9478a77bb942f7c8186cd072a7369e9b9",
+    "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/cheek/r-cheek-bones-incr.target.gz",
+    "strength": 0.14,
+    "usage": "Lin facial shape / r-cheek-bones-incr"
   },
   "red_sandstone_wall_diff_1k.jpg": {
     "authors": {

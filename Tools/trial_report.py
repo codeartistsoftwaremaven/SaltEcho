@@ -13,7 +13,7 @@ MARKS = set(("restart preview innerBell chart surfaceCard firstLiftHint chartExi
 def validate(d):
     def seconds(n):
         return type(n) in (float, int) and 0 <= n < 1e8 and math.isfinite(n)
-    if not isinstance(d, dict) or set(d) != FIELDS or d['version'] not in ('0.9.2','0.10.0-preview.1','0.11.0-preview.1','0.12.0-preview.1','0.12.1','0.13.0') or d['group'] not in ('A','B'):
+    if not isinstance(d, dict) or set(d) != FIELDS or d['version'] not in ('0.9.2','0.10.0-preview.1','0.11.0-preview.1','0.12.0-preview.1','0.12.1','0.13.0','0.14.0') or d['group'] not in ('A','B'):
         return False
     marks = d['firstSeenSeconds']
     if not isinstance(marks,dict) or not marks.keys() <= MARKS or not seconds(d['activeSeconds']):

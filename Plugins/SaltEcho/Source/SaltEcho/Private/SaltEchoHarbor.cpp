@@ -32,6 +32,7 @@ void ASaltEchoHarbor::BeginPlay()
     auto* Infill=Pass?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/PortKit/M_Infill.M_Infill"),nullptr,LOAD_NoWarn):nullptr;
     auto* Copper=Pass?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/PortKit/M_Copper.M_Copper"),nullptr,LOAD_NoWarn):nullptr;
     const bool Ready=Ashlar && Infill;
+    UpperQuay=Ready && Pass==1;
     if(ShorePass>0) DressShore(Ready && Pass==1);
     MakePalette();
     {

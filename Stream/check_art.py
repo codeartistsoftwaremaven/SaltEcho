@@ -46,6 +46,44 @@ async def sample():
     try:
         await reset()
         await step(still='arrival')
+        if os.getenv('LIN_UPPER_QUAY'):
+            # From the real spawn. All walking and turns go over the player socket.
+            async def go(axis,goal,run=False):
+                for _ in range(4):
+                    sign=1 if goal>f[axis] else -1
+                    if abs(f[axis]-goal)<.26:return
+                    await aim((0 if sign==1 else 180) if axis==5 else sign*90,-6)
+                    if run and sign*(goal-f[axis])>4:
+                        await walk(17,lambda:sign*(goal-f[axis])<3.2,35)
+                    await walk(1,lambda:sign*(goal-f[axis])<.27,35)
+                    await hold(n=8)
+                assert abs(f[axis]-goal)<.44,(goal,f[:9])
+            await go(6,-28.97,True)
+            await go(5,-11.,True)
+            await aim(0,12);await step(still='foot')
+            await go(5,5.)
+            await aim(0,10);await step(still='rise')
+            await go(5,15.4)
+            await aim(-26,4);await step(still='landing')
+            assert abs(f[7]-10.49)<.09,f[:9]
+            for x,name in ((18.75,'tally'),(24.25,'bowl')):
+                await go(5,x)
+                await aim(-90,0);await step(still=name+'door')
+                await go(6,-32.9)
+                await aim(-90,-12)
+                await step(still=name)
+                assert abs(f[7]-10.49)<.09 and f[6]<-32.5,f[:9]
+                await go(6,-29.15)
+            await go(5,31.35)
+            await aim(41,-7);await step(still='overlook')
+            await go(5,15.6)
+            await aim(180,-15);await step(still='down')
+            await go(5,-9.2)
+            await hold(n=10)
+            await step(still='returned')
+            assert f[7]<1.1 and f[5]<-8.5,f[:9]
+            print('PASS: walked up, entered both rooms and returned to the salt')
+            return
         if os.getenv('LIN_WALL'):
             for yaw in range(170,191):
                 await aim(yaw,0)

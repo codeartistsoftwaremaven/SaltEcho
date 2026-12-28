@@ -35,6 +35,7 @@ for side,s in [('L',-1),('R',1)]:
         ('Arm','Clavicle'+side,.215,1.405),('Forearm','Arm'+side,.215,1.111),
         ('Palm','Forearm'+side,.215,.838),('Digits','Palm'+side,.229,.754)]:
         bone(name+side,parent,(0,s*dy,z))
+    bone('Gore'+side,hips,(.039,s*.103,.915))
     for k in range(5):
         bone('Tip%d'%k+side,'Digits'+side if k else 'Palm'+side,
              ((k-2.5)*.018 if k else .042,s*.222,.734 if k else .795))
@@ -66,6 +67,15 @@ def mix(a,b,t):
     return {a:1-t,b:t}
 def curve(a,n):
     return math.copysign(abs(a)**n,a)
+# Fold ridges follow the bias between the hip belt and the shoulder seams.
+def crease(p):
+    x,y,z=p
+    if .91<z<1.36:
+        h=z-.95
+        tension=.5+.5*sin(19*y+3*z)
+        ripple=sin(102*h+9*y+1.7*sin(18*y+5*z))
+        return (.003+.006*tension)*ripple*(.4+.6*abs(y)*5)
+    return 0.
 def stack(b,dye,rows,n=20,sq=1,wr=0,texture=1):
     rings=[];m=len(rows)
     for i,(z,x,y,r,w,*opt) in enumerate(rows):
@@ -74,6 +84,9 @@ def stack(b,dye,rows,n=20,sq=1,wr=0,texture=1):
             a=2*pi*j/n
             t=1+wr*(.6*sin(a*5+i*.9)+.45*sin(a*8-i*.57)+.31*sin(a*3+i))
             p=(x+r*curve(cos(a),sq)*t,y+w*curve(sin(a),sq)*t,z+wr*.11*sin(2*a+i*.86))
+            if dye=='storm':
+                dx=crease(p)
+                p=(p[0]+dx*cos(a),p[1]+dx*sin(a),p[2])
             ring.append(add(p,b(p) if callable(b) else b))
         rings.append(ring)
         if i:
@@ -134,20 +147,21 @@ for f in polys:
     face([indices[k] for k in f[::-1]],'lip' if lip else 'skin',.88 if abs(q.y-5.785)<.1 else 1.)
 for s in (-1,1):
     bead(head,'salt',hp((.276*s,5.793,1.101)),(.0131,.0137,.0123))
+    tube(head,'dark',[hp((s*x,y,z)) for x,y,z in [(.18,5.79,1.18),(.265,5.837,1.235),(.38,5.804,1.13)]],[.0008,.0016,.0006],6)
     bead(head,'eye',hp((.276*s,5.793,1.218)),(.003,.0055,.0058))
     tube(head,'hair',[hp((s*x,y,z)) for x,y,z in [(.115,5.986,1.28),(.28,6.02,1.23),(.415,6,1.147),(.52,5.944,1.03)]],[.002,.004,.003,.0007])
 # Comb the cap into the tie. Individual locks turn back at the temples.
 stack(head,'hair',[(1.545,-.035,0,.018,.046),(1.578,-.032,0,.041,.069),(1.627,-.002,0,.083,.084),
     (1.661,.017,0,.108,.083),(1.69,.018,0,.088,.073),(1.719,.021,0,.057,.05),(1.731,.02,0,.012,.012)],34,1,.038)
 for s in [-1,1]:
-    for i in range(14):
-        t=i/13
+    for i in range(22):
+        t=i/21
         tube(head,'shine' if i%5==0 else 'hair',[(.112-.06*t,s*(.035+.034*t),1.665-.048*t),
              (.053-.03*t,s*(.064+.015*t),1.709-.087*t),(-.018,s*(.072+.008*t),1.697-.10*t),
              (-.079,s*.045,1.63-.05*t),(-.102,s*.012,1.586)],[.001,.005,.008,.007,.003],7)
 tube(tail,'dark',[(-.075,0,1.591),(-.105,0,1.585)],.022)
-for i in range(23):
-    a=i*2*pi/23;dy=.018*sin(a);dx=.015*cos(a)
+for i in range(29):
+    a=i*2*pi/29;dy=.018*sin(a);dx=.015*cos(a)
     tube(tail,'shine' if i%5==0 else 'hair',[(-.10,dy*.7,1.59),(-.134+dx,dy-.012,1.59+dx),
         (-.148+dx*1.4,dy*1.5-.039,1.535),(-.136+dx,dy-.068,1.48),
         (-.154+dx*1.4,dy-.10,1.426+rand.uniform(-.025,.022))],[.005,.012,.011,.008,.001],7)
@@ -203,7 +217,14 @@ def wear(name):
     print('FITTED',name,len(ids))
 for garment in ('boots_ankle','pants_wool','gloves_hand'):wear(garment)
 # Taped seams, side gores, reinforced yoke and double folded hood.
-def torso(p):return mix(hips,chest,(p[2]-.989)/.247)
+# The shell rises over each thigh independently. The centre zip is shared.
+def torso(p):
+    x,y,z=p
+    if z>=1.064:return mix(hips,chest,(z-1.064)/.188)
+    a=max(0,min(1,(1.064-z)/.222))*max(0,min(1,(x+.073)/.113))
+    r=max(0,min(1,.5+y/.095))
+    return {hips:1-a,'GoreL':a*(1-r),'GoreR':a*r}
+
 stack(torso,'storm',[(z,x,0,r,w,*d) for z,x,r,w,*d in [
     (.842,-.011,.151,.208),(.856,-.01,.154,.209,'rust'),(.871,-.01,.14,.202),(.885,-.012,.151,.204),(.907,-.008,.14,.197),(.918,-.008,.146,.192),
     (.946,-.006,.135,.178),(.99,-.009,.123,.167),(1.021,-.007,.117,.163),
@@ -224,19 +245,41 @@ stack(hips,'strap',[(.975,-.008,0,.129,.17),(1.005,-.009,0,.137,.176),(1.032,-.0
 shape(hips,'alloy',(.132,0,1.002),(.021,.057,.04))
 for side,s in [('L',-1),('R',1)]:
     thigh,shin,foot,arm,fore,palm,digits=[k+side for k in ('Thigh','Shin','Foot','Arm','Forearm','Palm','Digits')]
-    shape(thigh,'panel',(.004,s*.169,.69),(.135,.033,.163))
-    shape(thigh,'olive',(.009,s*.186,.744),(.143,.024,.056))
-    shape(thigh,'strap',(.034,s*.2,.732),(.023,.007,.029))
+    shape(thigh,'panel',(.004,s*.164,.658),(.123,.033,.127))
+    shape(thigh,'olive',(.009,s*.18,.702),(.143,.024,.056))
+    shape(thigh,'strap',(.034,s*.193,.691),(.023,.007,.029))
+    # Keep the MakeHuman ankle and fit a continuous last under its heel and arch.
+    # The lugs share a single ground plane, 12.5 cm under the ankle pivot.
+    def last(z,c,length,width,mat):
+        return (z,c,s*.103,length,width,mat)
+    stack(foot,'rubber',[last(*a) for a in [
+        (.007,.049,.139,.061,'rubber'),(.021,.050,.141,.063,'rubber'),
+        (.028,.050,.141,.063,'suede'),(.038,.050,.140,.062,'rubber'),
+        (.060,.049,.137,.062,'rubber'),(.079,.045,.127,.060,'boot'),
+        (.085,.038,.118,.058,'suede')]],24,.63)
+    for j in range(7):
+        for k in (-1,1):
+            shape(foot,'rubber',(-.063+j*.0375,s*.103+k*.029,.006),(.027,.045,.012),.42,8)
+    stack(foot,'boot',[(.065,.011,s*.103,.093,.065),(.113,.004,s*.103,.08,.064,'suede'),
+                       (.165,-.009,s*.103,.069,.066),(.182,-.007,s*.103,.073,.066,'boot'),
+                       (.202,-.006,s*.103,.070,.068,'suede')],19,.82,.021)
+    shape(foot,'dark',(.068,s*.103,.137),(.025,.073,.132),.6)
+    for k in range(5):
+        z=.09+k*.019
+        x=.104-.005*k
+        tube(foot,'thread',[(x-.018,s*.103-.038,z),(x,s*.103,z+.006),(x-.018,s*.103+.038,z+.011)],.0025,6)
+    for k in range(8):
+        tube(foot,'salt',[(.014*k+.030,s*.165,.033),(.014*k+.034,s*.165,.034+.002*(k%3))],.0014,5)
     def sleeve(p):
         z=p[2]
         if z>1.32:return mix(arm,chest,.6*(z-1.32)/.135)
         return mix(fore,arm,(z-1.03)/.159)
     stack(sleeve,'storm',[(z,x,y*s,r,w,*d) for z,x,y,r,w,*d in [
         (.825,0,.215,.05,.046),(.846,0,.215,.052,.046,'dark'),(.861,0,.215,.057,.049,'rust'),
-        (.879,.006,.215,.064,.058),(.904,-.009,.215,.055,.054),(.927,.005,.215,.064,.059),(.943,.001,.215,.057,.055),(.961,.002,.215,.063,.061),
+        (.879,.006,.215,.064,.058),(.896,-.003,.215,.058,.049),(.909,-.008,.215,.061,.055),(.915,-.006,.215,.054,.052),(.927,.005,.215,.064,.059),(.943,.001,.215,.057,.055),(.961,.002,.215,.063,.061),
         (1.015,0,.217,.069,.063),(1.077,-.01,.22,.072,.063),(1.094,0,.221,.063,.061),
         (1.123,-.011,.222,.071,.065,'rust'),(1.148,-.008,.22,.078,.068),
-        (1.165,-.002,.218,.066,.059),(1.251,0,.215,.072,.07),(1.322,0,.209,.082,.073),
+        (1.165,-.002,.218,.066,.059),(1.189,.003,.214,.078,.073),(1.211,-.003,.215,.067,.064),(1.251,0,.215,.072,.07),(1.322,0,.209,.082,.073),
         (1.373,0,.19,.086,.081,'rust'),(1.415,-.005,.17,.073,.076,'rust'),
         (1.446,-.005,.143,.05,.056,'storm')]],22,1,.044)
     shape(arm,'rust',(-.004,s*.283,1.285),(.086,.009,.081))
@@ -247,9 +290,13 @@ for side,s in [('L',-1),('R',1)]:
     shape(chest,'alloy',(.135,.104*s,1.225),(.008,.033,.014))
 # Waxed canvas rolltop, separate leather toe, bellows pocket, tension straps.
 stack(pack,'duck',[(z,x,0,r,w,*d) for z,x,r,w,*d in [
-    (.99,-.179,.063,.125),(1.015,-.189,.084,.155,'suede'),(1.068,-.196,.09,.156,'suede'),
+    (.99,-.179,.063,.125),(1.015,-.189,.084,.155,'suede'),(1.049,-.19,.083,.157),(1.068,-.196,.09,.156,'suede'),
     (1.142,-.198,.081,.144),(1.176,-.202,.091,.158),(1.27,-.195,.085,.155),
-    (1.323,-.187,.087,.148),(1.345,-.178,.076,.143),(1.372,-.171,.07,.138)]],28,.44,.031)
+    (1.323,-.187,.087,.148),(1.345,-.178,.076,.143),(1.372,-.171,.07,.138)]],32,.59,.064)
+for s in [-1,1]:
+    tube(pack,'strap',[(-.262,s*.095,1.31),(-.298,s*.097,1.256),(-.314,s*.092,1.194),(-.313,s*.09,1.098)],.009)
+    shape(pack,'brass',(-.316,s*.092,1.171),(.014,.032,.023))
+    tube(pack,'thread',[(-.268,s*.10,1.33),(-.28,s*.051,1.335),(-.272,0,1.321)],.002)
 shape(pack,'duck',(-.278,0,1.164),(.063,.227,.167),.32,20)
 shape(pack,'strap',(-.305,0,1.205),(.02,.224,.062))
 shape(pack,'duck',(-.295,0,1.221),(.047,.232,.057))

@@ -141,6 +141,13 @@ void ASurveyor::Tick(float DeltaSeconds)
             Pitch=Plate==1?6.8f:5.f;
         }
     }
+#if !UE_BUILD_SHIPPING
+    if(Cloud && FirstPlay && !Deep && FParse::Param(FCommandLine::Get(),TEXT("SaltWallTest"))){
+        GetCharacterMovement()->StopMovementImmediately();
+        SetActorLocation(FVector(6350,-2860,94.8),false,nullptr,ETeleportType::TeleportPhysics);
+        Pitch=0.f;
+    }
+#endif
     PC->SetControlRotation(FRotator(Pitch,Yaw,0));
     GetCharacterMovement()->MaxWalkSpeed=(Cloud ? bool(Keys&16) : PC->IsInputKeyDown(EKeys::LeftShift))?520.f:310.f;
     auto* Walk=GetCharacterMovement();
@@ -174,8 +181,12 @@ void ASurveyor::Tick(float DeltaSeconds)
     // Roll the torso over the planted palms. Counter-rotate the hips so
     // the pivot stays behind the brass lip instead of pushing knees into it.
     const double Tilt=Lin && Haul>=0?SaltKit::VaultLean(U):0.;
-    Joints[0]->SetRelativeLocation(FVector(-Lean*1.49-100.*SaltKit::HipShift(Lean,Tilt),Sway.Y*100.,-92.+Sway.Z*100.-Load*6.2-Crouch*100.-(Lin && Haul>=0?100.*SaltKit::PullDepth(U):0.)));
-    Joints[0]->SetRelativeRotation(FRotator(-Lean-Tilt,2.1f*Weight*FMath::Sin(Stride),0));
+    const bool Vault=Lin && Haul>=0.f;
+    const SaltKit::StepOver Plant(Vault?U:0.,Feet.X*.01-54.45,Feet.Z*.01-SaltBasin::Floor+9.26,
+        Lean,Load,ClimbingUp?1.15:GrabFrom.X*.01-54.45);
+    Joints[0]->SetRelativeLocation(Vault?FVector(100.*Plant.OffsetX,0.,100.*Plant.OffsetZ):
+        FVector(-Lean*1.49,Sway.Y*100.,-92.+Sway.Z*100.-Load*6.2-Crouch*100.));
+    Joints[0]->SetRelativeRotation(FRotator(Vault?-Plant.Pitch:-Lean,Vault?0.:2.1*Weight*FMath::Sin(Stride),0));
     const double Grip=Haul<0.f?0.:SaltHarbor::Ease((.487-U)/.135);
     const double Slope=Lean*SaltKit::Pi/180.;
     const double ShoulderX=Feet.X*.01-Lean*.0149+1.405*std::sin(Slope);
@@ -202,6 +213,7 @@ void ASurveyor::Tick(float DeltaSeconds)
             if(I==3 || I==7)A+=Clear*(Lean+Tilt+8.-A);
             if(I==4 || I==8)A+=Clear*(19.-A);
         }
+        if(Vault)A=Plant.Leg(I,A);
         double Roll=0;
         if(I==3 || I==7)A+=Grip*(Pose.Upper+Lean-A);
         if(I==4 || I==8)A+=Grip*(Pose.Lower-A);
@@ -285,6 +297,19 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     FacingPlates=FacingRunes=false;
     if(Site.IsValid() && Site->Basin.Inside){
         const auto& Dig=Site->Basin.Finds;
+#if !UE_BUILD_SHIPPING
+        int32 Inspection=0;
+        if(FirstPlay && Dig.Active==2 && FParse::Value(FCommandLine::Get(),TEXT("SaltStudyView="),Inspection)){
+            const FVector Aim=GetActorLocation()+FVector(0,0,-22);
+            const FRotator Orbit(-8,GetActorRotation().Yaw+Inspection,0);
+            OutResult.Location=Aim-Orbit.Vector()*(Inspection==135?94.:172.);
+            OutResult.Rotation=Orbit;
+            OutResult.FOV=Inspection==135?96.f:68.f;
+            SetNearVisibility(1.f);
+            Site->Lighting(OutResult.Location,OutResult.Rotation,1.f);
+            return;
+        }
+#endif
         // Detail inserts only follow explicit inspection. Do not turn the
         // controller or let the instrument move the free camera underneath.
         if(Dig.Running || Dig.Reconstruct || (Dig.Active && Dig.Time>.53 && Dig.Time<1.95)){
@@ -348,6 +373,10 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     const float Limit=Blocked?FMath::Max(0.f,Hit.Time-.008f):1.f;
     ArmFraction=FMath::Min(Limit,FMath::FInterpTo(ArmFraction,Limit,DeltaTime,9.f));
     OutResult.Location=Pivot+(Target-Pivot)*ArmFraction;
+#if !UE_BUILD_SHIPPING
+    if(FirstPlay && FParse::Param(FCommandLine::Get(),TEXT("SaltWallTest")))
+        UE_LOG(LogTemp,Display,TEXT("SALT_CLEARANCE %.4f %.4f %.4f"),Yaw,Pivot.X,OutResult.Location.X);
+#endif
     OutResult.Rotation=FRotator(Pitch,Yaw,0);
     OutResult.FOV=86.f-8.f*Braced+5.f*Reveal;
 #if !UE_BUILD_SHIPPING

@@ -54,7 +54,7 @@ class TrialNotes {
         const {innerBell,descent}=this.at;
         const uninterrupted=this.runs===1 && this.at.preview===undefined;
         const interval=uninterrupted && descent>=innerBell?Math.round((descent-innerBell)*10)/10:null;
-        return {version:'0.12.0-preview.1',group:this.group,activeSeconds:Math.round(this.t*10)/10,
+        return {version:'0.12.1',group:this.group,activeSeconds:Math.round(this.t*10)/10,
             runs:this.runs,uninterrupted,secondsToDescent:interval,firstSeenSeconds:{...this.at}};
     }
 }

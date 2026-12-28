@@ -36,7 +36,14 @@ void ASaltEchoHarbor::BeginPlay()
     MakePalette();
     {
         SaltScene::Mesh Site,Port;
-        Site.BuildHarbor(Ready?&Port:nullptr,Pass==2);
+        bool GuardFoot=true;
+#if !UE_BUILD_SHIPPING
+        // Compare identical visuals on a disposable wall replay.
+        GuardFoot=!(FParse::Param(FCommandLine::Get(),TEXT("SaltEchoFirstPlay")) &&
+                    FParse::Param(FCommandLine::Get(),TEXT("SaltWallTest")) &&
+                    FParse::Param(FCommandLine::Get(),TEXT("SaltBareFooting")));
+#endif
+        Site.BuildHarbor(Ready?&Port:nullptr,Pass==2,GuardFoot);
         MakeMesh(Site);
         if(Ready){
             auto* Part=MakeMesh(Port);
@@ -44,6 +51,7 @@ void ASaltEchoHarbor::BeginPlay()
             Part->SetMaterial(SaltScene::Shale,Infill);
             if(Copper)Part->SetMaterial(SaltScene::Patina,Copper);
         }
+        UE_LOG(LogTemp,Display,TEXT("SALT_COPPER %s"),Copper?TEXT("on"):TEXT("off"));
         UE_LOG(LogTemp,Display,TEXT("SALT_PORT %s pass=%d triangles=%d solids=%d"),
             Ready?TEXT("on"):(Pass?TEXT("fallback"):TEXT("off")),Pass,int(Port.Faces.size()),int(Site.Blocks.size()));
     }

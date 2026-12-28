@@ -4,13 +4,21 @@
 #include "BowSurvey.h"
 namespace SaltScene
 {
-void Mesh::BuildHarbor(Mesh* Port,bool Sample)
+void Mesh::BuildHarbor(Mesh* Port,bool Sample,bool GuardFoot)
 {
     if(Port)SaltMasonry::Dress(*Port,Sample);
+    if(Port && !Sample && GuardFoot)SaltMasonry::FootGuards(*this);
     #include "Spall.inl"
     auto Box=[&](double X,double Y,double Z,double W,double D,double H,int M)
     {
         const double Shade=.86+.14*Random();
+        if(Port && !Sample && X==70.5 && Y==-28.){
+            // Keep the original collision shell. Breach owns the replacement bed.
+            const auto Start=Faces.size();
+            Brick({X,Y,Z},{W,D,H},M,true,Shade);
+            Reface(Start,nullptr);
+            return;
+        }
         if(Z==H*.5 && H>=8 && (X<=-47 || std::abs(Y)>=45 || X==116 || (X>=76 && X<=79 && H>=26)))
             Fault({X,Y,Z},{W,D,H},M);
         else Brick({X,Y,Z},{W,D,H},M,true,Shade);

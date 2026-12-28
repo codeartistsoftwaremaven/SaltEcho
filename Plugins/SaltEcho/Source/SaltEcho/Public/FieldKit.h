@@ -362,6 +362,67 @@ inline double PullDepth(double U)
 {
     return .475*SaltHarbor::Ease((U-.285)/.19)*SaltHarbor::Ease((.659-U)/.194);
 }
+// Blend a planted lead foot and a following step with the original wall approach.
+// Values are in metres from the stone lip. The character capsule still follows
+// the original collision sweep in both directions.
+struct StepOver
+{
+    double Pitch,OffsetX,OffsetZ;
+    double HipX,HipZ,T,End;
+    static double Ramp(double U,double A,double B){return SaltHarbor::Ease((U-A)/(B-A));}
+    static double Mix(double A,double B,double F){return A+(B-A)*F;}
+    StepOver(double U,double X,double Z,double Lean,double Load,double Landing):
+        T(U),End(Landing)
+    {
+        const double Tilt=VaultLean(U),OldPitch=Lean+Tilt;
+        const double Blend=Ramp(T,.349,.414);
+        const double Stand=Ramp(T,.82,1.);
+        const double Slide=Ramp(T,.575,.805),Finish=Ramp(T,.775,1.);
+        // Drive the pelvis forward while the shoulder passes the edge. Keep
+        // the trailing shoulder within reach until the front tread is down.
+        const double Advance=Mix(-.657,-.429,Ramp(T,.517,.612))
+            +(.405+.435*End)*Slide+.565*End*Finish;
+        const double Height=-.123+.19*Ramp(T,.39,.515)+.163*Ramp(T,.515,.59)+.37*Ramp(T,.56,.754)
+            +.177*Ramp(T,.712,.86)+.129*Stand+.028*Ramp(T,.95,1.);
+        Pitch=Mix(OldPitch,25.+26.*Ramp(T,.404,.582)-31.*Ramp(T,.586,.818)-20.*Stand,Blend);
+        const double Angle=Pitch*Pi/180.;
+        const double OrigX=X-.0149*Lean-HipShift(Lean,Tilt);
+        const double OrigZ=Z-.92-.062*Load-PullDepth(T);
+        OffsetX=Mix(OrigX,Advance-.906*std::sin(Angle),Blend)-X;
+        OffsetZ=Mix(OrigZ,Height-.906*std::cos(Angle),Blend)-Z;
+        HipX=X+OffsetX+.906*std::sin(Angle);
+        HipZ=Z+OffsetZ+.906*std::cos(Angle);
+    }
+
+    double Leg(int Joint,double Original) const
+    {
+        const bool Lead=Joint==1 || Joint==2 || Joint==9;
+        if(!Lead && Joint!=5 && Joint!=6 && Joint!=10)return Original;
+        const double Blend=Lead?Ramp(T,.482,.531):Ramp(T,.562,.652);
+        const double Fold=Lead?Ramp(T,.361,.453):Ramp(T,.452,.547);
+        if(Fold==0.)return Original;
+        // Tuck the heel behind the knee first. Rotating directly into the
+        // final ankle solve sweeps the toe through the vertical face.
+        const double Front=Lead?141.:113.;
+        const double Lower=Lead?-16.:-43.;
+        const double Raised=Joint==1 || Joint==5?Front+Pitch:Joint==2 || Joint==6?Lower-Front:(Lead?48.:3.)-Lower;
+        const double Folded=Mix(Original,Raised,Fold);
+        if(Blend==0.)return Folded;
+        const double Swing=Lead?Ramp(T,.751,.911):Ramp(T,.617,.751);
+        const double Settle=Ramp(T,.896,.995);
+        const double Next=.533*End;
+        const double Ax=Lead?Mix(-.045,End,Swing):Mix(Mix(-.312,Next,Swing),End,Settle);
+        const double Rise=Lead?.177*(1.-Ramp(T,.516,.553)):.045*(1.-Swing);
+        const double Az=.127+Rise+(Lead?.235:.162)*std::sin(Pi*Swing)
+            +(Lead?0.:.132*std::sin(Pi*Settle));
+        const double Dx=Ax-HipX,Dz=HipZ-Az;
+        const double K=std::acos(std::fmax(-1.,std::fmin(1.,(Dx*Dx+Dz*Dz-.4*.4-.381*.381)/(.8*.381))));
+        const double Thigh=(std::atan2(Dx,Dz)+std::atan2(.381*std::sin(K),.4+.381*std::cos(K)))*180./Pi;
+        const double Knee=-K*180./Pi;
+        double Goal=Joint==1 || Joint==5?Pitch+Thigh:Joint==2 || Joint==6?Knee:-Thigh-Knee;
+        return Mix(Folded,Goal,Blend);
+    }
+};
 inline double Angle(int I,double Phase,double Weight,double Run=0.)
 {
     if(I==15 || I==16)return 8.+Weight*(9.+5.*std::sin(Phase+(I==15?0.:Pi)-.32));

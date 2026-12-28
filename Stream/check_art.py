@@ -46,6 +46,12 @@ async def sample():
     try:
         await reset()
         await step(still='arrival')
+        if os.getenv('LIN_WALL'):
+            for yaw in range(170,191):
+                await aim(yaw,0)
+                await hold(n=4)
+                await step(still='wall%d'%yaw)
+            return
         if os.getenv('LIN_TURNTABLE'):
             for a,label in [(-47,'hand'),(-145,'portrait'),(-90,'left'),(0,'back'),(45,'rear45'),(90,'side'),(135,'threequarter'),(179.9,'face')]:
                 await aim(a+f[8],0)

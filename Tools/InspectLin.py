@@ -35,7 +35,7 @@ objs=fbx['Objects'][0][1]
 mesh=objs['Geometry'][0][1]
 def value(node,k):return node[k][0][0][0]
 points=value(mesh,'Vertices')
-assert len(points)==3*18724
+assert len(points)==3*22184
 uv=[list(zip(*[iter(value(n,'UV'))]*2)) for fields,n in mesh['LayerElementUV']]
 assert len(uv)==3
 assert len(set(uv[1]))>25 and len(set(uv[2]))>12
@@ -46,7 +46,7 @@ for fields,n in objs['Deformer']:
     if fields[2]!=b'Cluster' or 'Indexes' not in n:continue
     for j,w in zip(value(n,'Indexes'),value(n,'Weights')):
         sk[j][links[fields[0]]]=w
-assert len(bones)==34 and len(sk)==len(points)//3
+assert len(bones)==36 and len(sk)==len(points)//3
 assert all(abs(sum(w.values())-1)<.001 for w in sk.values())
 p=base/'Saved/Surveyor/legs.dat'
 p.parent.mkdir(parents=True,exist_ok=True)
@@ -76,7 +76,7 @@ def point(i):
 def coat(tri):
     vs=[point(j) for j in tri]
     return (max(v[2] for v in vs)>=84 and min(v[2] for v in vs)<90 and
-            all(set(sk[j])=={'Pelvis'} for j in tri))
+            all(set(sk[j])<={'Pelvis','GoreL','GoreR'} for j in tri))
 cloth=[f for f in faces if coat(f)]
 def outside(x,y,z):
     # +X ray vs intersections with constant-Z contour

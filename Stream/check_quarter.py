@@ -14,6 +14,10 @@ async def inspect(berth=False,chapter=None,field=False):
     film=out/'mantle'
     capture=profile and os.environ.get('SALT_ECHO_CLIMB_MOVIE')=='1'
     frames=[]
+    study=out/'squat'
+    filming=False
+    takes=[]
+    if os.getenv('SALT_STUDY_MOVIE'):study.mkdir(exist_ok=True)
     if capture:film.mkdir(exist_ok=True)
     async def step(k=0,e=0,r=0,x=0,y=0,active=1):
         nonlocal f,cue,picture,next_pose
@@ -26,6 +30,10 @@ async def inspect(berth=False,chapter=None,field=False):
         assert len(f)>=32,fields
         picture=packet[n+2:]
         ws.write_message('ack')
+        if filming:
+            filename='%04d.jpg'%len(takes)
+            takes.append((filename,time.monotonic(),f[47]))
+            (study/filename).write_bytes(picture)
         if capture and len(f)>37 and (frames or f[37]>=0.) and len(frames)<300:
             filename='%04d.jpg'%len(frames)
             frames.append((filename,time.monotonic(),f[37]))
@@ -208,7 +216,13 @@ async def inspect(berth=False,chapter=None,field=False):
             await face(0.)
             await walk(69.,2.43,.19)
             await face(-77.)
+            filming=bool(os.getenv('SALT_STUDY_MOVIE'))
             await examine(2,'whorl')
+            if filming:
+                filming=False
+                (study/'timing.json').write_text(json.dumps(takes))
+                print('PASS: low inspection',len(takes))
+                if os.getenv('SALT_STUDY_MOVIE')=='only':return
             await face(0.)
             await walk(69.,3.65,.18)
             await walk(71.9,4.66,.19)

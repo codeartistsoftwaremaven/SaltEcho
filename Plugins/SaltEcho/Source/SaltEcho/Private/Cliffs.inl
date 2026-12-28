@@ -27,6 +27,12 @@ auto Outcrop=[&](double X,double Y,double RX,double RY,double H,int M)
             Next[J]={X+RX*(L*std::cos(A)+T*Lean),Y+RY*L*std::sin(A),
                 ((Slice==0)?-.36:2.32+(H-2.32)*T)+(.2+T)*std::cos(A+Phase)*.68+T*(.325*Scar-.55*Rift)-Crown*H*.135};
         }
+        // A rockfall tore out the crest behind the broken masonry. Reshape
+        // the high outcrop only, preserving the stream of random rock samples.
+        if(Port && !Sample && X==76. && Y>-34. && Y<-22.){
+            const double Drop=SaltHarbor::Ease((6.-std::abs(Y+27.6))/3.8);
+            for(auto& P:Next) P.Z-=Drop*.86*std::max(0.,P.Z-16.);
+        }
         if (Slice>0)
         {
             double Shade=.67+.29*Random();
@@ -34,7 +40,7 @@ auto Outcrop=[&](double X,double Y,double RX,double RY,double H,int M)
             {
                 int K=(J+1)%Sides;
                 Quad(Last[J],Last[K],Next[K],Next[J],Slice%3?M:Shale,Shade);
-                if (Slice==14) Tri(Next[J],Next[K],{X+RX*Lean,Y,H*(.91+.041*std::sin(Y))},M);
+                if (Slice==14) Tri(Next[J],Next[K],{X+RX*Lean,Y,(Port && !Sample && X==76. && Y>-34. && Y<-22.)?Next[J].Z:H*(.91+.041*std::sin(Y))},M);
             }
         }
         for (int J=0;J<Sides;++J) Last[J]=Next[J];

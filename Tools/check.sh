@@ -34,11 +34,14 @@ mkdir -p "$out"
 "$out/check"
 "$cxx" "${flags[@]}" Tests/Scene.cpp "$P/Private/HarborScene.cpp" "$P/Private/Ferry.cpp" -o "$out/scene"
 "$out/scene"
+"$cxx" "${flags[@]}" Tests/Wall.cpp "$P/Private/HarborScene.cpp" -o "$out/wall"
+"$out/wall"
 "$cxx" "${flags[@]}" Tests/Basin.cpp "$P/Private/HarborScene.cpp" -o "$out/basin"
 "$out/basin"
 python3 Tools/PortLayout.py --check
 python3 Tests/FieldAssets.py
 python3 Tools/InspectLin.py
+python3 -B Tests/Hem.py --strict
 "$cxx" "${flags[@]}" Tests/Skinned.cpp -o "$out/skinned"
 "$out/skinned"
 python3 Tests/Package.py

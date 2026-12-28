@@ -48,7 +48,7 @@ bool ASurveyor::LoadLin()
         auto* Mat=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Harbor/Surveyor/M_%s.M_%s"),*Name,*Name),nullptr,LOAD_NoWarn);
         if(Mat)Cloth.Add(Mat);
     }
-    if(!Asset || Cloth.Num()!=6 || Asset->GetRefSkeleton().GetNum()!=34){
+    if(!Asset || Cloth.Num()!=6 || Asset->GetRefSkeleton().GetNum()!=36){
         UE_LOG(LogTemp,Warning,TEXT("SALT_SURVEYOR fallback mesh=%d bones=%d materials=%d"),Asset!=nullptr,Asset?Asset->GetRefSkeleton().GetNum():0,Cloth.Num());
         return false;
     }
@@ -143,28 +143,44 @@ void ASurveyor::AnimateLin(float Dt,float Weight,float Study,bool Scope)
             const int Arm=Side<0?3:7;
             const int Palm=Side<0?12:13;
             const double Support=SaltHarbor::Ease((Haul-.16)/.116)*
-                SaltHarbor::Ease(((Side<0?.632:.657)-Haul)/.117);
+                SaltHarbor::Ease(((Side<0?.644:.672)-Haul)/.117);
             if(Support<=0.)continue;
             const FVector Base=Anchor(Arm);
             const FVector Target(5436.8,GetActorLocation().Y+Side*21.5,-15426.+1.74);
-            const FVector Delta=Root.InverseTransformPosition(Target)-Base;
+            // On release move the wrist along a rising arc *before* solving
+            // the elbow. A linear mix of two solved forearms dips below the
+            // deck while the fingers rotate from horizontal to vertical.
+            const bool Releasing=Haul>.515f;
+            FVector Goal=Root.InverseTransformPosition(Target);
+            if(Releasing){
+                const FVector Free=Drives[Palm].GetLocation();
+                Goal=FMath::Lerp(Free,Goal,Support);
+                FVector World=Root.TransformPosition(Goal);
+                World.Z=FMath::Max(World.Z,Target.Z+20.*(1.-Support));
+                Goal=Root.InverseTransformPosition(World);
+            }
+            const FVector Delta=Goal-Base;
             const FVector Line=Delta.GetSafeNormal();
             const double D=FMath::Clamp(Delta.Size(),3.,56.66);
             const FVector Wrist=Base+Line*D;
             const double Along=(D*D+29.4*29.4-27.3*27.3)/(2.*D);
-            const FVector Out(-.6,Side*.51,-1.);
+            const FVector FreeElbow=(Drives[Arm+1].GetLocation()-Base).GetSafeNormal();
+            const FVector Pole(-.6,Side*.51,-1.);
+            const FVector Out=Releasing?FMath::Lerp(FreeElbow,Pole,Support):Pole;
             const FVector Elbow=Base+Line*Along+(Out-Line*(Out|Line)).GetSafeNormal()*
                 FMath::Sqrt(FMath::Max(0.,29.4*29.4-Along*Along));
             auto BlendJoint=[&](int I,FQuat Q,FVector P){
                 const FTransform Old=Drives[I];
-                Drives[I].Blend(Old,FTransform(Q,P),Support);
+                Drives[I].Blend(Old,FTransform(Q,P),Releasing?1.:Support);
             };
             BlendJoint(Arm,FQuat::FindBetweenNormals(-FVector::UpVector,(Elbow-Base).GetSafeNormal()),Base);
             BlendJoint(Arm+1,FQuat::FindBetweenNormals(-FVector::UpVector,(Wrist-Elbow).GetSafeNormal()),Elbow);
             const FQuat Flat=Root.GetRotation().Inverse()*FRotationMatrix::MakeFromXY(
                 FVector(0,-Side,0),FVector(0,0,Side)).ToQuat();
-            BlendJoint(Palm,Flat,Wrist);
-            BlendJoint(Palm+3,Flat,Wrist+Flat.RotateVector(Anchor(Palm+3)-Anchor(Palm)));
+            const FQuat Hand=Releasing?FQuat::Slerp(Drives[Palm].GetRotation(),Flat,Support):Flat;
+            const FQuat Digits=Releasing?FQuat::Slerp(Drives[Palm+3].GetRotation(),Flat,Support):Flat;
+            BlendJoint(Palm,Hand,Wrist);
+            BlendJoint(Palm+3,Digits,Wrist+Hand.RotateVector(Anchor(Palm+3)-Anchor(Palm)));
         }
     }
     GloveError=-1.;
@@ -175,6 +191,14 @@ void ASurveyor::AnimateLin(float Dt,float Weight,float Study,bool Scope)
         const auto& B=BindLin[I];
         FQuat Rot=Drives[Id].GetRotation();
         FVector Pos=Drives[Id].TransformPosition(B.GetLocation()-Anchor(Id));
+        if(Name==TEXT("GoreL") || Name==TEXT("GoreR")){
+            // Lift one front panel per bent thigh; the centre zip shares both.
+            const int Leg=Name==TEXT("GoreL")?1:5;
+            const FVector Axis=Drives[Leg].GetRotation().RotateVector(-FVector::UpVector);
+            const double Angle=FMath::RadiansToDegrees(FMath::Atan2(Axis.X,-Axis.Z));
+            const double Fold=SaltHarbor::Ease(Angle/86.);
+            Pos+=FVector(4.6,0.,16.5)*Fold;
+        }
         if(Name==TEXT("Transit")){
             Pos=FMath::Lerp(Pos,FVector(19.,3.,160.),Raise);
             Pos.X+=12.*FMath::Sin(Raise*PI);
@@ -201,6 +225,14 @@ void ASurveyor::AnimateLin(float Dt,float Weight,float Study,bool Scope)
             // Centimetres. Also capture complete skin transforms for offline glove verification.
             auto Probe=[&](FVector P){return Lin->GetComponentTransform().TransformPosition(
                 PoseLin[I].TransformPosition(B.InverseTransformPosition(P)));};
+            if(Name==TEXT("Pelvis") || Id==1 || Id==2 || Id==5 || Id==6 || Id==9 || Id==10 ||
+               Name==TEXT("PalmL") || Name==TEXT("PalmR") || Name==TEXT("DigitsL") || Name==TEXT("DigitsR")){
+                const auto O=Probe(FVector::ZeroVector);
+                UE_LOG(LogTemp,Display,TEXT("SALT_TRANSFER %llu %.5f %.6f %d %s %s %s %s %s"),
+                    static_cast<unsigned long long>(GFrameCounter),GetWorld()->GetTimeSeconds(),Haul,ClimbingUp?1:-1,
+                    *Name.ToString(),*O.ToString(),*(Probe(FVector(100,0,0))-O).ToString(),
+                    *(Probe(FVector(0,100,0))-O).ToString(),*(Probe(FVector(0,0,100))-O).ToString());
+            }
             if(Id==12 || Id==13 || Id==15 || Id==16){
                 const auto O=Probe(FVector::ZeroVector);
                 UE_LOG(LogTemp,Display,TEXT("SALT_GLOVE %llu %.6f %d %s %s %s %s"),

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>盐海回声 · 旧港风蚀｜游戏画面对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e181b;color:#f1ecdf;font:16px/1.7 "Microsoft YaHei",sans-serif}main{width:min(1120px,92vw);margin:4vh auto 8vh}header,nav,.row{display:flex;justify-content:space-between;align-items:center;gap:.6em;flex-wrap:wrap}
+header{border-bottom:1px solid #3c4e51;padding-bottom:18px}small,.tag{font:600 13px/1.6 monospace;letter-spacing:.13em;color:#9dd5c9}h1{font-size:clamp(30px,5vw,52px);margin:.4em 0 .1em}h2{margin:32px 0 8px;font-size:23px}p{color:#bbcac9;margin:.5em 0 1.2em}
+a{color:#a7ded4;text-underline-offset:.28em}button,.file{color:#ebf4ef;background:#1c2d31;border:1px solid #3b5155;padding:.45em 1em;border-radius:4px;cursor:pointer;font:inherit;text-decoration:none}button[aria-pressed=true],button:hover,.file:hover{background:#e9b07c;color:#262420;border-color:#e9b07c}
+figure{margin:15px 0;position:relative;aspect-ratio:16/9;background:#030606;isolation:isolate;overflow:hidden}
+img,video{width:100%;height:100%;display:block;object-fit:contain}figure img,figure input,figure i,figure span{position:absolute;inset:0}
+#old{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}figure i{left:var(--pos);background:#fff5da;width:2px}figure i:after{content:'◀　▶';font-style:normal;white-space:nowrap;position:absolute;top:48%;left:1px;transform:translateX(-50%);background:#102126db;border-radius:2em;padding:.2em .55em}
+figure span{inset:12px auto auto 12px;background:#101717ca;padding:4px 12px;font-size:13px}#right{left:auto;right:12px}
+figure input{margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}figure:focus-within{outline:2px solid #92e7cc}
+nav{justify-content:flex-start}video{margin:14px 0;background:#020506;aspect-ratio:16/9}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #354449;padding:.7em .25em;text-align:left}td:last-child{color:#a5e1d3}footer{margin-top:2em;border-top:1px solid #405458;padding-top:1em}
+@media(max-width:640px){body{font-size:14px}button{padding:.32em .65em}figure span{font-size:11px}th,td{font-size:13px}}
+</style>
+<main>
+<header><small>SALT ECHO　／　UE 5.4.4　·　VULKAN</small><a class="file" href="README.md">验收说明</a></header>
+<h1>旧港风蚀 <small>0.12.1</small></h1>
+<p>第一章 · 最后一班渡船　／　实机对照与动作复查</p>
+<nav id="views" aria-label="同机位画面"></nav>
+<figure style="--pos:50%" id="slider"><img id="now" alt="新版实机画面"><img id="old" alt="对照实机画面"><i></i>
+<span id="left"></span><span id="right"></span><input aria-label="拖动对照分界线" type="range" min="0" max="100" value="50"></figure>
+<div class="row"><span id="caption"></span><nav><a id="fullA" target="_blank">左图原片</a>　<a id="fullB" target="_blank">右图原片</a></nav></div>
+<h2>01　支撑交接与低位调查</h2>
+<p>切到侧面观察先落下的左脚。旧居调查另有两个检查机位，玩家视角保留现场切镜。录像为无声压缩预览。</p>
+<nav id="angles" aria-label="动作机位"></nav>
+<video id="movie" controls playsinline muted loop preload="metadata"></video>
+<div class="row"><nav id="speed" aria-label="播放速度"></nav><a id="download" download>下载这段实机录像 ↓</a></div>
+<footer><a href="README.md">查看版本说明</a></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const options=(id,items,fn)=>{
+  items.forEach(([label,key],i)=>{
+    const b=document.createElement('button')
+    b.textContent=label
+    el(id).append(b)
+    b.onclick=()=>{for(const x of el(id).children)x.setAttribute('aria-pressed',String(x===b));fn(key)}
+    if(i===0)b.click()
+  })
+}
+const notes={gate:'对照左翼两根壁柱之间的断口和完整的右翼。',arrival:'从盐滩看山口与港门的剪影。',bollard:'比较磨亮的环底、铜绿和八米盐线。',screen:'从钟下向右看保留的承重墙和航道。',wall:'同一堵墙，左侧禁用石脚阻挡，右侧启用。',hand:'近看前衣片、腰部织物和裤装交界。',back:'测绘背包、折叠脚架和发束。',face:'对照肩线与登山靴外轮廓。'}
+options('views',[['港门','gate'],['入口','arrival'],['系缆墩','bollard'],['转角','screen'],['正面','face'],['背面','back'],['衣摆','hand'],['近墙','wall']],k=>{
+ const wall=k==='wall'
+ el('left').textContent=wall?'阻挡关闭':'0.12.0'
+ el('right').textContent=wall?'阻挡开启':'0.12.1'
+ el('old').src=el('fullA').href=wall?'wallbare2-180.jpg':'../012/'+k+'.jpg'
+ el('now').src=el('fullB').href=wall?'wallon2-180.jpg':''+k+'.jpg'
+ el('caption').textContent=notes[k]
+})
+el('slider').querySelector('input').oninput=e=>el('slider').style.setProperty('--pos',e.target.value+'%')
+const m=el('movie')
+let rate=1
+m.onloadedmetadata=()=>{m.playbackRate=rate}
+options('angles',[['攀爬 · 侧面','side'],['攀爬 · 后视','rear'],['调查 · 玩家','inspect'],['前侧 45°','inspect-45'],['正侧面','inspect-side']],k=>{
+ const play=!m.paused
+ m.src=el('download').href=''+k+'.mp4'
+ if(play)m.play().catch(()=>{})
+})
+options('speed',[['原速',1],['半速',.5],['四分之一速',.25]],v=>{rate=v;m.playbackRate=v})
+</script></html>

@@ -33,13 +33,15 @@ int main(){
                 const double X=From+(53.97-From)*SaltHarbor::Ease(U/.27)+1.63*SaltHarbor::Ease((U-.65)/.35);
                 const double Z=-10.92+.948+1.66*SaltHarbor::Ease((U-.16)/.49)+.08*std::sin(U*Pi);
                 const double Tilt=VaultLean(U);
-                V Root{X-.0149*Lean-HipShift(Lean,Tilt),0.,Z-.92-.062*Load-PullDepth(U)};
+                const StepOver Plant(U,X-54.45,Z+9.26,Lean,Load,1.15);
+                V Root{X+Plant.OffsetX,0.,Z+Plant.OffsetZ};
                 bool Hit=false;
+                double Deck=100.;
                 for(int Leg:{1,5}){
                     V Base[4];
                     double C[4],S[4];
                     auto R=[&](V V0,int K){return V{C[K]*V0.X-S[K]*V0.Z,V0.Y,S[K]*V0.X+C[K]*V0.Z};};
-                    double A=-Lean-Tilt;
+                    double A=-Plant.Pitch;
                     int Idx[]={0,Leg,Leg+1,Leg==1?9:10};
                     Base[0]=Root;
                     for(int K=0;K<4;K++){
@@ -47,8 +49,8 @@ int main(){
                         if(K){
                             Base[K]=Base[K-1]+R(Pivot[I]-Pivot[Idx[K-1]],K-1);
                             const double Rest=Angle(I,0.,0.);
-                            if(K==1)A+=Tilt;
-                            A+=CanalLeg(I,U,Rest+Lift*(Mantle(I,U)-Rest));
+                            const double Original=CanalLeg(I,U,Rest+Lift*(Mantle(I,U)-Rest));
+                            A+=Plant.Leg(I,Original+(K==1?Tilt:0.));
                         }
                         C[K]=std::cos(A*Pi/180.); S[K]=std::sin(A*Pi/180.);
                     }
@@ -62,6 +64,7 @@ int main(){
                             Left-=W;
                         }
                         P=P+(Root+R(Vtx.P,0))*Left;
+                        if(Vtx.P.Z<.22 && P.X>=54.45)Deck=std::min(Deck,P.Z+9.26);
                         Hit|=P.X>54.45 && P.Z< -9.26;
                         Hit|=P.X>=52.72 && P.X<=54.45 && P.Z< -10.92;
                         for(int J=0;J<3;++J){
@@ -71,6 +74,7 @@ int main(){
                         }
                     }
                 }
+                if(U>=.555 && U<=.9 && Deck>.05)return 3;
                 Hits+=Hit; Frames++;
             }
         }

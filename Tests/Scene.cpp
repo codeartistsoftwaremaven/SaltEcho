@@ -134,7 +134,15 @@ void Verify()
         Mesh Changed,Port;
         Changed.BuildHarbor(&Port,Sample);
         CheckAxles(Site,Changed,Port,Sample);
-        assert(Changed.Seed==Site.Seed && Camera(Changed)==Camera(Site));
+        const auto Guard=Camera(Changed),Base=Camera(Site);
+        assert(Changed.Seed==Site.Seed && std::includes(Guard.begin(),Guard.end(),Base.begin(),Base.end()));
+        assert(Guard.size()==Base.size()+(Sample?0:50));
+        if(!Sample){
+            for(const auto* Layer:{&Changed.Faces,&Port.Faces})for(const auto& F:*Layer){
+                V P=(F.A+F.B+F.C)*(1./3.);
+                Check(!(P.X>65. && P.X<69.99 && P.Y>-28.79 && P.Y<-26.35 && P.Z>22.),"sealed breach");
+            }
+        }
         assert(Changed.Blocks.size()==Site.Blocks.size() && Port.Blocks.empty());
         for(std::size_t J=0;J<Site.Blocks.size();++J){
             auto P=Changed.Blocks[J],B=Site.Blocks[J];
@@ -143,7 +151,7 @@ void Verify()
         }
         assert(Port.Faces.size()>3000);
         for(auto& F:Port.Faces)assert(std::isfinite(Dot(F.A,F.B)+F.Shade));
-        std::printf("Stone sample=%d, %zu faces, %zu camera triangles unchanged\n",int(Sample),Port.Faces.size(),Camera(Site).size());
+        std::printf("Stone sample=%d, %zu faces, %zu camera triangles\n",int(Sample),Port.Faces.size(),Guard.size());
     }
     for (const Mesh* M:{&Site,&Ship,&Sea}) for (auto T:M->Faces)
     {

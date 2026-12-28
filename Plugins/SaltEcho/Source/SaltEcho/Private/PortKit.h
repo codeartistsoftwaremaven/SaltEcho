@@ -48,7 +48,17 @@ inline void Mooring(Mesh& M,V Center,double R,double Back,bool Large)
     M.Brick({X,Y,Z-.13},{.18,W,W*1.17},Patina,false,.74);
     M.Rod({Back,Y,Z},{Center.X-.19,Y,Z},R*.252,R*.216,Bronze,16);
     M.Rod({Center.X-.18,Y,Z},{Center.X-.27,Y,Z},R*.237,R*.21,Patina,16);
+    // Leave the short worn underside exposed, mute the oxidised flanks.
+    const auto Start=M.Faces.size();
     M.Ring(Center,R,R*.148,true,Patina);
+    for(auto I=Start;I<M.Faces.size();I++)
+        if(M.Faces[I].Tone==Patina)M.Faces[I].Shade*=Large?.61:.84;
+    if(!Large){
+        for(double Side:{-1.,1.}){
+            const V P={Back-.15,Y+W*.23*Side,Z-.68*W};
+            M.Rod(P,P+V{-.048,.026*Side,-1.23-.21*Side},.047,.006,Patina,6);
+        }
+    }
     for(int Sign:{-1,1}){
         for(double T:{-.43,.36}){
             const double P=Y+.38*Sign*W;
@@ -123,20 +133,83 @@ inline void Coping(Mesh& M,double X,double Begin,double End,double H)
             M.Tri(At(F[0]),At(F[1]),At(F[2]),Sandstone,.79+.11*R);
     }
 }
+// First breach between the two surviving engaged piers. Build one stepped
+// profile through the backing block AND the mortar bed. Keep the original
+// player hull below it. All dimensions are measured from the same bed datum.
+constexpr double LeftPier=-34.,RightPier=-22.;
+inline void Breach(Mesh& M,const Span& A)
+{
+    const double X=A.X,H=A.W;
+    auto Bed=[&](double Start,double Finish,double Top){
+        const double Mid=(Start+Finish)*.5;
+        M.Brick({X+4.8,Mid,Top*.5},{9.6,Finish-Start,Top},Sandstone,false,.87);
+        M.Brick({X-.06,Mid,Top*.5},{.15,Finish-Start-.01,Top},Shale,false,.86);
+    };
+    Bed(A.Y,LeftPier,H);
+    Bed(RightPier,A.H,H);
+    Coping(M,X,A.Y,LeftPier,H);
+    Coping(M,X,RightPier,A.H,H);
+    const double Lost[]={1,2,3,4,6,6,5,4,2,1};
+    const double Cap=.5*Course;
+    for(int J=0;J<10;++J){
+        const double Start=LeftPier+Course*J,Width=std::min(Course,RightPier-Start);
+        const double Y=Start+.5*Width;
+        const double Z=H-Course*Lost[J];
+        Bed(Start,Start+Width,Z);
+        // Two exposed wythes, chipped end faces and occasional tie stones.
+        for(int I=0;I<4;++I){
+            const double L=I==3?1.78:.68+.33*M.Random();
+            Stone(M,{X+L*.5-.28,Y,Z-(I+.5)*Cap},{L,Width-.023,Cap-.025},I==2?.48:.65+.24*M.Random());
+        }
+        for(int I=0;I<5;++I){
+            double Rise=Cap*(.48+.51*M.Random());
+            Stone(M,{X+.82+1.91*I,Y,Z+Rise*.5},{1.88,Width-.04,Rise},.58+.32*M.Random());
+        }
+        if(J==3 || J==6 || J==8){
+            M.Rod({X+.22,Y,Z+.25},{X-.38,Y+.13,Z+1.1},.068,.043,Patina,7);
+            M.Rod({X-.38,Y+.13,Z+1.1},{X-.61,Y+.19,Z+1.16},.043,.025,Patina,7);
+        }
+    }
+    // Fragments lie at the shoulders of the opening, away from the mooring.
+    for(double Y:{LeftPier+1.05,RightPier-1.32}){
+        Stone(M,{X-.66,Y,.32},{.94,Course-.024,Cap},.73);
+        for(int I=0;I<9;++I){
+            double Ht=.08+.19*M.Random();
+            Stone(M,{X-1.14-M.Random()*.62,Y+1.8*M.Random()-.9,Ht*.5},
+                {.31*M.Random()+.09,.36*M.Random()+.13,Ht},.61+.27*M.Random());
+        }
+    }
+}
+// The fitted foot projects 35.25 cm into the camera channel. These boxes
+// never enter the walker sweep or the rendered mesh.
+inline void FootGuards(Mesh& Site)
+{
+    Mesh Shell;
+    for(const auto& S:Layout)if(S.Purpose==Wing && S.Y!=26.){
+        Shell.Brick({S.X-.17625,(S.Y+S.H)*.5,1.48},{.3525,S.H-S.Y,2.96},Sandstone);
+    }
+    for(const auto& F:Shell.Faces)if(CameraFace(F)) Site.RetiredCamera.push_back(F);
+}
 inline void Facing(Mesh& M,const Span& A,bool Sample)
 {
     const double X=A.X,Y=Sample?A.H-6.4:A.Y,End=A.H;
     const double Bottom=A.Y==26.?18.:0.;
     const double H=A.W;
-    if(!Sample && H-Bottom>12.)Coping(M,X,Y,End,H);
+    const bool Broken=!Sample && Y==-46.;
+    if(Broken)Breach(M,A);
+    else if(!Sample && H-Bottom>12.)Coping(M,X,Y,End,H);
     // Rear bed is flush against the existing retaining wall. Large rectangular
     // panels receive scanned mortar, the foot and coping are individual stones.
-    M.Brick({X-.06,(Y+End)*.5,(H+Bottom)*.5},{.15,End-Y-.03,H-Bottom},Shale,false,.86);
+    if(!Broken)M.Brick({X-.06,(Y+End)*.5,(H+Bottom)*.5},{.15,End-Y-.03,H-Bottom},Shale,false,.86);
     for(double Z:{Bottom+.48,Bottom+1.46,Bottom+2.45,H-.43}){
         double Start=Y;
         while(Start<End-.01){
             double Length=Course*((Start==Y && Z>Bottom+1 && Z<Bottom+2)?1.:2.);
             if(Start+Length+.51>End)Length=End-Start;
+            if(Broken && Z>H-1. && Start<RightPier && Start+Length>LeftPier){
+                if(Start<LeftPier)Length=LeftPier-Start;
+                else {Start=RightPier; continue;}
+            }
             Stone(M,{X-.167,Start+Length*.5,Z},{.371,Length-.018,Z>H-1.?.82:.965},.69+.29*M.Random());
             Start+=Length;
         }

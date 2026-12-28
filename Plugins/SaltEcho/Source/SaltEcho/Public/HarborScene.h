@@ -141,7 +141,7 @@ struct Mesh
         }
         Faces.resize(Start);
     }
-    void BuildHarbor(Mesh* Port=nullptr,bool Sample=false);
+    void BuildHarbor(Mesh* Port=nullptr,bool Sample=false,bool GuardFoot=true);
     void BuildFerry();
     void BuildLake();
 };

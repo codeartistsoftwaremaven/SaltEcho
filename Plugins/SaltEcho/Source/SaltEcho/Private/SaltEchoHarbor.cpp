@@ -1,5 +1,7 @@
 #include "SaltEchoHarbor.h"
 #include "HarborScene.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SceneComponent.h"
@@ -35,6 +37,27 @@ void ASaltEchoHarbor::BeginPlay()
     UpperQuay=Ready && Pass==1;
     if(ShorePass>0) DressShore(Ready && Pass==1);
     MakePalette();
+    if(UpperQuay){
+        // The tower and the court share the FBX datum. Walkable treads
+        // and blocking gate leaves are retained in the original terrain.
+        if(auto* Lock=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Harbor/Ancient/SM_SaltCity.SM_SaltCity"),nullptr,LOAD_NoWarn)){
+            TideLock=NewObject<UStaticMeshComponent>(this);
+            TideLock->SetupAttachment(GetRootComponent());
+            TideLock->SetStaticMesh(Lock);
+            TideLock->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            TideLock->SetCanEverAffectNavigation(false);
+            TideLock->SetRelativeLocation(FVector(6400.,0.,0.));
+            TideLock->RegisterComponent();
+        }
+        if(auto* Sky=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/Ancient/M_Dawn.M_Dawn"),nullptr,LOAD_NoWarn)){
+            SaltScene::Mesh Vault;
+            Vault.Brick({0,0,0},{4200.,4200.,4200.},SaltScene::Snow);
+            HighCloud=MakeMesh(Vault);
+            HighCloud->SetMaterial(SaltScene::Snow,Sky);
+            HighCloud->SetCastShadow(false);
+        }
+        UE_LOG(LogTemp,Display,TEXT("SALT_CITY gate=%d cloud=%d"),TideLock?1:0,HighCloud?1:0);
+    }
     {
         SaltScene::Mesh Site,Port;
         bool GuardFoot=true;
@@ -55,6 +78,9 @@ void ASaltEchoHarbor::BeginPlay()
             UE_LOG(LogTemp,Display,TEXT("SALT_QUAY boards=%s"),Boards?TEXT("M_Boards"):TEXT("fallback"));
             Part->SetMaterial(SaltScene::Sandstone,Ashlar);
             Part->SetMaterial(SaltScene::Shale,Infill);
+            auto* Courses=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/PortKit/M_Coursed.M_Coursed"),nullptr,LOAD_NoWarn);
+            Part->SetMaterial(SaltScene::Coursed,Courses?Courses:Infill);
+            UE_LOG(LogTemp,Display,TEXT("SALT_QUAY wall=%s"),Courses?TEXT("Sandstone Blocks 04"):TEXT("infill"));
             if(Copper)Part->SetMaterial(SaltScene::Patina,Copper);
         }
         UE_LOG(LogTemp,Display,TEXT("SALT_COPPER %s"),Copper?TEXT("on"):TEXT("off"));

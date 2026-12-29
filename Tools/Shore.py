@@ -103,8 +103,8 @@ float3 rock=lerp(Pixel.rgb,float3(1.64,.637,.332)*lum,.94)*strata;
 float band=abs(Pos.z*.01-8.+.14*(lum-.21)+.061*sin(Pos.x*.05+Pos.y*.044));
 float salt=1.-smoothstep(.10,.41,band);
 float foot=1.-smoothstep(.02,.56,abs(Pos.z*.01));
-rock*=lerp(.48,1.,smoothstep(.0,2.65,abs(Pos.z*.01)+.67*lum));
-return lerp(rock*1.11,float3(.84,.84,.80)*(.34+lum),saturate(salt*.89+foot*.47));
+rock*=lerp(.53,1.,smoothstep(.0,2.65,abs(Pos.z*.01)+.67*lum));
+return lerp(rock*1.07,float3(.84,.84,.80)*(.34+lum),saturate(salt*(.54+lum*.95)+foot*.47));
 """,[('Pixel',tex),('Pos',world)],-180)
         else:
             rgb=shade("return lerp(Pixel.rgb,float3(.054,.21,.16),.55*Params.b);",

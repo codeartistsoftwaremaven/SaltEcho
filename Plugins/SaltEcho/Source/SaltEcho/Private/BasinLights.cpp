@@ -1,5 +1,6 @@
 #include "SaltEchoHarbor.h"
 #include "BasinMesh.h"
+#include "Components/StaticMeshComponent.h"
 #include "BerthMesh.h"
 #include "Dwelling.h"
 #include "WeavingHall.h"
@@ -231,6 +232,8 @@ void ASaltEchoHarbor::Lighting(const FVector& Eye,const FRotator& Direction,floa
             Fog->SetStartDistance(On?1320.f:730.f);
         }
         for(auto& Part:DepthParts) Part->SetVisibility(On);
+        if(TideLock) TideLock->SetVisibility(!On);
+        if(HighCloud) HighCloud->SetVisibility(!On);
         for(auto& Part:ShoreGroups) Part->SetVisibility(!On);
         for(auto& Part:CellarGroups) Part->SetVisibility(On);
         if(!On) for(auto& Bulb:Pools) Bulb->SetIntensity(0);

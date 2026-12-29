@@ -1,4 +1,6 @@
 #include "EchoGameMode.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "ViewportStream.h"
 #include "SaltEchoHarbor.h"
 #include "Components/DirectionalLightComponent.h"
@@ -10,6 +12,8 @@
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
 #include "Engine/World.h"
+#include "Engine/Level.h"
+#include "Components/ModelComponent.h"
 #include "GameFramework/PlayerStart.h"
 
 AEchoGameMode::AEchoGameMode()
@@ -22,22 +26,37 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
 {
     Super::InitGame(MapName,Options,ErrorMessage);
     UWorld* World=GetWorld();
+    // The bootstrap map ships with a BSP platform under its own start.
+    // Salt Echo builds its own ground. Leave BSP in authored maps alone.
+    const FString LevelName=World->PersistentLevel->GetOutermost()->GetName();
+    if(LevelName.StartsWith(TEXT("/Engine/Maps/")) && LevelName.EndsWith(TEXT("Entry"))){
+        for(UModelComponent* Part:World->PersistentLevel->ModelComponents){
+            if(!Part)continue;
+            UE_LOG(LogTemp,Display,TEXT("SALT_ENTRY platform %s"),*Part->Bounds.Origin.ToString());
+            Part->SetHiddenInGame(true);
+            Part->SetCastShadow(false);
+            Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        }
+    }
     World->SpawnActor<APlayerStart>(FVector(SaltHarbor::Start.X*100.,SaltHarbor::Start.Y*100.,110),FRotator(0,SaltHarbor::StartYaw,0));
     Harbor=World->SpawnActor<ASaltEchoHarbor>(FVector::ZeroVector,FRotator::ZeroRotator);
     if (!Harbor) { ErrorMessage=TEXT("Cannot spawn Salt Echo harbor"); return; }
     // Dawn comes across the salt flats, raking the facade from the side.
+    // Both studies share the same geometry, time scale and weather.
+    const bool Amber=FParse::Param(FCommandLine::Get(),TEXT("SaltAmber"));
+    UE_LOG(LogTemp,Display,TEXT("SALT_CITY light=%s"),Amber?TEXT("amber"):TEXT("alpine"));
     auto* Sun=NewObject<UDirectionalLightComponent>(Harbor);
     Sun->SetMobility(EComponentMobility::Movable);
-    Sun->SetWorldRotation(FRotator(-20.5,-41.,0.));
-    Sun->SetIntensity(8.45f);
-    Sun->SetLightColor(FLinearColor(1.f,.772f,.568f));
+    Sun->SetWorldRotation(Amber?FRotator(-15.,26.,0.):FRotator(-24.,-28.,0.));
+    Sun->SetIntensity(Amber?9.4f:7.29f);
+    Sun->SetLightColor(Amber?FLinearColor(1.f,.647f,.392f):FLinearColor(1.f,.8f,.632f));
     Sun->SetAtmosphereSunLight(true);
     Sun->RegisterComponent();
     // A cool bounce from the salt flat keeps the pack readable in deep shade.
     auto* Bounce=NewObject<UDirectionalLightComponent>(Harbor);
     Bounce->SetMobility(EComponentMobility::Movable);
     Bounce->SetWorldRotation(FRotator(-46.,17.,0.));
-    Bounce->SetIntensity(2.28f);
+    Bounce->SetIntensity(Amber?2.74f:2.44f);
     Bounce->SetLightColor(FLinearColor(.57f,.74f,1.f));
     Bounce->SetCastShadows(false);
     Bounce->RegisterComponent();
@@ -45,7 +64,7 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     auto* Ground=NewObject<UDirectionalLightComponent>(Harbor);
     Ground->SetMobility(EComponentMobility::Movable);
     Ground->SetWorldRotation(FRotator(13.,141.,0.));
-    Ground->SetIntensity(1.22f);
+    Ground->SetIntensity(1.63f);
     Ground->SetLightColor(FLinearColor(.59f,.74f,.91f));
     Ground->SetCastShadows(false);
     Ground->RegisterComponent();
@@ -85,7 +104,7 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     Dust->SetVolumetricFog(true);
     Dust->SetVolumetricFogDistance(14500.f);
     Dust->SetVolumetricFogScatteringDistribution(.52f);
-    Dust->SetVolumetricFogExtinctionScale(1.42f);
+    Dust->SetVolumetricFogExtinctionScale(Amber?1.75f:1.46f);
     Dust->SetVolumetricFogAlbedo(FColor(226,217,203));
     Dust->SetFogHeightFalloff(.235f);
     Dust->SetFogInscatteringColor(FLinearColor(.657f,.583f,.526f));
@@ -93,7 +112,7 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     Dust->RegisterComponent();
     auto* Fill=NewObject<USkyLightComponent>(Harbor);
     Fill->SetMobility(EComponentMobility::Movable);
-    Fill->SetIntensity(.82f);
+    Fill->SetIntensity(.91f);
     Fill->RegisterComponent();
     Fill->RecaptureSky();
 }

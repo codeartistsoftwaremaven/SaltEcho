@@ -20,7 +20,17 @@ int main(){
     for(const auto& f:port.Faces){
         if(f.Tone!=Timber || f.A.X< -7.2 || f.A.X>14. || std::abs(f.A.Y+28.97)>1.65)continue;
         if(std::abs(f.A.Z-f.B.Z)+std::abs(f.B.Z-f.C.Z)>1.e-6)continue;
-        for(int i:{17,18,32,33})if(std::abs(f.A.Z-i*9.55/40.)<.001)++boards;
+        for(int i:{17,18,32,33})if(std::abs(f.A.Z-i*9.55/40.)<.001){
+            ++boards;
+            Check(RepairPlank(f),"repair UV missing",f.A);
+            auto lo=PlankUV(f,f.A,true),hi=lo;
+            for(auto v:{f.B,f.C}){
+                auto uv=PlankUV(f,v,true);
+                lo.X=std::min(lo.X,uv.X);lo.Y=std::min(lo.Y,uv.Y);
+                hi.X=std::max(hi.X,uv.X);hi.Y=std::max(hi.Y,uv.Y);
+            }
+            Check((hi.X-lo.X)*.56>.94 && (hi.X-lo.X)*.56<1. && (hi.Y-lo.Y)*.56<.04,"cross-grain seam",f.A);
+        }
     }
     Check(boards==24,"four repairs need twelve timber boards",{});
     auto boxes=site.Blocks;

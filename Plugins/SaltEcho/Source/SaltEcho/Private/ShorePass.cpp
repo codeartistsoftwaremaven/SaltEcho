@@ -28,6 +28,7 @@ void ASaltEchoHarbor::DressShore(bool Footing)
         return Part;
     };
     auto* Wall=Group(TEXT("rock_face_02"),false,10700);
+    auto* Scarp=UpperQuay?Group(TEXT("rock_face_02"),false,23500):nullptr;
     auto* Toe=Group(TEXT("boulder_01"),false,5200);
     auto* Gravel=Group(TEXT("stone_01"),false,1740);
     // Back the piers with split rock. Keep the silhouettes of the bell,
@@ -59,6 +60,59 @@ void ASaltEchoHarbor::DressShore(bool Footing)
         // Support the rotated overhang. Stop short of the passage and sight slit.
         Place(Toe,{82.1,21.97,.78},{7.65,5.64,5.9},117,8);
         Place(Toe,{79.6,21.4,.35},{4.23,4.56,3.72},-52,-9);
+    }
+    if(UpperQuay){
+        // Bed the exposed stair into the western ledge. Large scan bounds
+        // end before the stair and both room entrances, even after yaw.
+        // Separate long-range culling for the cliffs shouldering the
+        // aqueduct. Below z=15 the previous walk-through walls are intact.
+        FRandomStream Bluff(6125);
+        for(int Side:{-1,1})for(int J=0;J<9;J++){
+            double X=10.+8.56*J;
+            double Top=34.+13.*Bluff.FRand()-11.*FMath::Sin(.42*J);
+            Place(Scarp,{X,Side*(48.+5.7*Bluff.FRand()),Top*.54},
+                  {16.7,16.1,Top+2.},Side*(81.+24.*Bluff.FRand()),-6.);
+        }
+        for(int J=0;J<9;J++){
+            double Y=J*18.-72.;
+            double Top=26.+7.*Bluff.FRand()+.19*FMath::Abs(Y);
+            Place(Scarp,{93.,Y,Top*.57+4.},{21.,20.,Top},Bluff.FRand()*22.-11.,5.);
+        }
+        // Chipped faces and a smaller talus bench soften the polygonal
+        // wall seen in profile on the ascent. All outboard of y=-31.5.
+        for(int J=0;J<6;J++){
+            const double X=-8.+J*4.37;
+            Place(Scarp,{X,-36.62,8.+J*1.25},{8.45,6.,17.4+2.*J},-2.-J,2.);
+            Place(Toe,{X,-33.88,3.58+J*1.47},{4.54,3.15,5.41},83.,-6.);
+        }
+        // Spill from the shattered low marker at the far edge of the channel.
+        Place(Toe,{10.86,-8.34,.71},{2.31,2.64,1.82},38.,11.);
+        FRandomStream Rock(781);
+        for(int I=0;I<6;I++){
+            const double X=-6.+I*4.4,Z=.52+1.85*I;
+            Place(Wall,{X,-35.86,Z*.47},{6.37,5.57,Z+3.3},-5.+Rock.FRand()*9.,5.);
+            Place(Toe,{X+.51,-32.76,Z*.48},{3.41,3.28,Z+1.11},-8.+14.*Rock.FRand(),-5.);
+            for(int J=0;J<6;J++){
+                const double Size=.19+Rock.FRand()*.64;
+                Place(Gravel,{X+(Rock.FRand()-.5)*3.74,-31.39,.18*Size},
+                      {Size*1.28,Size,Size*.89},Rock.FRand()*360.,-17.);
+            }
+        }
+        // Scree lodges on the broken arch bed and at the outside of the
+        // stanchions. Neither loose rock nor the scans change the capsule.
+        for(int J=0;J<7;J++){
+            const double X=34.66+J*1.19;
+            Place(Toe,{X,-32.85,9.7},{1.48,1.87,.82+.93*Rock.FRand()},J*47.,J*5.-18.);
+        }
+        for(int J=0;J<12;J++){
+            const double X=14.+J*1.68;
+            for(int K=0;K<6;K++){
+                const double R=.07+.16*Rock.FRand();
+                Place(Gravel,{X+.67*Rock.FRand(),-27.74-.19*Rock.FRand(),9.55+.13*R},
+                      {R*1.38,R,R*.67},J*19.+K*86.,Rock.FRand()*21.);
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("SALT_QUAY strata=%d talus=%d spalls=%d"),Wall?6:0,Toe?13:0,Gravel?108:0);
     }
     FRandomStream Seed(10717);
     auto Fan=[&](double X,double Y,double Size,int N){

@@ -58,6 +58,7 @@ private:
     TArray<int32> Drivers;
     float LensTime=0.f;
     bool QuayLens=false;
+    float QuayPitch=0.f;
     bool LoadLin();
     void AnimateLin(float Dt,float Weight,float Study,bool Scope);
     float BodyAlpha=-1.f,PanelTime=0.f;

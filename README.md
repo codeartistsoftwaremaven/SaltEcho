@@ -1,10 +1,12 @@
-# 盐海回声 · Salt Echo 0.15.0 预览 · 第七笔工钱
+# 盐海回声 · Salt Echo 0.16.0 预览 · 盐海之城
 
 **第一章《最后一班渡船》** · Unreal Engine 5.4.4 · Linux x86_64 · 第三人称科幻考古探索原型
 
 昆仑山北麓，一座高原盐湖退水后的第十七天。你独自走上湖床，手里的测绘任务只有一行字——找到旧船坞。
 
 盐壳上的铜钟还能响。试着拉动钟绳，抬头看看船从哪里经过。
+
+**盐海之城**　站在盐滩上，可以从巨门的青铜盘一路看到山上的引水桥和观测塔。沿左岸石梯上到卸货廊，回头找八米盐线。查看[建筑模型、资产许可、两套灯光和实机验证](Docs/Build016.md)。
 
 **第七笔工钱**　朝巨门左边的旧码头走，沿木板补过的石梯上行。在八米盐线之上，你可以走进两间计货间。墙上有两行刻度，吊索旁还留着一只碗。到桌边按住 Q 近看。原路返回铜钟即可继续第一章。
 
@@ -93,7 +95,7 @@
 
 仓库包含第一章的 UE 工程、C++ 插件、五份基础材质、两套街区材质和八项扫描资产的导入脚本、两段钟声、原创汽笛、六种探索与环境音效、关卡资料、测试和可选的[浏览器串流服务](Stream/README.md)。引擎和 SDK 需另行准备。仓库发布源码和项目资产。Linux 开发包可在服务器上构建。
 
-首次构建会下载[海岸资产](Art/Shore/manifest.json)和[测绘员与港墙素材](Art/Surveyor/manifest.json)，按字节数和 SHA-256 校验。0.15 初次构建和完整测试需 Blender 2.93.18。把可执行文件加入 PATH 或设置 `BLENDER`，生成的角色文件位于 `Saved/Surveyor/`。详见[角色重建流程](Art/Surveyor/README.md)。离线环境可提前填充两套清单所列文件，或用 `SALT_ECHO_ART11=0 SALT_ECHO_SHORE=0 bash Tools/ue.sh build` 跳过两批资源导入。后者在空目录中会使用旧版美术。
+首次构建会下载[海岸资产](Art/Shore/manifest.json)、[天空](Art/AncientHarbor/manifest.json)和[测绘员与港墙素材](Art/Surveyor/manifest.json)，按字节数和 SHA-256 校验。0.16 初次构建和完整测试需 Blender 2.93.18。把可执行文件加入 PATH 或设置 `BLENDER`，生成的角色文件位于 `Saved/Surveyor/`。详见[角色重建流程](Art/Surveyor/README.md)。离线环境可提前填充三套清单所列文件，或用 `SALT_ECHO_ART11=0 SALT_ECHO_SHORE=0 bash Tools/ue.sh build` 跳过资源导入。后者在空目录中会使用旧版美术。
 
 ## 在 Linux 上运行
 

@@ -237,8 +237,9 @@ for k,i in indices.items():
          .503-.048*cheek-.203*lip-.058*eyes-.044*warmth,
          .398-.027*cheek-.115*lip-.029*eyes-.027*warmth)
     # Darken the roots gradually beneath the transparent hair cards.
-    rootshade=max(smooth((y-6.20+.31*abs(x))/.28),smooth((.50-z)/.59)*smooth((y-5.21)/.62))
-    side*=1.-.92*rootshade
+    hairline=6.405-.208*a+.023*sin(15*x+.71)+.012*sin(37*x)
+    rootshade=max(smooth((y-hairline)/.37),smooth((.34-z)/.62)*smooth((y-5.43)/.71))
+    side*=1.-.72*rootshade
     skin_color[i]=tuple((max(.01,c)*side*(1.-.34*line))**2.2 for c in rgb)+(1.,)
 for s in (-1,1):
     key='LookL' if s==1 else 'LookR'
@@ -307,6 +308,8 @@ for tag,slotno in [('ponytail01',5),('eyebrow005',6),('eyelashes01',7)]:cards(ta
 # Native MakeHuman axes are left, up, forward, in decimetres.
 def wear(name):
     ids=[];coords=[]
+    # Fitted to pants_wool.obj, zero-based garment indices, not scene/FBX indices.
+    gusset=json.loads((src/'Gusset.json').read_text()) if name=='pants_wool' else {}
     for line in (root/'Art/Field12'/(name+'.obj')).read_text(errors='replace').splitlines():
         a=line.split()
         if not a or a[0].startswith('#'):continue
@@ -351,6 +354,11 @@ def wear(name):
             x=.065*(f-2.045-.31*a)
             y=.215+.067*b
             wt=mix('Palm'+side,'Digits'+side,(.787-z)/.047)
+        if str(len(ids)) in gusset:
+            # Blend both inner thighs across the seam. Keep the pelvis as residual.
+            l,r=gusset[str(len(ids))]
+            assert .586<z<.80 and 0<=l<=1 and 0<=r<=1 and l+r<=1.000001
+            wt={key:v for key,v in [('ThighL',l),('ThighR',r),(hips,1.-l-r)] if v>1e-6}
         ids.append(add((x,s*y,z),wt))
     print('FITTED',name,len(ids))
 for garment in ('boots_ankle','pants_wool','gloves_hand'):wear(garment)

@@ -63,8 +63,10 @@ UProceduralMeshComponent* ASaltEchoHarbor::MakeMesh(const SaltScene::Mesh& Data)
         {
             if (F.Tone!=I) continue;
             const V N=Normal(Cross(F.B-F.A,F.C-F.A));
-            const V UAxis=FMath::Abs(N.X)>.7 && FMath::Abs(N.Z)<=.7?V{0,1,0}:V{1,0,0};
-            const V VAxis=FMath::Abs(N.Z)>.7?V{0,1,0}:V{0,0,1};
+            const bool Plank=RepairPlank(F);
+            const bool Flat=FMath::Abs(N.Z)>.7;
+            const V UAxis=Plank?V{0,1,0}:FMath::Abs(N.X)>.7 && FMath::Abs(N.Z)<=.7?V{0,1,0}:V{1,0,0};
+            const V VAxis=Plank && Flat?V{1,0,0}:FMath::Abs(N.Z)>.7?V{0,1,0}:V{0,0,1};
             const V Along=Normal(Cross(VAxis,N));
             const bool Flip=Dot(Along,UAxis)<0;
             const FVector T=Vec(Along*(Flip?-1.:1.));
@@ -73,7 +75,11 @@ UProceduralMeshComponent* ASaltEchoHarbor::MakeMesh(const SaltScene::Mesh& Data)
             {
                 Vertices.Add(Vec(P)*100.);
                 Normals.Add(Vec(N));
-                if (FMath::Abs(N.Z)>.7) UV.Add(FVector2D(P.X,P.Y));
+                if(Plank){
+                    const V Map=PlankUV(F,P,Flat);
+                    UV.Add(FVector2D(Map.X,Map.Y));
+                }
+                else if (FMath::Abs(N.Z)>.7) UV.Add(FVector2D(P.X,P.Y));
                 else UV.Add(FVector2D(FMath::Abs(N.X)>.7?P.Y:P.X,P.Z));
                 Tangents.Emplace(T,Flip);
                 uint8 Shade=uint8(FMath::Clamp(255.*F.Shade,0.,255.));

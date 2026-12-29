@@ -302,6 +302,42 @@
     "source": "https://polyhaven.com/a/rock_06",
     "usage": "/Game/Harbor/PortKit"
   },
+  "sandstone_blocks_04_diff_2k.jpg": {
+    "author": "Rob Tuytel",
+    "bytes": 2066659,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_04/sandstone_blocks_04_diff_2k.jpg",
+    "item": "Sandstone Blocks 04",
+    "license": "CC0-1.0",
+    "sha256": "4571ff357e041bacb75ab06ad1958e74a0b396e0f3d8b9dc9d4717f704996304",
+    "source": "https://polyhaven.com/a/sandstone_blocks_04"
+  },
+  "sandstone_blocks_04_disp_2k.jpg": {
+    "author": "Rob Tuytel",
+    "bytes": 572505,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_04/sandstone_blocks_04_disp_2k.jpg",
+    "item": "Sandstone Blocks 04",
+    "license": "CC0-1.0",
+    "sha256": "3f6a737bb8add352711e2f8d767b37072db9a546a8345cbce4b1bd7227248925",
+    "source": "https://polyhaven.com/a/sandstone_blocks_04"
+  },
+  "sandstone_blocks_04_nor_dx_2k.jpg": {
+    "author": "Rob Tuytel",
+    "bytes": 2102231,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_04/sandstone_blocks_04_nor_dx_2k.jpg",
+    "item": "Sandstone Blocks 04",
+    "license": "CC0-1.0",
+    "sha256": "265ac693c3d77b900dc29e9a905d1fa556a1cfcb7a060d740e314adbc7bb3b59",
+    "source": "https://polyhaven.com/a/sandstone_blocks_04"
+  },
+  "sandstone_blocks_04_rough_2k.jpg": {
+    "author": "Rob Tuytel",
+    "bytes": 1607004,
+    "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/sandstone_blocks_04/sandstone_blocks_04_rough_2k.jpg",
+    "item": "Sandstone Blocks 04",
+    "license": "CC0-1.0",
+    "sha256": "98495e70e919ea892f2119100e64d8d5a5accb9982703fdd923477e7f2a346fb",
+    "source": "https://polyhaven.com/a/sandstone_blocks_04"
+  },
   "terlenka_nor_dx_1k.jpg": {
     "authors": {
       "Rico Cilliers": "Processing",

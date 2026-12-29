@@ -22,6 +22,12 @@ void Mesh::BuildHarbor(Mesh* Port,bool Sample,bool GuardFoot)
         if(Z==H*.5 && H>=8 && (X<=-47 || std::abs(Y)>=45 || X==116 || (X>=76 && X<=79 && H>=26)))
             Fault({X,Y,Z},{W,D,H},M);
         else Brick({X,Y,Z},{W,D,H},M,true,Shade);
+        // Keep the infill behind the dial. The central standing seam and
+        // lower bronze leaves project 72 cm beyond its visible front.
+        if(X==71.2 && Y==0. && W==8.2){
+            Blocks.back().Center.X=70.84;
+            Blocks.back().Size.X=8.92;
+        }
     };
     #include "HarborLayout.inl"
     #include "Cliffs.inl"
@@ -152,8 +158,8 @@ void Mesh::BuildHarbor(Mesh* Port,bool Sample,bool GuardFoot)
         {
             double A=I*2*Pi/384;
             double Mass=.5+.5*std::cos(5*A+.32+Layer*1.83);
-            double H=64+38*Layer+53*Mass+18*std::cos(A*17)+13*std::sin(A*37)
-                +6*std::cos(A*81)+3.8*std::sin(A*141);
+            double H=55+36*Layer+40*Mass+12*std::cos(A*17)+6*std::sin(A*37)
+                +3*std::cos(A*81)+1.8*std::sin(A*141);
             double L=D-(9-J)*10+12*std::cos(27*A+J*.41)+4*std::sin(A*72+J);
             return V{40+L*std::cos(A),L*std::sin(A),H*J/9.-14+4*std::sin(A*53+J*8.6)};
         };

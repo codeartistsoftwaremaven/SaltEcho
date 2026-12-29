@@ -48,6 +48,11 @@ if [[ ${SALT_ECHO_ART11:-1} == 1 ]] && ! python3 Tools/SurveyAssets.py --ready; 
     "$cmd" "$project" -run=pythonscript -script="$PWD/Tools/LinImport.py" "${headless[@]}"
     python3 Tools/SurveyAssets.py --seal
 fi
+if [[ ${SALT_ECHO_ART11:-1} == 1 ]] && ! python3 Tools/CityAssets.py --ready; then
+    python3 Tools/CityAssets.py
+    "$cmd" "$project" -run=pythonscript -script="$PWD/Tools/CityImport.py" "${headless[@]}"
+    python3 Tools/CityAssets.py --seal
+fi
 case "$action" in
     smoke)
         log="$PWD/Saved/Logs/SaltEchoSmoke-$(date -u +%Y%m%d-%H%M%S)-$$.txt"

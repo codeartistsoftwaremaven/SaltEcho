@@ -1,0 +1,13 @@
+{
+  "kloofendal_48d_partly_cloudy.jpg": {
+    "attribution": "Greg Zaal / Poly Haven. CC0 1.0.",
+    "author": "Greg Zaal",
+    "bytes": 5275330,
+    "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kloofendal_48d_partly_cloudy.jpg",
+    "item": "Kloofendal 48d Partly Cloudy",
+    "license": "CC0-1.0",
+    "sha256": "e61c9123f1393c1c1501ab3acfa4906a7eadc6e632337d7d2740323fde5cea1d",
+    "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy",
+    "use": "Only sky above the ridge. Original horizon below the mountain skirt, cooled zenith, warm haze, low speed UV drift."
+  }
+}

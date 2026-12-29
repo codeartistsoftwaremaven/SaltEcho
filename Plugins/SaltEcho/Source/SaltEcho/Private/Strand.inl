@@ -48,6 +48,9 @@
             {
                 const double A=J*.165, B=A+.162;
                 const double Out=6.4-.23*Draw(), Thick=1.32-.19*Draw();
+                // Keep the full RNG sequence. At the high terrace this
+                // broken springer previously hid the entire central dial.
+                if(Port && !Sample && Base.X==35.5 && J>0)continue;
                 for(double S:{-1.,1.})
                 {
                     Quad(Arch(A,4.18,S*Thick),Arch(B,4.18,S*Thick),Arch(B,Out,S*Thick),Arch(A,Out,S*Thick),Sandstone,.86);

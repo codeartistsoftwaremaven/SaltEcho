@@ -42,12 +42,18 @@ class VerticalLook:
         # routes input to the scope. Older streams lack these fields.
         scoped = scope and len(state) > 20 and int(state[20]) == 2
         berth = scope and len(state)>42 and int(state[42])==1
-        scoped = scoped or berth
+        # Avatar coordinates are metres. The lens is allowed only inside the two rooms.
+        quay = (scope and len(state)>27 and not int(state[27]) and
+                16.<float(state[5])<27. and -34.5<float(state[6])< -31.6 and float(state[7])>10.1)
+        scoped = scoped or berth or quay
         if scoped != self.scoped:
             self.scoped = scoped
             self.fraction = 0.
         if berth:
             unit, low, high = .065, -40., 10.
+            pitch = float(state[4])
+        elif quay:
+            unit, low, high = DEGREES_PER_UNIT, -40., HIGH
             pitch = float(state[4])
         elif scoped:
             unit, low, high = SCOPE_UNIT, SCOPE_LOW, SCOPE_HIGH

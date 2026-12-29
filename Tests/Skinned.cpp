@@ -7,14 +7,18 @@
 
 struct Probe {
     SaltScene::V P;
-    double Weight[3];
+    double Weight[6];
+    SaltScene::V Accumulated{};
 };
 int main(){
     using namespace SaltKit;
     std::ifstream Data("Saved/Surveyor/legs.dat");
     std::vector<Probe> Vertices;
     Probe B;
-    while(Data>>B.P.X>>B.P.Y>>B.P.Z>>B.Weight[0]>>B.Weight[1]>>B.Weight[2])Vertices.push_back(B);
+    while(Data>>B.P.X>>B.P.Y>>B.P.Z){
+        for(auto& W:B.Weight)if(!(Data>>W))return 2;
+        Vertices.push_back(B);
+    }
     if(Vertices.size()<1000)return 2;
     int Fail=0,Total=0;
     for(double Initial:{53.47,54.07}){
@@ -57,16 +61,18 @@ int main(){
                     const CanalTurn Turn(U,Leg==5);
                     const V Axis=Normal(Base[3]-Base[1]);
                     for(auto& Vtx:Vertices){
-                        if((Vtx.P.Y<0)!=(Leg==1))continue;
-                        V P{};
-                        double Left=1.;
+                        // Inner seam vertices can be driven by both thighs.
+                        // Accumulate each leg relative to the pelvis once.
+                        const V Hip=Root+R(Vtx.P,0);
+                        if(Leg==1)Vtx.Accumulated=Hip;
+
                         for(int J=1;J<4;J++){
-                            const double W=Vtx.Weight[J-1];
+                            const double W=Vtx.Weight[(Leg==1?0:3)+J-1];
                             const V At=Base[J]+R(Vtx.P-Pivot[Idx[J]],J);
-                            P=P+Turn.Apply(At,Base[1],Axis,J)*W;
-                            Left-=W;
+                            Vtx.Accumulated=Vtx.Accumulated+(Turn.Apply(At,Base[1],Axis,J)-Hip)*W;
                         }
-                        P=P+(Root+R(Vtx.P,0))*Left;
+                        if(Leg==1)continue;
+                        const V P=Vtx.Accumulated;
                         if(Vtx.P.Z<.22 && P.X>=54.45)Deck=std::min(Deck,P.Z+9.26);
                         Hit|=P.X>54.45 && P.Z< -9.26;
                         Hit|=P.X>=52.72 && P.X<=54.45 && P.Z< -10.92;

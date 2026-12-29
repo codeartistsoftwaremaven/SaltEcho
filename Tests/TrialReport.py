@@ -24,6 +24,7 @@ assert validate(dict(b,version='0.12.1'))
 assert validate(dict(b,version='0.13.0'))
 assert validate(dict(b,version='0.14.0'))
 assert validate(dict(b,version='0.15.0'))
+assert validate(dict(b,version='0.16.0'))
 assert not validate(dict(b,version='unknown'))
 import json, subprocess, tempfile
 with tempfile.TemporaryDirectory() as folder:

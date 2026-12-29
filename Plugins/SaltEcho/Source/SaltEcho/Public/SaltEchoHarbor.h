@@ -97,6 +97,8 @@ private:
 #endif
     bool MapDrawn=false;
     int32 ShorePass=2;
+    UPROPERTY(Transient) TObjectPtr<class UStaticMeshComponent> TideLock;
+    UPROPERTY(Transient) TObjectPtr<UProceduralMeshComponent> HighCloud;
     UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> ShoreGroups;
     UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> CellarGroups;
     UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> MillStones;

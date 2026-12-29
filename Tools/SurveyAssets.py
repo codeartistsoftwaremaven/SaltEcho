@@ -36,7 +36,7 @@ def fetch(path,rec,offline):
     tmp.replace(path)
 
 def pattern():
-    files=[base/'Tools/Tailor.py']+sorted((base/'Art/Field12').glob('*.obj'))
+    files=[base/'Tools/Tailor.py',art/'Gusset.json']+sorted((base/'Art/Field12').glob('*.obj'))
     data={str(p.relative_to(base)):sha(p) for p in files}
     data.update({k:items[k]['sha256'] for k in fit_inputs})
     data['strengths']={k:items[k].get('strength') for k in fit_inputs}
@@ -56,19 +56,19 @@ def tailor(offline):
         subprocess.check_call([os.environ.get('BLENDER','blender'),'-b','-t','4','--factory-startup',
             '--python-exit-code','1','-P',str(base/'Tools/Tailor.py')],cwd=str(base))
     except FileNotFoundError:
-        raise SystemExit('Set BLENDER to the Blender 2.93.18 executable for the 0.15 fitting step.')
+        raise SystemExit('Set BLENDER to the Blender 2.93.18 executable for the 0.16 fitting step.')
     subprocess.check_call([sys.executable,str(base/'Tools/InspectLin.py')],cwd=str(base))
     result=state()
     if not result['model'] or not result['edit']:raise SystemExit('Incomplete Lin export')
     stamp.write_text(json.dumps(result,sort_keys=True))
 
 def signature():
-    files=[catalog,out/'Lin.fbx',base/'Tools/LinImport.py',base/'Tools/Tailor.py']
+    files=[catalog,art/'Gusset.json',out/'Lin.fbx',base/'Tools/LinImport.py',base/'Tools/Tailor.py']
     files.extend(sorted((base/'Art/Field12').glob('*.obj')))
     files.extend(base/'Art/Field12'/('copper_'+c+'_1k.jpg') for c in ['diff','nor_dx','rough'])
     files.append(base/'Art/Shore/manifest.json')
     for part,labels in [('Surveyor',['SK_Lin','SK_Lin_Skeleton','M_Shell','M_Canvas','M_Metal','M_Hide','M_Hair','M_Skin','M_Brow','M_Lash','M_Eye','T_Hair','T_Brow','T_Lash','T_hessian_230_nor_dx','T_hessian_230_rough']),
-                        ('PortKit',['M_Ashlar','M_Infill','M_Copper','T_copper_diff','T_copper_nor_dx','T_copper_rough'])]:
+                        ('PortKit',['M_Ashlar','M_Coursed','M_Infill','M_Copper','T_copper_diff','T_copper_nor_dx','T_copper_rough'])]:
         for key in items:
             if not key.endswith('.jpg'):continue
             if (key.startswith(('brown_leather','terlenka')))==(part=='Surveyor'):

@@ -31,6 +31,7 @@ inline void Stone(Mesh& M,V O,V S,double Value=1.)
         M.Tri(O-V{0,0,S.Z*.5},Point(I+1,0),Point(I,0),Sandstone,Value*.69);
     }
 }
+#include "QuayWear.inl"
 inline void Efflorescence(Mesh& M,double X,double Y,double Half)
 {
     for(int I=0;I<21;++I){
@@ -264,10 +265,11 @@ inline void Bearing(Mesh& M,const Span& A)
 }
 #include "QuayGallery.inl"
 #include "HighQuay.inl"
+#include "CityTerraces.inl"
 inline void Dress(Mesh& M,bool Sample)
 {
     M.Seed=GrainSeed;
-    if(!Sample){PortTown(M);UpperLanding(M);}
+    if(!Sample){PortTown(M);UpperLanding(M);Catchment(M);}
     for(const Span& S:Layout){
         if(Sample && !S.Sample)continue;
         switch(S.Purpose){

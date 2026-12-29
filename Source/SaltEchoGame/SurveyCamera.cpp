@@ -52,8 +52,14 @@ void ASurveyor::Tick(float DeltaSeconds)
     const double T=Site.IsValid()?Site->State().Voyage:-1.;
     const float Dt=(Cloud && Site.IsValid() && Site->StreamPaused)?0.f:DeltaSeconds;
     const bool Scope=Cloud?bool(Keys&64):PC->IsInputKeyDown(EKeys::Q);
-    // Close examination is voluntary. Keep mouse yaw and pitch unchanged.
-    if(Dt>0.f)QuayLens=Scope;
+    // A separate pitch protects third-person framing on release and on room exit.
+    if(Dt>0.f){
+        const FVector P=GetActorLocation();
+        const bool Inspect=Scope && Site.IsValid() && Site->UpperQuay && !Site->Basin.Inside &&
+            P.X>1600. && P.X<2700. && P.Y< -3160. && P.Y> -3450. && P.Z>1010.;
+        if(Inspect && !QuayLens)QuayPitch=Pitch;
+        QuayLens=Inspect;
+    }
     const bool HadGlass=Bow.Glass;
     bool Pressed=Cloud?SurveyPress:PC->WasInputKeyJustPressed(EKeys::E);
     const bool VaultKey=Cloud?bool(Keys&128):PC->IsInputKeyDown(EKeys::V);
@@ -120,7 +126,8 @@ void ASurveyor::Tick(float DeltaSeconds)
     else
     {
         Yaw=FRotator::NormalizeAxis(Yaw+DX*.155f);
-        Pitch=FMath::Clamp(Pitch+DY*.145f,-18.f,66.f);
+        if(QuayLens)QuayPitch=FMath::Clamp(QuayPitch+DY*.145f,-40.f,66.f);
+        else Pitch=FMath::Clamp(Pitch+DY*.145f,-18.f,66.f);
     }
     if (!Deep && Site.IsValid() && Dt>0)
     {
@@ -355,10 +362,9 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     const float Down=FMath::Max(-Pitch,0.f);
     // No location-driven zoom or shoulder shift while crossing the flats.
     const bool Deep=Site.IsValid() && Site->Basin.Inside;
-    if(QuayLens && !Deep && Site.IsValid() && Site->UpperQuay &&
-       Pivot.X>1600. && Pivot.X<2700. && Pivot.Y< -3160. && Pivot.Y> -3450. && Pivot.Z>1080.){
+    if(QuayLens && !Deep){
         OutResult.Location=Pivot;
-        OutResult.Rotation=FRotator(Pitch,Yaw,0.);
+        OutResult.Rotation=FRotator(QuayPitch,Yaw,0.);
         OutResult.FOV=86.f;
         SetNearVisibility(0.f);
         return;

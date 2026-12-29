@@ -81,6 +81,23 @@ class LookTest(unittest.TestCase):
         self.assertEqual(move(-180,5.,-15.5),0)
         self.assertEqual(move(4,5.,-15.5),2)
 
+    def test_room_lens_pitch_and_release(self):
+        def step(raw, pitch=-18., held=True, x=24.25, y=-33.1, z=10.49):
+            s=[0]*43
+            s[4:8]=pitch,x,y,z
+            s[14:17]=self.ack,5,-18.
+            snapshot=[' '.join(map(str,s)).encode()]
+            return self.filter.apply(self.y,raw,5,snapshot,scope=held)-self.y
+        self.assertEqual(step(-200,x=18.75),-BURST)
+        self.assertEqual(step(-200,held=False),0)
+        self.assertEqual(step(-200,y=-29.),0)
+        self.assertEqual(step(-200,z=.94),0)
+        self.assertEqual(step(-200,-39.98),0)
+        self.assertEqual(step(4,-39.98),2)
+        self.assertEqual(step(0,-39.98,False),0)
+        self.y-=20
+        self.assertEqual(step(-200,-37.08),0)
+
     def test_delayed_frames_do_not_drift(self):
         for _ in range(600):
             self.send(-3,False)

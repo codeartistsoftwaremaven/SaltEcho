@@ -55,9 +55,8 @@ with p.open('w') as out:
     for j in sorted(sk):
         w=sk[j]
         if not any(k.startswith(('Thigh','Foot','Shin')) for k in w):continue
-        side='L' if any(k.endswith('L') for k in w) else 'R'
         x,y,z=points[j*3:j*3+3]
-        print(x*.01,-y*.01,z*.01,*(w.get(k+side,0.) for k in ('Thigh','Shin','Foot')),file=out)
+        print(x*.01,-y*.01,z*.01,*(w.get(k+side,0.) for side in ('L','R') for k in ('Thigh','Shin','Foot')),file=out)
         count+=1
 print('LIN FBX',len(sk),'weighted vertices',len(bones),'bones',count,'leg probes, UV pairs',list(map(len,uv)))
 # Section the actual jacket mesh at the heights of the upper trouser vertices.

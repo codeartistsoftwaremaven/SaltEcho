@@ -20,6 +20,9 @@ constexpr Wharf Galleries[]={
 inline void Gallery(Mesh& M,const Wharf& W)
 {
     const auto First=M.Faces.size();
+    auto CourseStone=[&](Mesh& Out,V P,V S,double Tint){
+        if(W.Across)WornBlock(Out,P,S,Tint);else Stone(Out,P,S,Tint);
+    };
     const double B=W.Deck,L=W.Pitch,R=.382*L;
     const double Rise=.79*L,Spring=B+Rise,Roof=Spring+1.38*R;
     for(int i=0;i<=W.Bays;i++){
@@ -27,19 +30,33 @@ inline void Gallery(Mesh& M,const Wharf& W)
         const bool Crack=i==W.Broken;
         // A corbel underneath each load path and a projecting drip lip.
         for(int j=0;j<3;j++)
-            Stone(M,{-.35-.28*j,Y,B-1.07+j*.314},{.96+.56*j,1.51-j*.09,.329},.64+.081*j);
+            CourseStone(M,{-.35-.28*j,Y,B-1.07+j*.314},{.96+.56*j,1.51-j*.09,.329},.64+.081*j);
         for(int j=0;j<(Crack?3:6);j++){
             double H=Rise/6.,Lip=j==0||j==5?.13:0.;
-            Stone(M,{-1.66,Y,B+(j+.5)*H},{1.22+Lip,1.07+Lip,H-.013},.66+.2*M.Random());
+            CourseStone(M,{-1.66,Y,B+(j+.5)*H},{1.22+Lip,1.07+Lip,H-.013},.66+.2*M.Random());
+        }
+        if(W.Across && !Crack){
+            // Stepped capitals and a keyed bearing for the beam ends.
+            for(int j=0;j<3;j++){
+                WornBlock(M,{-1.74,Y,Spring-.53+.121*j},{1.45+.12*j,1.18+.11*j,.108},.83);
+                WornBlock(M,{-1.68,Y,B+.108+j*.18},{1.36-.071*j,1.29-.084*j,.17},.75);
+            }
+            for(int j=-1;j<=1;j++){
+                const double H=2.53-.26*(i==0 && j==-1);
+                WornBlock(M,{-2.296,Y+.276*j,B+.69+H*.5},{.144,.185,H},.79);
+            }
+            M.Brick({-2.398,Y,B+3.521},{.14,.94,.2},Basalt);
+            for(int j=-2;j<=2;j++)
+                M.Rod({-2.487,Y+j*.153,B+3.46},{-2.487,Y+j*.153+.053,B+3.58},.019,.012,Patina,7);
         }
         if(!Crack){
-            Stone(M,{-1.62,Y,Spring-.08},{1.62,1.49,.33},.84);
+            CourseStone(M,{-1.62,Y,Spring-.08},{1.62,1.49,.33},.84);
             M.Brick({-2.453,Y,Spring-.18},{.034,1.17,.092},Patina,false,.69);
         }
         if(i==W.Bays)continue;
         const double Mid=Y+L*.5;
         const bool Ruined=i==W.Broken || i+1==W.Broken;
-        Stone(M,{-1.23,Mid,B-.224},{2.87,L-.013,.45},.87);
+        CourseStone(M,{-1.23,Mid,B-.224},{2.87,L-.013,.45},.87);
         M.Brick({-2.63,Mid,B-.347},{.14,L-.019,.12},Basalt,false,.62);
         // Staggered inner courses follow the load path. Where the springer
         // has failed, open the back to the cliff and expose broken joists.
@@ -52,7 +69,7 @@ inline void Gallery(Mesh& M,const Wharf& W)
                     const double Span=i==W.Broken?Along:1.-Along;
                     if(Ruined && row>int(3.8*Span))continue;
                     const double Y0=Mid+(Along-.5)*(L-.27);
-                    Stone(M,{-.31-.09*M.Random(),Y0,B+(row+.5)*Bed},
+                    CourseStone(M,{-.31-.09*M.Random(),Y0,B+(row+.5)*Bed},
                             {.46+.22*M.Random(),(L-.27)/N-.023,Bed-.028},.42+.23*M.Random());
                 }
             }
@@ -64,7 +81,7 @@ inline void Gallery(Mesh& M,const Wharf& W)
                     Split+V{.023*n,-Sign*(.13+.23*M.Random()),-.11-.051*n},.055,.014,Timber,5);
                 for(int n=0;n<9;++n){
                     const double H=.12+.36*M.Random();
-                    Stone(M,{-1.51+.7*std::sin(3.1*n),Mid+Sign*(.34*n-1.37),B+H*.5},
+                    CourseStone(M,{-1.51+.7*std::sin(3.1*n),Mid+Sign*(.34*n-1.37),B+H*.5},
                             {.43+.17*M.Random(),.29+.15*M.Random(),H},.73);
                 }
             }
@@ -93,13 +110,13 @@ inline void Gallery(Mesh& M,const Wharf& W)
                 const double Z=Spring+std::sqrt(std::max(0.,(R+.32)*(R+.32)-U*U));
                 if(Roof>Z)M.Brick({-1.15,Mid+U,(Z+Roof)*.5},{1.89,L/14.,Roof-Z},Shale,false,.78);
             }
-            Stone(M,{-1.27,Mid,Roof+.19},{2.86,L-.018,.41},.82);
+            CourseStone(M,{-1.27,Mid,Roof+.19},{2.86,L-.018,.41},.82);
             for(int j=0;j<4;++j)
-                if(i%3 || j!=2)Stone(M,{-2.11,Y+(j+.5)*L*.25,Roof+.62},{.69,L*.25-.02,.47},.71);
+                if(i%3 || j!=2)CourseStone(M,{-2.11,Y+(j+.5)*L*.25,Roof+.62},{.69,L*.25-.02,.47},.71);
         }else{
             for(int j=0;j<7;j++){
                 double A1=M.Random(),A2=M.Random();
-                Stone(M,{-.85-.93*A1,Mid+1.96*(A2-.5),B+.22},{.44+.25*A2,.53+.24*A1,.49},.81);
+                CourseStone(M,{-.85-.93*A1,Mid+1.96*(A2-.5),B+.22},{.44+.25*A2,.53+.24*A1,.49},.81);
             }
         }
     }
@@ -122,6 +139,7 @@ inline void PortTown(Mesh& M)
     // A timber cargo hoist at each of the two surviving landing platforms.
     for(double X:{21.5,49.}){
         const V Post{X,-31.71,9.82};
+        if(X<30.)CargoTackle(M,Post);
         const double Bed=X<30.?9.22:9.52;
         Stone(M,{X,-32.78,Bed},{4.08,5.27,.66},.87);
         M.Rod(Post,Post+V{0,0,4.91},.247,.162,Timber,9);

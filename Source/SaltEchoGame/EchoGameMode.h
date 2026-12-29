@@ -57,6 +57,7 @@ private:
     double GloveError=-1.;
     TArray<int32> Drivers;
     float LensTime=0.f;
+    bool QuayLens=false;
     bool LoadLin();
     void AnimateLin(float Dt,float Weight,float Study,bool Scope);
     float BodyAlpha=-1.f,PanelTime=0.f;

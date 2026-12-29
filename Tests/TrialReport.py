@@ -23,6 +23,7 @@ assert validate(dict(b,version='0.12.0-preview.1'))
 assert validate(dict(b,version='0.12.1'))
 assert validate(dict(b,version='0.13.0'))
 assert validate(dict(b,version='0.14.0'))
+assert validate(dict(b,version='0.15.0'))
 assert not validate(dict(b,version='unknown'))
 import json, subprocess, tempfile
 with tempfile.TemporaryDirectory() as folder:
@@ -63,3 +64,11 @@ cases=[
     sample('B'),sample('B',innerBell=0)]
 assert list(first_attempt_rows(cases))==[['A',2,1,1,0,2],['B',1,0,0,1,0]]
 print('PASS: first attempts survive later resets, with previews, second runs and ties separated')
+
+from trial_report import quay_rows
+q0=sample('A',quayHint=1,quayStair=4,quayDeck=10,quayTally=11)
+assert not validate(q0)
+q1=dict(q0,version='0.15.0')
+q2=dict(sample('A',quayStair=3,restart=6),version='0.15.0',uninterrupted=False,runs=2)
+assert validate(q1) and validate(q2)
+assert list(quay_rows([q1,q2]))==[['A',2,1,2,1,1,0],['B',0,0,0,0,0,0]]

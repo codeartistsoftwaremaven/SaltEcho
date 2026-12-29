@@ -43,12 +43,13 @@ palette={'storm':'CA5827','rust':'85321A','hem':'DE7834','dark':'292625','thread
          'duck':'88765B','strap':'494434','olive':'66634C','panel':'484836','suede':'513E31',
          'boot':'302C28','rubber':'1D2020','brass':'BD874D','alloy':'77756B','lens':'2C5C64',
          'salt':'B7AB8E','hair':'241B19','shine':'382820','skin':'B77B60','lip':'874937','eye':'241914','glint':'F8EEDE','iris':'60402A','ivory':'CAB59E','cheek':'AD6551','umber':'30211B'}
-slots=['Shell','Canvas','Hide','Metal','Skin','Hair']
+slots=['Shell','Canvas','Hide','Metal','Skin','Hair','Brow','Lash','Eye']
 def slot(dye):
     if dye in ['storm','rust','hem']:return 0
     if dye in ['brass','alloy','lens']:return 3
     if dye in ['suede','rubber','boot','dark']:return 2
-    if dye in ['skin','eye','lip','glint','iris','ivory','cheek']:return 4
+    if dye in ('eye','glint','iris','ivory'):return 8
+    if dye in ['skin','lip','cheek']:return 4
     if dye in ['hair','shine','umber']:return 5
     return 1
 points=[];weights=[];faces=[];colors=[];uv=[];dyes=[]
@@ -218,9 +219,7 @@ for f in polys:
     if min(verts[k].y for k in f)<4.34:continue
     for k in f:
         if k not in indices:indices[k]=add(hp(verts[k]),mix(neck,head,(verts[k].y-4.37)/.55))
-    q=sum((verts[k] for k in f),Vector())/len(f)
-    scalp=q.y>6.34 or (q.z<.16 and q.y>5.50) or (q.z<.74 and q.y>6.04)
-    face([indices[k] for k in f[::-1]],'hair' if scalp else 'skin',1.,[(verts[k].x*.55,verts[k].y*.53) for k in f[::-1]])
+    face([indices[k] for k in f[::-1]],'skin',1.,[(verts[k].x*.55,verts[k].y*.53) for k in f[::-1]])
 # Blend pigment at shared corners instead of painting hard-edged face groups.
 skin_color={}
 for k,i in indices.items():
@@ -237,6 +236,9 @@ for k,i in indices.items():
     rgb=(.739+.048*cheek-.18*lip-.062*eyes,
          .503-.048*cheek-.203*lip-.058*eyes-.044*warmth,
          .398-.027*cheek-.115*lip-.029*eyes-.027*warmth)
+    # Darken the roots gradually beneath the transparent hair cards.
+    rootshade=max(smooth((y-6.20+.31*abs(x))/.28),smooth((.50-z)/.59)*smooth((y-5.21)/.62))
+    side*=1.-.92*rootshade
     skin_color[i]=tuple((max(.01,c)*side*(1.-.34*line))**2.2 for c in rgb)+(1.,)
 for s in (-1,1):
     key='LookL' if s==1 else 'LookR'
@@ -256,50 +258,51 @@ for s in (-1,1):
         lidline.append(hp((s*a,5.772+.027*t+.053*arc,1.205-.097*t+.081*arc)))
         lower.append(hp((s*a,5.772+.027*t-.032*arc,1.196-.098*t+.082*arc)))
     tube(lid,'skin',lidline,[.0007+.0013*sin(n*pi/10) for n in range(11)],8)
-    tube(lid,'hair',[v+Vector((.0012,0,-.00074)) for v in lidline],.0007,6)
     tube(head,'cheek',lower,.00083,6)
-    tube(head,'hair',[hp((s*x,y,z)) for x,y,z in [(.115,5.95,1.28),(.28,5.993,1.243),(.415,5.993,1.147),(.52,5.927,1.03)]],[.0017,.0036,.003,.0005])
-# A swept part following the scalp. Broad overlapping sections change
-# width on their way into the low tie. Avoid a second spherical helmet.
-for s in (-1,1):
-    locks=random.Random(734+int(s))
-    for j in range(36):
-        v=(j+locks.uniform(.08,.86))/36
-        top=cos(1.495*v)
-        edge=sin(1.495*v)
-        q=.0026*sin(1.1*j+.4*s)+locks.uniform(-.0016,.0016)
-        widow=locks.uniform(-.003,.003)+.003*sin(v*15.+s)
-        guide=[(.109-.036*v*v+widow,s*.065*edge-.017*top,1.669-.061*v**3+widow*1.4),
-               (.080-.019*v,s*.081*edge-.013*top,1.626+.090*top),
-               (.025,s*.088*edge-.009*top,1.622+.112*top),
-               (-.038,s*.083*edge,1.609+.107*top),
-               (-.072,s*.065*edge,1.592+.087*top),
-               (-.091,s*.037*edge,1.584+.047*top),
-               (-.107,s*.015*edge,1.582+.012*top)]
-        path=[]
-        for l,r in zip(guide,guide[1:]):
-            path.append(l)
-            path.append(tuple((x+y)*.5 for x,y in zip(l,r)))
-        path.append(guide[-1])
-        # Sweep stray locks over a softer, asymmetric part.
-        drift=locks.uniform(-.003,.0045)
-        path=[(x+.002*sin(i*.84+j),y+drift*sin(i*pi/12)+.006*sin(i*.57)*top,
-               z+.004*sin(v*11+s+i*.27)*sin(i*pi/12)) for i,(x,y,z) in enumerate(path)]
-        width=.0075+.0044*sin(pi*v)+locks.uniform(-.001,.0016)
-        strand=locks.choice(['hair','umber','hair','hair','hair'])
-        tube(head,strand,[(x,y,z+q) for x,y,z in path],[width*min(1.,.06+n*.72,.32+(12-n)*.3) for n in range(13)],7)
-        if j%2==0:
-            tube(head,'shine',[(x,y+s*(width-.0003)*edge,z+width*top+q) for x,y,z in path[:9]],.00086,5)
-    for j in range(7):
-        yy=s*locks.uniform(.062,.071)
-        tube(head,'umber',[(.088,yy,1.668),(.072,yy+s*.009,1.642),(.039+.002*j,yy+s*.012,1.618),
-             (.043+.002*j,yy+s*.009,1.579),(.05+.004*j,yy+s*.012,1.548+locks.uniform(-.022,.019))],[.0006,.0018,.002,.0011,.00024],6)
-tube(tail,'dark',[(-.075,0,1.591),(-.105,0,1.585)],.022)
-for i in range(29):
-    a=i*2*pi/29;dy=.018*sin(a);dx=.015*cos(a)
-    tube(tail,'shine' if i%5==0 else 'hair',[(-.10,dy*.7,1.59),(-.134+dx,dy-.012,1.59+dx),
-        (-.148+dx*1.4,dy*1.5-.039,1.535),(-.136+dx,dy-.068,1.48),
-        (-.154+dx*1.4,dy-.10,1.426+rand.uniform(-.025,.022))],[.005,.012,.011,.008,.001],7)
+
+# CC0 MakeHuman hair cards. Evaluate the hm08 barycentric attachment on
+# the morphed head before shortening the tail to clear the rolled hood.
+def cards(tag,slotno):
+    scale=Vector((1.,1.,1.))
+    remap=[];tex=[]
+    for line in (src/(tag+'.mhclo')).read_text().splitlines():
+        row=line.split()
+        if not row:continue
+        if row[0].endswith('_scale'):
+            i='xyz'.index(row[0][0])
+            scale[i]=abs(verts[int(row[1])][i]-verts[int(row[2])][i])/float(row[3])
+        if not row[0].isdigit():continue
+        if len(row)==1:q=verts[int(row[0])].copy()
+        elif len(row)==9:
+            q=sum((verts[int(row[i])]*float(row[3+i]) for i in range(3)),Vector())
+            q+=Vector(tuple(float(row[i+6])*scale[i] for i in range(3)))
+        else:raise ValueError(row)
+        p=hp(q);bind=head
+        if slotno==5:
+            gather=smooth((-.26-q.z)/.28)
+            fall=gather*smooth((6.13-q.y)/1.35)
+            p.x-=.060*fall
+            p.z+=.046*fall+.069*gather*max(0.,4.96-q.y)
+            p.y-=fall*(.037+.085*smooth((5.31-q.y)/1.28))
+            bind=mix(head,tail,gather*smooth((6.24-q.y)/.72))
+        elif slotno==6:p.x+=.00065
+        else:
+            p.x+=.0005
+            if q.y>5.788:bind='LidL' if q.x>0 else 'LidR'
+        remap.append(add(p,bind))
+    nv=0
+    for line in (src/(tag+'.obj')).read_text().splitlines():
+        row=line.split()
+        if not row:continue
+        if row[0]=='v':nv+=1
+        if row[0]=='vt':tex.append(tuple(map(float,row[1:3])))
+        if row[0]=='f':
+            f=[v.split('/') for v in row[1:]]
+            face([remap[int(v[0])-1] for v in f[::-1]],'hair',1.,[tex[int(v[1])-1] for v in f[::-1]])
+            dyes[-1]=slotno
+    assert len(remap)==nv
+    print('CARDS',tag,nv)
+for tag,slotno in [('ponytail01',5),('eyebrow005',6),('eyelashes01',7)]:cards(tag,slotno)
 # Fit licensed garment surfaces to the game's calf, wrist and shoulder landmarks.
 # Native MakeHuman axes are left, up, forward, in decimetres.
 def wear(name):
@@ -332,7 +335,7 @@ def wear(name):
             y=.103+(y-.103)*ripple
             x*=1-.15*tuck
             y*=1-.15*tuck
-            if z>.82:wt=mix('Thigh'+side,hips,(z-.82)/.058)
+            if z>.62:wt=mix('Thigh'+side,hips,(z-.62)/.18)
             elif z<.205:wt=mix('Foot'+side,'Shin'+side,(z-.111)/.08)
             else:wt=mix('Shin'+side,'Thigh'+side,(z-.407)/.177)
         elif name=='boots_ankle':
@@ -356,7 +359,7 @@ for garment in ('boots_ankle','pants_wool','gloves_hand'):wear(garment)
 def torso(p):
     x,y,z=p
     if z>=1.064:return mix(hips,chest,(z-1.064)/.188)
-    a=max(0,min(1,(1.064-z)/.222))*max(0,min(1,(x+.073)/.113))
+    a=max(0,min(1,(1.064-z)/.222))*max(0,min(1,(x+.45)/.49))
     r=max(0,min(1,.5+y/.095))
     return {hips:1-a,'GoreL':a*(1-r),'GoreR':a*r}
 
@@ -446,7 +449,7 @@ def field_shell():
         sleeve+=.0029*underarm*sin(59*z+2*a)
         strap=exp(-((abs(y)-.114)/.034)**2)*smooth((z-1.22)/.11)
         waist=pleat(z-1.132-.28*abs(y)-.016*sin(2*a),.015)
-        folds=t*sleeve+(1.-t)*(.0036*waist-.004*strap)
+        folds=t*sleeve+(1.-t)*(.0036*waist-.008*strap)
         pt=(x+folds*cos(a),y+folds*sin(a),z)
         ids[k]=add(pt,skin[k]);tex[k]=(a/pi,z*3.)
     for row in loops:
@@ -464,7 +467,19 @@ stack(chest,'rust',[(1.395,-.042,0,.132,.143),(1.432,-.06,0,.121,.154),
 for i in range(2):
     tube(chest,'storm' if i==0 else 'hem',[(.064,.076,1.47),(-.03,.122,1.464),(-.133,.123,1.419+i*.035),
         (-.177,0,1.374+i*.041),(-.13,-.121,1.42+i*.035),(-.028,-.122,1.47),(.071,-.076,1.49)],.019 if not i else .011)
-tube(torso,'dark',[(.129,0,.861),(.132,0,.938),(.116,.005,1.034),(.124,.01,1.16),(.149,.018,1.267),(.119,.031,1.36),(.096,.034,1.445)],.005)
+# Cloth tape, staggered teeth and a metal slider. Stitch the short tape
+# sections separately to keep the curved front aligned under arm motion.
+zipline=[(.140,0,.863),(.136,0,.938),(.117,.004,1.034),(.124,.006,1.16),(.149,.009,1.267),(.119,.018,1.36),(.096,.022,1.445)]
+tube(torso,'dark',zipline,.0043)
+for s in (-1,1):
+    tube(torso,'rust',[(x,y+s*.006,z) for x,y,z in zipline],.0027,6)
+    for a,b in zip(zipline,zipline[1:]):
+        count=max(1,round((b[2]-a[2])/.011))
+        for n in range(count):
+            p=Vector(a).lerp(Vector(b),(n+.5+.21*s)/count)
+            tube(torso,'brass',[p+Vector((.004,.003*s,0)),p+Vector((.004,0,.0009))],.00087,4)
+shape(chest,'alloy',(.105,.021,1.43),(.009,.012,.016))
+tube(chest,'brass',[(.108,.021,1.434),(.115,.022,1.422),(.114,.028,1.403)],.0021,6)
 tube(chest,'rust',[(.142,-.052,1.264),(.116,-.114,1.342)],.006)
 shape(chest,'brass',(.14,.067,1.282),(.014,.048,.068))
 for i in range(7):shape(chest,'dark',(.148,.056,1.258+.007*i),(.002,.008+.006*(i%2),.002))
@@ -500,6 +515,9 @@ for side,s in [('L',-1),('R',1)]:
     # Sealed knitted cuffs with a narrow adjustment tab.
     stack(fore,'storm',[(.821,0,.215*s,.049,.047),(.839,0,.215*s,.051,.047,'dark'),
         (.854,0,.215*s,.057,.054,'rust'),(.893,0,.215*s,.066,.058),(.903,0,.215*s,.049,.045)],24,.88,.03)
+    for z in (.848,.865):
+        cuff=[(.055*cos(j*pi/14),.215*s+.052*sin(j*pi/14),z) for j in range(29)]
+        tube(fore,'thread',cuff,.00072,4)
     shape(arm,'rust',(-.009,s*.265,1.285),(.073,.016,.086))
     shape(arm,'hem',(-.009,s*.272,1.302),(.055,.005,.009))
     tube(torso,'strap',[(-.151,.106*s,1.286),(-.101,.113*s,1.404),(-.042,.119*s,1.444),

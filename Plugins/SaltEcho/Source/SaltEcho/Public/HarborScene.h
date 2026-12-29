@@ -20,12 +20,12 @@ inline V Cross(V A,V B) { return {A.Y*B.Z-A.Z*B.Y,A.Z*B.X-A.X*B.Z,A.X*B.Y-A.Y*B.
 inline double Dot(V A,V B) { return A.X*B.X+A.Y*B.Y+A.Z*B.Z; }
 inline V Normal(V A) { return A*(1/std::sqrt(1e-24+Dot(A,A))); }
 enum Skin { Bed, Sandstone, Shale, Basalt, Salt, Patina, Bronze, Snow, Granite,
-            Light, Hull, Silk, Lake, Foam, Rope, Ink, SkinCount };
+            Light, Hull, Silk, Lake, Foam, Rope, Ink, Timber, SkinCount };
 constexpr V Colors[SkinCount] = {
     {.78,.728,.654}, {.445,.163,.082}, {.224,.072,.045}, {.046,.032,.031},
     {.964,.90,.756}, {.074,.237,.181}, {.50,.251,.081}, {.89,.935,1},
     {.217,.215,.248}, {.13,.96,1}, {.029,.227,.285}, {.265,.75,.787},
-    {.025,.328,.57}, {.315,.878,1}, {.32,.162,.072}, {.065,.085,.09}
+    {.025,.328,.57}, {.315,.878,1}, {.32,.162,.072}, {.065,.085,.09}, {.245,.126,.068}
 };
 struct Face { V A,B,C; int Tone; double Shade; };
 // Only surfaces near the camera boom need a second collision channel.

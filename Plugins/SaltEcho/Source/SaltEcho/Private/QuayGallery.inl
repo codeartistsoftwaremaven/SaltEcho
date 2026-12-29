@@ -41,11 +41,33 @@ inline void Gallery(Mesh& M,const Wharf& W)
         const bool Ruined=i==W.Broken || i+1==W.Broken;
         Stone(M,{-1.23,Mid,B-.224},{2.87,L-.013,.45},.87);
         M.Brick({-2.63,Mid,B-.347},{.14,L-.019,.12},Basalt,false,.62);
-        // Dark shade at the rear of each recessed loading bay. Neither
-        // the side passages nor the survey plaque are covered by the arcade.
+        // Staggered inner courses follow the load path. Where the springer
+        // has failed, open the back to the cliff and expose broken joists.
         if(!W.Across || i>=2){
-            M.Brick({-.39,Mid,B+.43*(Roof-B)},{.17,L-.34,.86*(Roof-B)},Basalt,false,.26);
-            for(int k:{-1,1})M.Brick({-.52,Mid+k*R*.71,B+1.26},{.26,.22,2.56},Shale,false,.55);
+            for(int row=0;row<5;++row){
+                const int N=3+row%2;
+                const double Bed=.168*(Roof-B);
+                for(int n=0;n<N;++n){
+                    const double Along=(n+.5)/N;
+                    const double Span=i==W.Broken?Along:1.-Along;
+                    if(Ruined && row>int(3.8*Span))continue;
+                    const double Y0=Mid+(Along-.5)*(L-.27);
+                    Stone(M,{-.31-.09*M.Random(),Y0,B+(row+.5)*Bed},
+                            {.46+.22*M.Random(),(L-.27)/N-.023,Bed-.028},.42+.23*M.Random());
+                }
+            }
+            if(Ruined){
+                const double Sign=i==W.Broken?1.:-1.;
+                const V Split{-1.32,Mid-Sign*.19*L,B+.43};
+                M.Rod({-.91,Mid+Sign*.41*L,Spring-.36},Split,.235,.18,Timber,7);
+                for(int n=0;n<5;++n)M.Rod(Split+V{.044*n,0.,0.},
+                    Split+V{.023*n,-Sign*(.13+.23*M.Random()),-.11-.051*n},.055,.014,Timber,5);
+                for(int n=0;n<9;++n){
+                    const double H=.12+.36*M.Random();
+                    Stone(M,{-1.51+.7*std::sin(3.1*n),Mid+Sign*(.34*n-1.37),B+H*.5},
+                            {.43+.17*M.Random(),.29+.15*M.Random(),H},.73);
+                }
+            }
         }
         for(int j=0;j<15;j++){
             if(Ruined && (i==W.Broken?j>3:j<10))continue;
@@ -102,8 +124,8 @@ inline void PortTown(Mesh& M)
         const V Post{X,-31.71,9.82};
         const double Bed=X<30.?9.22:9.52;
         Stone(M,{X,-32.78,Bed},{4.08,5.27,.66},.87);
-        M.Rod(Post,Post+V{0,0,4.91},.247,.162,Basalt,9);
-        M.Rod(Post+V{0,-.58,4.27},Post+V{0,4.29,4.22},.152,.121,Basalt,8);
+        M.Rod(Post,Post+V{0,0,4.91},.247,.162,Timber,9);
+        M.Rod(Post+V{0,-.58,4.27},Post+V{0,4.29,4.22},.152,.121,Timber,8);
         M.Rod(Post+V{0,0,1.17},Post+V{0,2.75,4.24},.12,.088,Patina,8);
         M.Rod(Post+V{0,4.02,4.25},Post+V{0,4.02,X<30.?2.34:1.06},.038,.039,Rope,6);
         for(double S:{-.34,.34})

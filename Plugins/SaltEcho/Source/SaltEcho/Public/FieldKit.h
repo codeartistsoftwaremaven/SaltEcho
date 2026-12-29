@@ -369,13 +369,21 @@ inline double PullDepth(double U)
 // world up widens the landing without pitching the tread into the stone.
 struct CanalTurn {
     double Pole,Yaw,Sway;
-    explicit CanalTurn(double U){
+    explicit CanalTurn(double U,bool Rear=false){
         auto Window=[&](double A,double B,double C,double D){
             return SaltHarbor::Ease((U-A)/(B-A))*SaltHarbor::Ease((D-U)/(D-C));
         };
         Pole=66.*Pi/180.*Window(.315,.409,.611,.745);
         Yaw=-24.*Pi/180.*Window(.303,.424,.751,.918);
         Sway=-.076*Window(.307,.439,.751,.918);
+        if(Rear){
+            // Unload the trailing foot before moving the knee around the
+            // outside of the jacket. Leave the tread level during handoff.
+            const double Load=Window(.425,.518,.711,.816);
+            Pole=-55.*Pi/180.*Load;
+            Yaw=18.*Pi/180.*Load;
+            Sway+=.12*Load;
+        }
     }
     V Apply(V P,V Hip,V Axis,int Part)const {
         V R=P-Hip;
@@ -388,7 +396,11 @@ struct CanalTurn {
 inline V FrontTuck(double U){
     // The leading seam gathers towards the zip before the knee opens.
     const double Gather=SaltHarbor::Ease((U-.300)/.050)*SaltHarbor::Ease((.454-U)/.065);
-    return V{0.,.032,.035}*Gather;
+    const double Lift=SaltHarbor::Ease((U-.31)/.07)*SaltHarbor::Ease((.78-U)/.15);
+    return V{0.,.032*Gather,.035*Gather+.06*Lift};
+}
+inline double RearGather(double U){
+    return .06*SaltHarbor::Ease((U-.425)/.093)*SaltHarbor::Ease((.816-U)/.105);
 }
 inline double PanelLift(double Degrees){
     // atan2 wraps at the inverted leg. Both sides there must stay lifted.

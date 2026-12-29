@@ -36,7 +36,7 @@ assert isinstance(mesh,u.SkeletalMesh) and mesh.get_editor_property('skeleton')
 if not lib.save_loaded_asset(mesh.get_editor_property('skeleton'),False):raise RuntimeError('skeleton save')
 labels=[str(x.get_editor_property('material_slot_name')) for x in mesh.get_editor_property('materials')]
 u.log('LIN_SKELETON '+str(labels))
-assert len(labels)==6
+assert sorted(labels)==sorted(['Shell','Canvas','Hide','Metal','Hair','Skin','Brow','Lash','Eye'])
 maps={}
 for key in ('terlenka','brown_leather','red_sandstone_wall','rock_06','copper','hessian_230'):
     site=key in ('rock_06','red_sandstone_wall','copper')
@@ -50,12 +50,24 @@ for key in ('terlenka','brown_leather','red_sandstone_wall','rock_06','copper','
         lib.save_loaded_asset(tex,False)
         maps[stem]=tex
 
+cards={'M_Hair':'ponytail01_diffuse.png','M_Brow':'eyebrow005.png','M_Lash':'eyelashes01.png'}
+for name,filename in cards.items():
+    tex=import_asset(sk,'T_'+name[2:],root/'Art/Surveyor'/filename)
+    tex.set_editor_property('compression_settings',u.TextureCompressionSettings.TC_DEFAULT)
+    tex.set_editor_property('srgb',True)
+    tex.set_editor_property('do_scale_mips_for_alpha_coverage',True)
+    tex.set_editor_property('alpha_coverage_thresholds',u.Vector4(0.,0.,0.,.34))
+    lib.save_loaded_asset(tex,False)
+    maps[name]=tex
+
 def build(name,layer,scale,stone=False):
     path=port if stone else sk
     mat=lib.load_asset(path+'/'+name) if lib.does_asset_exist(path+'/'+name) else tools.create_asset(name,path,u.Material,u.MaterialFactoryNew())
     edit.delete_all_material_expressions(mat)
     if not stone:mat.set_editor_property('used_with_skeletal_mesh',True)
     mat.set_editor_property('two_sided',True)
+    if name=='M_Skin':
+        mat.set_editor_property('shading_model',u.MaterialShadingModel.MSM_SUBSURFACE)
     def node(t,x,y,**cfg):
         obj=edit.create_material_expression(mat,t,x,y)
         for k,v in cfg.items():obj.set_editor_property(k,v)
@@ -84,11 +96,19 @@ def build(name,layer,scale,stone=False):
         base=calc('float3(RedGreen.xy,Blue.x)',[('RedGreen',rg),('Blue',blue)],-485)
         mat.set_editor_property('blend_mode',u.BlendMode.BLEND_MASKED)
         fade=node(u.MaterialExpressionScalarParameter,-1180,-850,parameter_name='Reveal',default_value=1.)
-        out(calc('step(frac(52.982*frac(dot(floor(Parameters.SvPosition.xy),float2(.06711056,.00583715))))+.0001,Opacity)',
-                 [('Opacity',fade)],-810,u.CustomMaterialOutputType.CMOT_FLOAT1),prop.MP_OPACITY_MASK)
+        fade_test='step(frac(52.982*frac(dot(floor(Parameters.SvPosition.xy),float2(.06711056,.00583715))))+.0001,Opacity)'
+        visible=calc(fade_test,[('Opacity',fade)],-810,u.CustomMaterialOutputType.CMOT_FLOAT1)
+        if name in cards:
+            tex=node(u.MaterialExpressionTextureSample,-1220,590,texture=maps[name],sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+            masked=node(u.MaterialExpressionMultiply,-120,-760)
+            connect(visible,masked,'A')
+            if not edit.connect_material_expressions(tex,'A',masked,'B'):raise RuntimeError('Card opacity')
+            visible=masked
+            mat.set_editor_property('opacity_mask_clip_value',.35 if name=='M_Hair' else .23)
+        out(visible,prop.MP_OPACITY_MASK)
     args=[('Ink',base)]
     metal=name in ('M_Metal','M_Copper')
-    rough={'M_Skin':.72,'M_Hair':.87,'M_Metal':.38,'M_Copper':.72,'M_Hide':.67,'M_Shell':.78}.get(name,.78)
+    rough={'M_Skin':.72,'M_Hair':.61,'M_Eye':.21,'M_Lash':.65,'M_Brow':.76,'M_Metal':.38,'M_Copper':.72,'M_Hide':.67,'M_Shell':.78}.get(name,.78)
     if layer:
         normal=tap('nor_dx',u.MaterialSamplerType.SAMPLERTYPE_NORMAL,530)
         mask=tap('rough',u.MaterialSamplerType.SAMPLERTYPE_MASKS,190)
@@ -97,8 +117,11 @@ def build(name,layer,scale,stone=False):
         r=calc('saturate('+str(rough)+'+.43*(Grain.r-.64))',[('Grain',mask)],230,u.CustomMaterialOutputType.CMOT_FLOAT1)
     elif name=='M_Skin':
         args.append(('U',uv))
-        # Pigment.rg and the facial UV atlas drive this skin shader. No hide maps.
-        r=calc('lerp(.43,.65,smoothstep(.05,.37,Pigment.r))',[('Pigment',base)],230,u.CustomMaterialOutputType.CMOT_FLOAT1)
+        pores=calc('frac(52.982*frac(dot(floor(U*float2(335.,281.)),float2(.06711,.00583))))',[('U',uv)],445,u.CustomMaterialOutputType.CMOT_FLOAT1)
+        out(calc('normalize(float3(.065*(Pore-.5),.032*sin(Pore*41.),1.))',[('Pore',pores)],545),prop.MP_NORMAL)
+        r=calc('saturate(.47+.12*smoothstep(.05,.37,Pigment.r)+.084*(Pore-.5))',[('Pigment',base),('Pore',pores)],230,u.CustomMaterialOutputType.CMOT_FLOAT1)
+        out(calc('Pigment*float3(.42,.19,.12)',[('Pigment',base)],765),prop.MP_SUBSURFACE_COLOR)
+        out(node(u.MaterialExpressionConstant,-220,865,r=.88),prop.MP_OPACITY)
     else:r=node(u.MaterialExpressionConstant,-225,250,r=rough)
     out(r,prop.MP_ROUGHNESS)
     if stone:
@@ -111,9 +134,9 @@ def build(name,layer,scale,stone=False):
         if layer=='copper':
             expr='lerp(float3(.033,.072,.055),Sand.rgb*.56,.71)*(.38+.63*Ink.g)*lerp(1.,.63,smoothstep(5300.,6300.,P.x))'
     else:expr='Ink.rgb'+('*(.86+Grain.r*.23)' if layer else '')
-    if name=='M_Hair':
-        expr='Ink.rgb*(.79+.16*abs(sin(136.*U.x+3.4*sin(37.*U.y))))'
-        args.append(('U',uv))
+    if name in cards:
+        args.append(('Strand',tex))
+        expr='float3(.007,.004,.003)+Strand.rgb*float3(.31,.27,.24)' if name=='M_Hair' else 'Ink*.57+Strand.rgb*.24'
     if name=='M_Skin':
         expr='Ink.rgb*float3(1.05,.94,.91)*(.99+.011*sin(346.*U.y)*sin(279.*U.x+sin(85.*U.y)))'
     if name=='M_Canvas' or name=='M_Shell':
@@ -126,7 +149,7 @@ def build(name,layer,scale,stone=False):
     if not lib.save_loaded_asset(mat,False):raise RuntimeError(name)
     return mat
 
-for key in ['Shell','Canvas','Hide','Metal','Hair','Skin']:
+for key in ['Shell','Canvas','Hide','Metal','Hair','Skin','Brow','Lash','Eye']:
     layer=dict(Shell='terlenka',Canvas='hessian_230',Hide='brown_leather').get(key)
     build('M_'+key,layer,2.7 if key=='Canvas' else 1.45)
 build('M_Ashlar','rock_06',1/1.5,True)

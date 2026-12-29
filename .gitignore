@@ -20,5 +20,7 @@ Art/Surveyor/*.jpg
 Art/Surveyor/*.obj
 Art/Surveyor/*.gz
 Art/Surveyor/*.part
+Art/Surveyor/*.mhclo
+Art/Surveyor/*.png
 Content/Harbor/Surveyor/
 Content/Harbor/PortKit/

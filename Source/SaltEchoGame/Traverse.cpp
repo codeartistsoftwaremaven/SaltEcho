@@ -188,9 +188,9 @@ FString ASurveyor::FieldCaption() const
             return TEXT("左岸旧梯　·　沿补过的木踏板上行");
         if(Here.Z>10. && Here.X>=13. && Here.X<=35. && Here.Y< -26.){
             if(Here.Y< -32.35 && Here.X<21.)
-                return TEXT("盐霜下有两行刻度。上面记货重，下面记工钱。");
+                return QuayLens?TEXT("七笔货，六笔工钱。第七笔，只刻了个开头。"):TEXT("按住 Q 近看　·　上排记货，下排记工钱。");
             if(Here.Y< -32.35 && Here.X<26.)
-                return TEXT("吊索还在。绳结旁的小碗，里头全是盐。");
+                return QuayLens?TEXT("六只碗的印子。剩下这碗盐，已经结成了晶。"):TEXT("按住 Q 近看　·　吊索旁的台面上有一圈圈盐痕。");
             if(Here.X>27.)return TEXT("断廊尽头　·　沿来路下梯，前往铜钟");
             return TEXT("左岸卸货廊　 /　 湖床上方 9.55 米");
         }

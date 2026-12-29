@@ -28,7 +28,7 @@ inline void UpperLanding(Mesh& M){
         if(Wood){
             for(int j=0;j<3;++j){
                 const double U=X+(j+.5)*D/3;
-                M.Brick({U,Y,Z-.102},{D/3-.009,Width+.04,.203},Basalt,false,.64+.25*M.Random());
+                M.Brick({U,Y,Z-.102},{D/3-.009,Width+.04,.203},Timber,false,.64+.25*M.Random());
                 for(int s:{-1,1})M.Rod({U,Y+s*1.17,Z-.01},{U,Y+s*1.17,Z+.008},.023,.021,Bronze,7);
             }
         }else{
@@ -41,10 +41,20 @@ inline void UpperLanding(Mesh& M){
         // Low parapet follows each step. Taller ropes are visual guides.
         for(int s:{-1,1}){
             const double Edge=Y+s*(Width*.5-.08);
-            Block({C,Edge,Z+.286},{D,.209,.572},.72);
+            // The outward cheek settles on either side of the repairs.
+            const double Subsidence=(s==1?.165:.096)*(.5+.5*std::sin(.61*i+s));
+            const double H=.572-Subsidence;
+            Block({C,Edge,Z+H*.5},{D,.209,H},.72);
+            if(i%7==3){
+                M.Brick({C,Edge+s*.109,Z+.128},{.195,.047,.114},Basalt);
+                for(int n=0;n<6;++n){
+                    const double L=.09+.37*M.Random(),U=C-.093+.032*n;
+                    M.Rod({U,Edge+s*.134,Z+.074},{U+.014,Edge+s*.139,Z+.074-L},.017,.004,Salt,5);
+                }
+            }
             if(i%4==0){
-                Stone(M,{C,Edge,Z+.61},{.31,.315,.62},.86);
-                M.Brick({C,Edge,Z+.83},{.32,.33,.06},Patina);
+                Stone(M,{C,Edge,Z+.61-Subsidence},{.31,.315,.62},.86);
+                M.Brick({C,Edge,Z+.83-Subsidence},{.32,.33,.06},Patina);
             }
         }
         X+=D;
@@ -95,17 +105,31 @@ inline void UpperLanding(Mesh& M){
             double P=C-2.27+1.137*k;
             Stone(M,{P,-34.47,Top+1.97},{1.117,.18,3.83},.56+.23*M.Random());
             M.Brick({P,-34.348,Top+2.67},{1.114,.077,.083},Patina);
-            M.Rod({P,-34.41,Top+3.77},{P,-31.85,Top+3.77},.129,.118,Basalt,8);
+            M.Rod({P,-34.41,Top+3.77},{P,-31.85,Top+3.77},.129,.118,Timber,8);
         }
         Block({C,-33.96,Top+.462},{2.42,.74,.924},.76);
         M.Brick({C,-33.96,Top+.974},{2.69,.847,.132},Basalt);
         if(!i){
-            // Double-entry tally board, two columns of notches per load.
-            M.Brick({C,-34.33,Top+1.74},{1.89,.122,1.18},Basalt);
-            for(int k=0;k<7;k++)for(int s:{-1,1}){
-                double X0=C-.714+k*.238,Z=Top+1.74+s*.231;
-                M.Rod({X0-.058,-34.256,Z-.112},{X0+.058,-34.256,Z+.112},.023,.019,Patina,7);
-                if(k%3!=2)M.Rod({X0-.07,-34.252,Z+.03},{X0+.064,-34.252,Z-.02},.018,.017,Bronze,7);
+            // Seven paired load stamps. The last wage has only a short,
+            // salt-filled first incision. The tally stick lies below it.
+            M.Brick({C,-34.33,Top+1.74},{1.99,.122,1.23},Timber);
+            for(int s:{-1,1}){
+                const double Z=Top+1.74+s*.23;
+                M.Brick({C,-34.251,Z},{1.88,.04,.365},Basalt);
+                for(int k=0;k<7;k++){
+                    const bool Last=k==6 && s<0;
+                    const double X0=C-.735+k*.244,H=.117+.012*std::sin(k+2*s);
+                    const V From{X0-.053,-34.222,Z-H};
+                    M.Rod(From,From+V{Last?.028:.106,0,Last?.067:2*H},
+                          .021,.014,Last?Salt:Patina,7);
+                    if(!Last)M.Rod({X0-.072,-34.215,Z+.036},{X0+.064,-34.215,Z-.025},.016,.014,Bronze,7);
+                }
+            }
+            M.Rod({C+.39,-33.82,Top+1.066},{C+.91,-33.99,Top+1.066},.035,.022,Timber,8);
+            M.Rod({C+.36,-33.81,Top+1.066},{C+.43,-33.833,Top+1.066},.012,.032,Patina,7);
+            for(int k=0;k<9;++k){
+                const double X0=C+.55+.024*k;
+                M.Brick({X0,-33.86-.014*k,Top+1.048},{.018,.021,.016},Salt);
             }
         }else{
             for(int k=0;k<4;k++)for(int j=0;j<22;j++){
@@ -114,6 +138,17 @@ inline void UpperLanding(Mesh& M){
             }
             M.Rod({C+.53,-33.88,Top+1.04},{C+.53,-33.88,Top+1.17},.106,.194,Bronze,15);
             M.Rod({C+.53,-33.88,Top+1.17},{C+.53,-33.88,Top+1.18},.159,.153,Salt,15);
+            for(int n=0;n<48;++n){
+                const double Azimuth=2.4*n,R=.144*std::sqrt(n/48.);
+                const V P{C+.53+R*std::cos(Azimuth),-33.88+R*std::sin(Azimuth),Top+1.178};
+                M.Rod(P,P+V{.012*std::sin(Azimuth),.011*std::cos(Azimuth),.031+.069*M.Random()-.16*R},.031,.017,Salt,4);
+            }
+            // Six pale circular tide stains from the other shares.
+            for(int k=0;k<6;++k){
+                const V P{C+.04+.213*(k%2),-34.19+.214*(k/2),Top+1.045};
+                auto Rim=[&](int j){double t=j*Pi/8;return P+V{.079*std::cos(t),.077*std::sin(t),0};};
+                for(int j=0;j<14-k;++j)M.Rod(Rim(j),Rim(j+1),.006,.003,Salt,4);
+            }
         }
     }
     for(int k=0;k<3;k++){

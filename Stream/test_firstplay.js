@@ -75,7 +75,7 @@ const skipped=new TrialNotes('A');
 skipped.sample(frame,'第五泊位　 /　 本章完',500);
 assert.deepEqual(skipped.at,{preview:0});
 assert.equal(skipped.report().uninterrupted,false);
-assert.equal(skipped.report().version,'0.14.0');
+assert.equal(skipped.report().version,'0.15.0');
 assert.deepEqual(Object.keys(skipped.report()),['version','group','activeSeconds','runs',
     'uninterrupted','secondsToDescent','firstSeenSeconds']);
 console.log('PASS: frame milestones, opt-in report schema, pause timing, preview and restart exclusion');
@@ -178,3 +178,26 @@ async function privateRun(consent){
 Promise.all([privateRun(true),privateRun(false)]).then(()=>
     console.log('PASS: blind first frame, new session, resume, private JSON export or no data without consent')
 ).catch(error=>{console.error(error);process.exitCode=1;});
+
+{
+    const visit=(obs,epoch,x,y,z,deep=0,preview=0)=>{
+        const f=new Array(65).fill(0);
+        f[5]=x; f[6]=y; f[7]=z; f[12]=-1; f[15]=epoch; f[27]=deep; f[33]=preview;
+        obs.sample(f,'',100);
+    };
+    const test=new TrialNotes('B');
+    visit(test,1,18.75,-32.88,.94);
+    visit(test,1,24.25,-32.88,10.49,1);
+    assert.equal(test.at.quayDeck,undefined);
+    visit(test,1,-4,-29,2.25);
+    visit(test,1,18.75,-32.88,10.49);
+    visit(test,2,24.25,-32.88,10.49);
+    assert.equal(test.at.quayStair,0);
+    assert.equal(test.at.quayDeck,0);
+    assert.equal(test.at.quayTally,0);
+    assert.equal(test.at.quayBowl,undefined);
+    const preview=new TrialNotes('A');
+    visit(preview,1,0,0,0,1,1);
+    visit(preview,1,24.25,-32.88,10.49);
+    assert.equal(preview.at.quayBowl,undefined);
+}

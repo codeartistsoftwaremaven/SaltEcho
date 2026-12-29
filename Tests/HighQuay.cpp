@@ -15,6 +15,14 @@ static void Check(bool ok,const char* why,V p){
 int main(){
     Mesh site,port;
     site.BuildHarbor(&port,false);
+    // Count the exposed horizontal board surfaces at the four repairs.
+    int boards=0;
+    for(const auto& f:port.Faces){
+        if(f.Tone!=Timber || f.A.X< -7.2 || f.A.X>14. || std::abs(f.A.Y+28.97)>1.65)continue;
+        if(std::abs(f.A.Z-f.B.Z)+std::abs(f.B.Z-f.C.Z)>1.e-6)continue;
+        for(int i:{17,18,32,33})if(std::abs(f.A.Z-i*9.55/40.)<.001)++boards;
+    }
+    Check(boards==24,"four repairs need twelve timber boards",{});
     auto boxes=site.Blocks;
     boxes.insert(boxes.end(),port.Blocks.begin(),port.Blocks.end());
     unsigned samples=0;

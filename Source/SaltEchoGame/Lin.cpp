@@ -49,7 +49,7 @@ bool ASurveyor::LoadLin()
         auto* Mat=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Harbor/Surveyor/M_%s.M_%s"),*Name,*Name),nullptr,LOAD_NoWarn);
         if(Mat)Cloth.Add(Mat);
     }
-    if(!Asset || Cloth.Num()!=6 || Asset->GetRefSkeleton().GetNum()!=40){
+    if(!Asset || Cloth.Num()!=Asset->GetMaterials().Num() || (Cloth.Num()!=9 && Cloth.Num()!=6) || Asset->GetRefSkeleton().GetNum()!=40){
         UE_LOG(LogTemp,Warning,TEXT("SALT_SURVEYOR fallback mesh=%d bones=%d materials=%d"),Asset!=nullptr,Asset?Asset->GetRefSkeleton().GetNum():0,Cloth.Num());
         return false;
     }
@@ -81,7 +81,7 @@ bool ASurveyor::LoadLin()
     Lin->RegisterComponent();
     Lin->AddTickPrerequisiteActor(this);
     AnimateLin(0,0,0,false);
-    UE_LOG(LogTemp,Display,TEXT("SALT_SURVEYOR on Lin bones=%d materials=6 shoulder=%s scale=%.4f"),BindLin.Num(),*BindLin[L].GetLocation().ToString(),Scale);
+    UE_LOG(LogTemp,Display,TEXT("SALT_SURVEYOR on Lin bones=%d materials=%d shoulder=%s scale=%.4f"),BindLin.Num(),Cloth.Num(),*BindLin[L].GetLocation().ToString(),Scale);
     return true;
 }
 
@@ -136,23 +136,23 @@ void ASurveyor::AnimateLin(float Dt,float Weight,float Study,bool Scope)
         Swing(Palm,Wrist,Tip);
         Swing(Palm+3,Tip,Tip+FVector(0.,-Side*5.,1.));
     }
+    const FVector RearAxis=Drives[5].GetRotation().RotateVector(-FVector::UpVector);
     if(Haul>=0.f){
-        const SaltKit::CanalTurn Turn(Haul);
-        const FVector Hip=Drives[1].GetLocation();
-        const FVector Axis=(Drives[9].GetLocation()-Hip).GetSafeNormal();
-        const FQuat KneeSwing(Axis,Turn.Pole);
         const FVector Up=Lin->GetComponentTransform().InverseTransformVectorNoScale(FVector::UpVector);
-        const FQuat Outward(Up,Turn.Yaw);
-        // Shift weight towards the leading leg. Both leg chains translate
-        // together, while the belt stays with the upper body.
-        for(int I:{1,2,9,5,6,10}){
-            auto& Limb=Drives[I];
-            if(I==1 || I==2 || I==9){
-                const FQuat Swing=I==9?Outward:Outward*KneeSwing;
+        for(int Leg:{1,5}){
+            const SaltKit::CanalTurn Turn(Haul,Leg==5);
+            const int Foot=Leg==1?9:10;
+            const FVector Hip=Drives[Leg].GetLocation();
+            const FVector Axis=(Drives[Foot].GetLocation()-Hip).GetSafeNormal();
+            const FQuat KneeSwing(Axis,Turn.Pole);
+            const FQuat Outward(Up,Turn.Yaw);
+            for(int I:{Leg,Leg+1,Foot}){
+                auto& Limb=Drives[I];
+                const FQuat Swing=I==Foot?Outward:Outward*KneeSwing;
                 Limb.SetLocation(Hip+Swing.RotateVector(Limb.GetLocation()-Hip));
                 Limb.SetRotation((Swing*Limb.GetRotation()).GetNormalized());
+                Limb.AddToTranslation(FVector(0.,100.*Turn.Sway,0.));
             }
-            Limb.AddToTranslation(FVector(0.,100.*Turn.Sway,0.));
         }
         // Set the palm plane down on the stone. Both digit drivers share the
         // same rigid transform while the fingers bear weight, including the thumb.
@@ -212,14 +212,14 @@ void ASurveyor::AnimateLin(float Dt,float Weight,float Study,bool Scope)
         if(Name==TEXT("GoreL") || Name==TEXT("GoreR")){
             // Lift one front panel per bent thigh; the centre zip shares both.
             const int Leg=Name==TEXT("GoreL")?1:5;
-            const FVector Axis=Drives[Leg].GetRotation().RotateVector(-FVector::UpVector);
+            const FVector Axis=Leg==5?RearAxis:Drives[Leg].GetRotation().RotateVector(-FVector::UpVector);
             const double Angle=FMath::RadiansToDegrees(FMath::Atan2(Axis.X,-Axis.Z));
             const double Fold=SaltKit::PanelLift(Angle);
             Pos+=FVector(4.6,0.,16.5)*Fold;
             if(Leg==1 && Haul>=0.f){
                 const auto Gather=SaltKit::FrontTuck(Haul);
                 Pos+=FVector(0.,100.*Gather.Y,100.*Gather.Z);
-            }
+            }else if(Leg==5 && Haul>=0.f)Pos.Z+=100.*SaltKit::RearGather(Haul);
         }
         if(Name==TEXT("LookL") || Name==TEXT("LookR") || Name==TEXT("LidL") || Name==TEXT("LidR")){
             const double Time=GetWorld()->GetTimeSeconds();

@@ -9,7 +9,7 @@ async def inspect(berth=False,chapter=None,field=False):
     ws=chapter or await websocket.websocket_connect(httpclient.HTTPRequest('ws'+origin[4:]+'/live',headers={'Origin':origin}))
     f=[]; cue=''; picture=b''
     profile=bool(os.environ.get('SALT_ECHO_CLIMB_PROFILE'))
-    poses=iter((.055,.14,.24,.32,.40,.51,.61,.71,.81,.93))
+    poses=iter((.055,.14,.24,.32,.40,.51,.55,.61,.71,.81,.93))
     next_pose=next(poses)
     film=out/'mantle'
     capture=profile and os.environ.get('SALT_ECHO_CLIMB_MOVIE')=='1'

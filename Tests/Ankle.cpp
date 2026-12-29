@@ -19,6 +19,7 @@ static V Ankle(double U, bool Report=false){
     if(Report){
         const double t=Driver(1), k=Driver(2);
         const double rear=Driver(5);
+        const CanalTurn Trail(U,true);
         const CanalTurn Turn(U);
         const V h{0,-.103,.906},knee=h+V{.4*std::sin(A),0.,-.4*std::cos(A)};
         const V foot=knee+V{.381*std::sin(B),0.,-.381*std::cos(B)},axis=Normal(foot-h);
@@ -27,8 +28,9 @@ static V Ankle(double U, bool Report=false){
         const double fold=PanelLift(std::atan2(
             d.X*std::cos(r)-d.Z*std::sin(r),-d.X*std::sin(r)-d.Z*std::cos(r))*180./Pi);
         const V tuck=FrontTuck(U);
-        std::printf("%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f\n",
-            U,t,k,Plant.Pitch,Turn.Pole,Turn.Yaw,Turn.Sway*100.,fold,tuck.Y*100.,tuck.Z*100.,PanelLift(rear));
+        std::printf("%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f\n",
+            U,t,k,Plant.Pitch,Turn.Pole,Turn.Yaw,Turn.Sway*100.,fold,tuck.Y*100.,tuck.Z*100.,PanelLift(rear),
+            rear,Driver(6),Trail.Pole,Trail.Yaw,Trail.Sway*100.,100.*RearGather(U));
     }
     const V Hip{Plant.HipX,-.103,Plant.HipZ};
     const V Span{.4*std::sin(A)+.381*std::sin(B),0.,-.4*std::cos(A)-.381*std::cos(B)};

@@ -72,6 +72,13 @@ async def sample():
                 await go(6,-32.9)
                 await aim(-90,-12)
                 await step(still=name)
+                await aim(-90,3 if name=='tally' else -33)
+                angles=f[3:5]
+                await hold(64,8)
+                await step(k=64,still=name+'detail')
+                assert abs(f[2]-f[7]-.70)<.03 and abs(f[1]-f[6])<.03,f[:9]
+                await hold()
+                assert abs(f[1]-f[6])>.3 and max(abs(m-n) for m,n in zip(angles,f[3:5]))<.25,f[:9]
                 assert abs(f[7]-10.49)<.09 and f[6]<-32.5,f[:9]
                 await go(6,-29.15)
             await go(5,31.35)

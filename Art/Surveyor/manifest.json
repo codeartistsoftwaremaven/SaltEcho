@@ -33,6 +33,39 @@
     "source": "https://polyhaven.com/a/brown_leather",
     "usage": "/Game/Harbor/Surveyor"
   },
+  "eyebrow005.mhclo": {
+    "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "author": "MakeHuman system assets (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+    "bytes": 9120,
+    "download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "item": "eyebrow005",
+    "license": "CC0-1.0",
+    "member": "eyebrows/eyebrow005/eyebrow005.mhclo",
+    "sha256": "84e8aa146f1c7a2985d024bb741f43323c65c2970b4bb86491d8e6a7b0daaeef",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
+  },
+  "eyebrow005.obj": {
+    "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "author": "MakeHuman system assets (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+    "bytes": 8227,
+    "download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "item": "eyebrow005",
+    "license": "CC0-1.0",
+    "member": "eyebrows/eyebrow005/eyebrow005.obj",
+    "sha256": "c89d4d0b6f89a6bdf5a33c5e3ed22414046d2465e37ba9ecd2d75613dcb74e63",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
+  },
+  "eyebrow005.png": {
+    "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "author": "MakeHuman system assets (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+    "bytes": 75733,
+    "download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "item": "eyebrow005",
+    "license": "CC0-1.0",
+    "member": "eyebrows/eyebrow005/eyebrow005.png",
+    "sha256": "7258dd3cf12413289ac814f81ab6b6afa00827f7cbd5deda80743308dd8c0389",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
+  },
   "eyebrows-angle-up.target.gz": {
     "authors": "MakeHuman Community",
     "bytes": 1433,
@@ -43,6 +76,39 @@
     "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/eyebrows/eyebrows-angle-up.target.gz",
     "strength": 0.137,
     "usage": "Lin facial shape / eyebrows-angle-up"
+  },
+  "eyelashes01.mhclo": {
+    "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "author": "MakeHuman system assets (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+    "bytes": 2265,
+    "download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "item": "eyelashes01",
+    "license": "CC0-1.0",
+    "member": "eyelashes/eyelashes01/eyelashes01.mhclo",
+    "sha256": "5a86b29c15649273d723084954b7fa7bf199112571d4f58539b46734d397ee6b",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
+  },
+  "eyelashes01.obj": {
+    "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "author": "MakeHuman system assets (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+    "bytes": 18832,
+    "download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "item": "eyelashes01",
+    "license": "CC0-1.0",
+    "member": "eyelashes/eyelashes01/eyelashes01.obj",
+    "sha256": "f78f5b93fea1946fcae103d32c4f082dd9612a1ec2e7e2f90b03ebe59b0baf20",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
+  },
+  "eyelashes01.png": {
+    "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "author": "MakeHuman system assets (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+    "bytes": 91600,
+    "download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "item": "eyelashes01",
+    "license": "CC0-1.0",
+    "member": "eyelashes/eyelashes01/eyelashes01.png",
+    "sha256": "4b69c0fff2648874460e9caf80c31413c444218a5c50afebc425aeaa65484a35",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
   },
   "head.target.gz": {
     "authors": "MakeHuman Community / Data Collection AB, Joel Palmius, Jonas Hauquier",
@@ -119,6 +185,39 @@
     "source": "https://github.com/makehumancommunity/mpfb2/blob/30c159e4632ce72a6c0c6ec9650987cf432608cc/src/mpfb/data/targets/mouth/mouth-upperlip-volume-incr.target.gz",
     "strength": 0.18,
     "usage": "Lin facial shape / mouth-upperlip-volume-incr"
+  },
+  "ponytail01.mhclo": {
+    "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "author": "MakeHuman system assets (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+    "bytes": 252080,
+    "download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "item": "ponytail01",
+    "license": "CC0-1.0",
+    "member": "hair/ponytail01/ponytail01.mhclo",
+    "sha256": "97fc50b12bcb3b1c7b33edddd8d427a2604ffb06fe79b31132bf47f82d7afbac",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
+  },
+  "ponytail01.obj": {
+    "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "author": "MakeHuman system assets (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+    "bytes": 264384,
+    "download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "item": "ponytail01",
+    "license": "CC0-1.0",
+    "member": "hair/ponytail01/ponytail01.obj",
+    "sha256": "d9f5fe96fbedbc8006220d87aad0e4a33d15286eb6b21f5929661cdc490ebf5a",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
+  },
+  "ponytail01_diffuse.png": {
+    "archive_sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "author": "MakeHuman system assets (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+    "bytes": 3910782,
+    "download": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "item": "ponytail01",
+    "license": "CC0-1.0",
+    "member": "hair/ponytail01/ponytail01_diffuse.png",
+    "sha256": "dcb364300cac06ce8bef91b2f7c0970baf310898bbdd06b0c6b884ee9306eb97",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html"
   },
   "r-cheek-bones-incr.target.gz": {
     "authors": "MakeHuman Community",

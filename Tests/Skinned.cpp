@@ -54,7 +54,7 @@ int main(){
                         }
                         C[K]=std::cos(A*Pi/180.); S[K]=std::sin(A*Pi/180.);
                     }
-                    const CanalTurn Turn(U);
+                    const CanalTurn Turn(U,Leg==5);
                     const V Axis=Normal(Base[3]-Base[1]);
                     for(auto& Vtx:Vertices){
                         if((Vtx.P.Y<0)!=(Leg==1))continue;
@@ -63,7 +63,7 @@ int main(){
                         for(int J=1;J<4;J++){
                             const double W=Vtx.Weight[J-1];
                             const V At=Base[J]+R(Vtx.P-Pivot[Idx[J]],J);
-                            P=P+(Leg==1?Turn.Apply(At,Base[1],Axis,J):At+V{0.,Turn.Sway,0.})*W;
+                            P=P+Turn.Apply(At,Base[1],Axis,J)*W;
                             Left-=W;
                         }
                         P=P+(Root+R(Vtx.P,0))*Left;

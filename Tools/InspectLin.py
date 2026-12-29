@@ -35,7 +35,7 @@ objs=fbx['Objects'][0][1]
 mesh=objs['Geometry'][0][1]
 def value(node,k):return node[k][0][0][0]
 points=value(mesh,'Vertices')
-assert len(points)==3*65454
+assert len(points)==3*61203
 uv=[list(zip(*[iter(value(n,'UV'))]*2)) for fields,n in mesh['LayerElementUV']]
 assert len(uv)==3
 assert len(set(uv[1]))>25 and len(set(uv[2]))>12
@@ -77,7 +77,23 @@ def coat(tri):
     vs=[point(j) for j in tri]
     return (max(v[2] for v in vs)>=84 and min(v[2] for v in vs)<90 and
             all(set(sk[j])<={'Pelvis','GoreL','GoreR'} for j in tri))
-cloth=[f for f in faces if coat(f)]
+# A fully pelvis-bound waistband is still part of the trousers. Identify
+# the connected fabric islands before measuring their cross sections.
+parent=list(range(len(sk)))
+def find(i):
+    while parent[i]!=i:
+        parent[i]=parent[parent[i]]
+        i=parent[i]
+    return i
+for f in faces:
+    for i in f[1:]:parent[find(i)]=find(f[0])
+groups={}
+for f in faces:groups.setdefault(find(f[0]),[]).append(f)
+def island(keys):
+    candidates=[rows for rows in groups.values() if keys<={k for f in rows for j in f for k in sk[j]}]
+    return max(candidates,key=len)
+cloth=[f for f in island({'GoreL','GoreR','Pelvis','Chest'}) if coat(f)]
+pants={i for f in island({'ThighL','ThighR','Pelvis'}) for i in f}
 def outside(x,y,z):
     # +X ray vs intersections with constant-Z contour
     crossings=0
@@ -92,7 +108,7 @@ def outside(x,y,z):
         for (a,b),(d,e) in zip(cut[::2],cut[1::2]):
             if (b>y)!=(e>y) and x<a+(d-a)*(y-b)/(e-b):crossings+=1
     return bool(crossings%2==0)
-waist=[point(i) for i,w in sk.items() if 84.6<=point(i)[2]<=89 and any(n.startswith('Thigh') for n in w)]
+waist=[point(i) for i in pants if 84.6<=point(i)[2]<=89]
 miss=sum(outside(*v) for v in waist)
 print('LIN hem:',miss,'outside of',len(waist),'trouser samples')
 assert len(waist)>10 and not miss

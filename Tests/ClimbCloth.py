@@ -31,7 +31,7 @@ def movement():
                         "Tests/Ankle.cpp","-o",str(exe)],check=True)
         output = subprocess.check_output([str(exe),"--cloth"])
         rows = np.loadtxt(io.BytesIO(output), delimiter=",")
-    assert rows.shape == (1001,11) and np.isfinite(rows).all()
+    assert rows.shape == (1001,17) and np.isfinite(rows).all()
     assert np.allclose(rows[:,0],np.linspace(0,1,1001))
     return rows
 
@@ -148,6 +148,7 @@ def main():
     left=rows[:,7,None]*translate
     left[:,1:]+=rows[:,8:10]
     right=rows[:,10,None]*translate
+    right[:,2]+=rows[:,16]
     delta=max(np.linalg.norm(np.diff(offset,axis=0),axis=1).max() for offset in (left,right))
     print('Peak panel delta (cm)',delta)
     assert delta<1.

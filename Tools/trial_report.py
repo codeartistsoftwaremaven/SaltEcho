@@ -6,6 +6,7 @@ from pathlib import Path
 from statistics import median
 
 FIELDS = set("version group activeSeconds runs uninterrupted secondsToDescent firstSeenSeconds".split())
+QUAY = ('quayHint','quayStair','quayDeck','quayTally','quayBowl')
 MARKS = set(("restart preview innerBell chart surfaceCard firstLiftHint chartExit liftReady "
              "descent city gate home promise homeRebuilt mill millRebuilt bothRebuilt "
              "ledger signal ninthShown ending journalAtEnd").split())
@@ -13,10 +14,10 @@ MARKS = set(("restart preview innerBell chart surfaceCard firstLiftHint chartExi
 def validate(d):
     def seconds(n):
         return type(n) in (float, int) and 0 <= n < 1e8 and math.isfinite(n)
-    if not isinstance(d, dict) or set(d) != FIELDS or d['version'] not in ('0.9.2','0.10.0-preview.1','0.11.0-preview.1','0.12.0-preview.1','0.12.1','0.13.0','0.14.0') or d['group'] not in ('A','B'):
+    if not isinstance(d, dict) or set(d) != FIELDS or d['version'] not in ('0.9.2','0.10.0-preview.1','0.11.0-preview.1','0.12.0-preview.1','0.12.1','0.13.0','0.14.0','0.15.0') or d['group'] not in ('A','B'):
         return False
     marks = d['firstSeenSeconds']
-    if not isinstance(marks,dict) or not marks.keys() <= MARKS or not seconds(d['activeSeconds']):
+    if not isinstance(marks,dict) or not marks.keys() <= (MARKS.union(QUAY) if d["version"]=="0.15.0" else MARKS) or not seconds(d['activeSeconds']):
         return False
     if not all(seconds(t) and t <= d['activeSeconds'] for t in marks.values()):
         return False
@@ -41,6 +42,13 @@ def rows(records):
             return sum(key in d['firstSeenSeconds'] for d in down)
         yield [group,len(total),len(total)-len(clean),len(bell),len(down),delay,
                *map(count,('city','mill','promise','bothRebuilt','ninthShown','ending'))]
+
+def quay_rows(records):
+    """First passage before a restart or preview, including abandoned runs."""
+    for group in 'AB':
+        seen=[item['firstSeenSeconds'] for item in records
+              if item['group']==group and item['version']=='0.15.0']
+        yield [group,len(seen),*(sum(key in note for note in seen) for key in QUAY)]
 
 def first_attempt_rows(records):
     """Use the existing timestamps. A later restart cannot erase an earlier bell."""
@@ -99,6 +107,10 @@ if __name__=='__main__':
     print('组别\t总份数\t预览或重开\t内钟\t下行\t下行中位秒\t崖台\t工坊\t承诺字幕\t双复原\t菱纹字幕\t片尾')
     for row in rows(data):
         print('\t'.join('—' if n is None else str(n) for n in row))
+    if data and data[0]['version']=='0.15.0':
+        print('组别\t首轮记录\t见过提示\t上过石梯\t到过高台\t刻度间\t盐碗间')
+        for row in quay_rows(data):
+            print('\t'.join(map(str,row)))
     if args.first_attempt:
         print('组别\t首轮内钟\t首轮下行\t下行前重开\t其他未下行\t时序待核（单列）\t首轮下行率')
         for row in first_attempt_rows(data):

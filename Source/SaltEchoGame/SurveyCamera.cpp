@@ -1,4 +1,5 @@
 #include "EchoGameMode.h"
+#include "Components/PoseableMeshComponent.h"
 #include "FieldKit.h"
 #include "SaltEchoHarbor.h"
 #include "Camera/CameraTypes.h"
@@ -51,6 +52,8 @@ void ASurveyor::Tick(float DeltaSeconds)
     const double T=Site.IsValid()?Site->State().Voyage:-1.;
     const float Dt=(Cloud && Site.IsValid() && Site->StreamPaused)?0.f:DeltaSeconds;
     const bool Scope=Cloud?bool(Keys&64):PC->IsInputKeyDown(EKeys::Q);
+    // Close examination is voluntary. Keep mouse yaw and pitch unchanged.
+    if(Dt>0.f)QuayLens=Scope;
     const bool HadGlass=Bow.Glass;
     bool Pressed=Cloud?SurveyPress:PC->WasInputKeyJustPressed(EKeys::E);
     const bool VaultKey=Cloud?bool(Keys&128):PC->IsInputKeyDown(EKeys::V);
@@ -352,6 +355,14 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     const float Down=FMath::Max(-Pitch,0.f);
     // No location-driven zoom or shoulder shift while crossing the flats.
     const bool Deep=Site.IsValid() && Site->Basin.Inside;
+    if(QuayLens && !Deep && Site.IsValid() && Site->UpperQuay &&
+       Pivot.X>1600. && Pivot.X<2700. && Pivot.Y< -3160. && Pivot.Y> -3450. && Pivot.Z>1080.){
+        OutResult.Location=Pivot;
+        OutResult.Rotation=FRotator(Pitch,Yaw,0.);
+        OutResult.FOV=86.f;
+        SetNearVisibility(0.f);
+        return;
+    }
     const float Reveal=Deep?float(Site->Basin.Reveal):0.f;
     const float Braced=float(SaltHarbor::Ease((Bow.T-.54)/.46));
     const float Hang=Haul>=0?float(SaltHarbor::Ease(Haul/.25)*SaltHarbor::Ease((1.-Haul)/.34)):0.f;
@@ -384,10 +395,14 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     // lateral input in ordinary play or change the input/control rotation.
     static const bool Profile=FParse::Param(FCommandLine::Get(),TEXT("SaltEchoClimbProfile"));
     if(Profile && Deep && Haul>=0.f){
-        const auto At=GetActorLocation();
-        OutResult.Location=FVector(At.X,232.,At.Z);
-        OutResult.Rotation=FRotator(0.,90.,0.);
+        static const bool RightSide=FParse::Param(FCommandLine::Get(),TEXT("SaltClimbRight"));
+        const FVector At=Lin?Lin->GetSocketLocation(FName(TEXT("Pelvis"))):GetActorLocation();
+        // The inside face of the parapet is at 524.5 cm on the right.
+        OutResult.Location=FVector(At.X,RightSide?498.:232.,At.Z);
+        OutResult.Rotation=FRotator(0.,RightSide?-90.:90.,0.);
         OutResult.FOV=111.f;
+        SetNearVisibility(1.f);
+        return;
     }
 #endif
     const double DistanceXY=FVector::Dist2D(OutResult.Location,GetActorLocation());

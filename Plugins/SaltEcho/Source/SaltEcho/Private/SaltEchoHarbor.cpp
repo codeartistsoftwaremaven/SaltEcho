@@ -48,6 +48,11 @@ void ASaltEchoHarbor::BeginPlay()
         MakeMesh(Site);
         if(Ready){
             auto* Part=MakeMesh(Port);
+            // These planks share the same grain, wear and roughness as the
+            // timber in the flooded homes. Keep the ropes on their own slot.
+            auto* Boards=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/Quarter/M_Boards.M_Boards"),nullptr,LOAD_NoWarn);
+            if(Boards)Part->SetMaterial(SaltScene::Timber,Boards);
+            UE_LOG(LogTemp,Display,TEXT("SALT_QUAY boards=%s"),Boards?TEXT("M_Boards"):TEXT("fallback"));
             Part->SetMaterial(SaltScene::Sandstone,Ashlar);
             Part->SetMaterial(SaltScene::Shale,Infill);
             if(Copper)Part->SetMaterial(SaltScene::Patina,Copper);

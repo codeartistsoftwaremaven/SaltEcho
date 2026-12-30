@@ -56,6 +56,7 @@ inline void Gallery(Mesh& M,const Wharf& W)
         if(i==W.Bays)continue;
         const double Mid=Y+L*.5;
         const bool Ruined=i==W.Broken || i+1==W.Broken;
+        if(W.Across && !Ruined)Trades(M,i,Mid,L,B,Roof);
         CourseStone(M,{-1.23,Mid,B-.224},{2.87,L-.013,.45},.87);
         M.Brick({-2.63,Mid,B-.347},{.14,L-.019,.12},Basalt,false,.62);
         // Staggered inner courses follow the load path. Where the springer
@@ -129,6 +130,7 @@ inline void Gallery(Mesh& M,const Wharf& W)
 inline void PortTown(Mesh& M)
 {
     for(const auto& W:Galleries)Gallery(M,W);
+    DockReturn(M);
     // Open service stair rises along the existing quay, above the player.
     for(int i=0;i<26;i++){
         double X=25.8+i*.364,H=.243*i+.25;

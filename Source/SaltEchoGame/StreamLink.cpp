@@ -73,7 +73,7 @@ int32 ASurveyor::PollStream(float& DX,float& DY)
         LastContact=Now;
         LastX=X; LastY=Y; LastBell=Bell; LastReset=Reset;
     }
-    Site->StreamPaused=!Seq || LastContact<0 || Now-LastContact>.48;
+    Site->StreamPaused=SaltViewport::Probe()<0 && (!Seq || LastContact<0 || Now-LastContact>.48);
     if (Site->StreamPaused)
     {
         FPlatformProcess::Sleep(.06f);
@@ -163,4 +163,46 @@ void ASurveyor::ReportStream(float DeltaSeconds,float Weight)
         if (!std::fclose(File) && !std::rename(TCHAR_TO_UTF8(*Temp),TCHAR_TO_UTF8(*Dest)))
             SaltViewport::Capture(Site->StreamPaused);
     }
+}
+
+
+// Development measurement only. Tick records the preceding frame before
+// changing stage. Reverse pass counterbalances warm-up and GPU time sharing.
+int SaltViewport::Probe()
+{
+#if !UE_BUILD_SHIPPING
+    static const bool Run=FParse::Param(FCommandLine::Get(),TEXT("SaltCaptureBench"));
+    static const bool Bare=!FParse::Param(FCommandLine::Get(),TEXT("SaltEchoStream"));
+    if(Run){
+        static uint64 SeenFrame=~uint64(0);
+        static int Mode=0, Frame=-120;
+        if(SeenFrame!=GFrameCounter){
+            SeenFrame=GFrameCounter;
+            static constexpr int Stages[]={0,1,2,3,4,4,3,2,1,0};
+            constexpr int Skip=24, N=110, Span=Skip+N;
+            static double Prev=0, Wall=0, GT=0, RT=0, GPU=0;
+            static TArray<double> Samples;
+            const double Now=FPlatformTime::Seconds();
+            static uint32 StartPublished=0;
+            if(Frame>=0 && Frame%Span==Skip-1) StartPublished=Published();
+            if(Frame>=0 && Frame%Span>=Skip){
+                const double Ms=FPlatformTime::GetSecondsPerCycle()*1000.;
+                Samples.Add((Now-Prev)*1000.);
+                Wall+=Now-Prev; GT+=GGameThreadTime*Ms; RT+=GRenderThreadTime*Ms;
+                if(GDynamicRHI) GPU+=RHIGetGPUFrameCycles()*Ms;
+                if(Frame%Span==Span-1){
+                    Samples.Sort();
+                    UE_LOG(LogTemp,Display,TEXT("SALT_BENCH stage=%d n=%d fps=%.2f p95ms=%.2f GT=%.2f RT=%.2f GPU=%.2f out=%.2f"),Mode,N,N/Wall,Samples[(N*95-1)/100],GT/N,RT/N,GPU/N,(Published()-StartPublished)/Wall);
+                    Samples.Reset(); Wall=GT=RT=GPU=0;
+                }
+            }
+            Prev=Now;
+            ++Frame;
+            if(Frame>=Span*(Bare?2:int(UE_ARRAY_COUNT(Stages)))) FPlatformMisc::RequestExit(false);
+            else if(Frame>=0) Mode=Bare?0:Stages[Frame/Span];
+        }
+        return Mode;
+    }
+#endif
+    return -1;
 }

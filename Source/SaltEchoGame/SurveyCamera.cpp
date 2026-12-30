@@ -1,3 +1,4 @@
+#include "ViewportStream.h"
 #include "EchoGameMode.h"
 #include "Components/PoseableMeshComponent.h"
 #include "FieldKit.h"
@@ -46,7 +47,8 @@ void ASurveyor::Tick(float DeltaSeconds)
     float DX=0,DY=0;
     PC->GetInputMouseDelta(DX,DY);
     static const bool Cloud=FParse::Param(FCommandLine::Get(),TEXT("SaltEchoStream"));
-    const int32 Keys=Cloud ? PollStream(DX,DY) : 0;
+    const int Stage=SaltViewport::Probe();
+    const int32 Keys=Cloud && Stage!=0 ? PollStream(DX,DY) : 0;
     const float Forward=Cloud ? float(bool(Keys&1))-float(bool(Keys&2)) : float(PC->IsInputKeyDown(EKeys::W))-float(PC->IsInputKeyDown(EKeys::S));
     const float Right=Cloud ? float(bool(Keys&8))-float(bool(Keys&4)) : float(PC->IsInputKeyDown(EKeys::D))-float(PC->IsInputKeyDown(EKeys::A));
     const double T=Site.IsValid()?Site->State().Voyage:-1.;
@@ -287,7 +289,7 @@ void ASurveyor::Tick(float DeltaSeconds)
             if(DripTime>4.3 && !Studying && Weight<.1f){Foley(6);DripTime=-.8*std::sin(Site->Basin.Age);}
         }else DripTime=0.;
     }
-    if (Cloud) ReportStream(DeltaSeconds,Weight);
+    if (Cloud && Stage!=0) ReportStream(DeltaSeconds,Weight);
 }
 
 void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)

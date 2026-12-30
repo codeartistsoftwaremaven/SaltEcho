@@ -29,6 +29,7 @@ void ASaltEchoHarbor::DressShore(bool Footing)
     };
     auto* Wall=Group(TEXT("rock_face_02"),false,10700);
     auto* Scarp=UpperQuay?Group(TEXT("rock_face_02"),false,23500):nullptr;
+    auto* Ridge=UpperQuay?Group(TEXT("boulder_01"),false,21200):nullptr;
     auto* Toe=Group(TEXT("boulder_01"),false,5200);
     auto* Gravel=Group(TEXT("stone_01"),false,1740);
     // Back the piers with split rock. Keep the silhouettes of the bell,
@@ -70,28 +71,38 @@ void ASaltEchoHarbor::DressShore(bool Footing)
         for(int Side:{-1,1})for(int J=0;J<9;J++){
             double X=10.+8.56*J;
             double Top=34.+13.*Bluff.FRand()-11.*FMath::Sin(.42*J);
-            Place(Scarp,{X,Side*(48.+5.7*Bluff.FRand()),Top*.54},
-                  {16.7,16.1,Top+2.},Side*(81.+24.*Bluff.FRand()),-6.);
+            // Back each open scan with a closed shoulder. End-on views
+            // from the deck otherwise reveal a hanging strip of geometry.
+            double Offset=48.+5.7*Bluff.FRand();
+            double Turn=Side*(81.+24.*Bluff.FRand());
+            Place(Scarp,{X,Side*Offset,Top*.44},
+                  {18.4,17.7,Top*.89},Turn,-6.);
+            Place(Ridge,{X+.91,Side*(Offset+.54),Top*.37},
+                  {17.8,17.3,Top*.96},Turn+28.,3.);
         }
         for(int J=0;J<9;J++){
             double Y=J*18.-72.;
             double Top=26.+7.*Bluff.FRand()+.19*FMath::Abs(Y);
             Place(Scarp,{93.,Y,Top*.57+4.},{21.,20.,Top},Bluff.FRand()*22.-11.,5.);
         }
-        // Chipped faces and a smaller talus bench soften the polygonal
-        // wall seen in profile on the ascent. All outboard of y=-31.5.
-        for(int J=0;J<6;J++){
-            const double X=-8.+J*4.37;
-            Place(Scarp,{X,-36.62,8.+J*1.25},{8.45,6.,17.4+2.*J},-2.-J,2.);
-            Place(Toe,{X,-33.88,3.58+J*1.47},{4.54,3.15,5.41},83.,-6.);
+        // Three interlocking beds below the quay. The scan ends are
+        // recessed in the cliff, and each toe is buried below the scree.
+        struct FLedge{double X,Y,Width,Height,Yaw,Pitch;};
+        constexpr FLedge Strata[]={
+            {-8.7,-35.8,8.5,13.,-6.,-11.},{-4.3,-36.2,7.3,15.,14.,8.},
+            {.6,-35.7,9.8,12.6,-10.,-3.},{4.9,-36.3,7.8,18.,8.,12.},
+            {8.4,-36.1,6.9,16.,-8.,-13.},{13.1,-36.,8.,22.4,5.,4.}};
+        for(auto L:Strata){
+            Place(Scarp,{L.X,L.Y,.458*L.Height},{L.Width,7.2,L.Height},L.Yaw,L.Pitch);
+            Place(Toe,{L.X-.6,-33.85,.23*L.Height},{L.Width*.84,4.16,.68*L.Height},L.Yaw-13.,L.Pitch*.5);
         }
         // Spill from the shattered low marker at the far edge of the channel.
         Place(Toe,{10.86,-8.34,.71},{2.31,2.64,1.82},38.,11.);
         FRandomStream Rock(781);
         for(int I=0;I<6;I++){
-            const double X=-6.+I*4.4,Z=.52+1.85*I;
-            Place(Wall,{X,-35.86,Z*.47},{6.37,5.57,Z+3.3},-5.+Rock.FRand()*9.,5.);
-            Place(Toe,{X+.51,-32.76,Z*.48},{3.41,3.28,Z+1.11},-8.+14.*Rock.FRand(),-5.);
+            const double X=-6.+I*4.4,Z=1.25+1.83*I+1.01*std::sin(I*1.85);
+            Place(Wall,{X,-35.19,Z*.47},{6.37,6.18,Z+4.27},-5.+Rock.FRand()*9.,5.);
+            Place(Toe,{X+.51,-32.75,Z*.39},{4.28,3.28,Z+1.11},-8.+14.*Rock.FRand(),-5.);
             for(int J=0;J<6;J++){
                 const double Size=.19+Rock.FRand()*.64;
                 Place(Gravel,{X+(Rock.FRand()-.5)*3.74,-31.39,.18*Size},

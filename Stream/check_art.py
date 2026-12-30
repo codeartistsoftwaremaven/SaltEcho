@@ -39,7 +39,7 @@ async def sample():
             b=round((pitch-f[4])/.145)
             if a==0 and b==0:break
             await step(k=k,x=a,y=b)
-            await hold(k=k,n=5)
+            await hold(k=k,n=9)
     async def reset():
         await step(r=1)
         await hold(n=18)
@@ -60,15 +60,15 @@ async def sample():
                     await step(x=round(dy*ease/.155)-round(dy*last/.155),
                                y=round((tilt-v)*ease/.145)-round((tilt-v)*last/.145))
                     last=ease
-                await hold(n=4)
+                await hold(n=9)
                 await aim(yaw,tilt)
             async def leg(axis,target,heading,tilt=4,run=True):
                 await pan(heading,tilt)
                 direction=1 if f[axis]<target else -1
                 ahead=lambda:direction*(target-f[axis])
                 if run and ahead()>4:await walk(17,lambda:ahead()<2.4,40)
-                if ahead()>.27:await walk(1,lambda:ahead()<.24,20)
-                await hold(n=7)
+                if ahead()>.43:await walk(1,lambda:ahead()<.58,20)
+                await hold(n=10)
                 print('track',round(times[-1][1]-times[0][1],2),f[3:8],flush=True)
             record=True
             await hold(n=14)
@@ -91,7 +91,8 @@ async def sample():
             assert math.hypot(f[5]-27,f[6])<3.7
             await step(e=1)
             await hold(n=12)
-            await hold(k=32,n=192)
+            deadline=time.monotonic()+8.4
+            while time.monotonic()<deadline:await step(k=32)
             assert f[11]>4.,f[:20]
             record=False
             (film/'timing.json').write_text(json.dumps(times))
@@ -135,14 +136,19 @@ async def sample():
         if os.getenv('LIN_UPPER_QUAY') or os.getenv('LIN_STAIRS'):
             # From the real spawn. All walking and turns go over the player socket.
             async def go(axis,goal,run=False):
-                for _ in range(4):
+                for _ in range(7):
                     sign=1 if goal>f[axis] else -1
                     if abs(f[axis]-goal)<.26:return
                     await aim((0 if sign==1 else 180) if axis==5 else sign*90,-6)
                     if run and sign*(goal-f[axis])>4:
                         await walk(17,lambda:sign*(goal-f[axis])<3.2,35)
-                    await walk(1,lambda:sign*(goal-f[axis])<.27,35)
-                    await hold(n=8)
+                    # The asynchronous image can trail input by several ticks.
+                    # Coast over the last half metre, then pulse and remeasure.
+                    if sign*(goal-f[axis])>.68:
+                        await walk(1,lambda:sign*(goal-f[axis])<.54,35)
+                    else:
+                        await step(1)
+                    await hold(n=11)
                 assert abs(f[axis]-goal)<.44,(goal,f[:9])
             await go(6,-28.97,True)
             await go(5,-11.,True)
@@ -196,8 +202,10 @@ async def sample():
                     assert abs(f[4]+16)<.25,('restore',f[:9])
                 await go(6,-29.15)
             await go(5,31.35)
+            await aim(-102,4);await step(still='scale')
             await aim(36,10);await step(still='terrace')
             await aim(98,-13);await step(still='lake')
+            assert f[1]>-31.65 and abs(f[1]-f[6])>1.6,('lake camera',f[:9])
             await aim(41,-7);await step(still='overlook')
             await aim(-148,16);await hold(n=9)
             await step(still='colonnade')
@@ -212,7 +220,7 @@ async def sample():
         if os.getenv('LIN_WALL'):
             for yaw in range(170,191):
                 await aim(yaw,0)
-                await hold(n=4)
+                await hold(n=9)
                 await step(still='wall%d'%yaw)
             return
         if os.getenv('LIN_TURNTABLE'):

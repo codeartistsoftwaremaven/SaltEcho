@@ -263,6 +263,7 @@ inline void Bearing(Mesh& M,const Span& A)
                 M.Brick({X-L*1.035,Y+S*W*.258,Z},{.026,.064,D-.095},Basalt,false,.68);
     }
 }
+#include "WharfTrades.inl"
 #include "QuayGallery.inl"
 #include "HighQuay.inl"
 #include "CityTerraces.inl"

@@ -80,6 +80,27 @@ inline void UpperLanding(Mesh& M){
         }
         X+=D;
     }
+    // Cut-stone drainage curb set into the talus. Keep clear of the
+    // parapet, including the handrail at the two timber repairs.
+    const auto Saved=M.Seed;
+    M.Seed=81727;
+    for(int i=0;i<17;i++){
+        const double CX=-6.85+i*1.27;
+        const double Grade=(CX+7.2)*Top/(End-Start);
+        const double Ledge=std::floor(Grade/.59)*.59;
+        const int Rows=3+(i%7==3)+(i>=14);
+        for(int k=0;k<Rows;k++){
+            if(i==10 && k==Rows-1)continue;
+            const double CY=-31.22-.063*k+.043*std::cos(i*2.65);
+            const double Z=Ledge+(k-.5)*.59;
+            WornBlock(M,{CX+(k%2)*.23,CY,Z},{1.254,.89,.578},.63+.26*M.Random());
+            if(k==Rows-1 && (i==3 || i==8 || i==14)){
+                M.Brick({CX,CY+.448,Z+.026},{.4,.039,.207},Basalt);
+                Weep(M,{CX,CY+.48,Z-.049},.73,.16);
+            }
+        }
+    }
+    M.Seed=Saved;
     // Stone quay and its supporting retaining wall. A continuous slab
     // keeps thin joints and edge chips out of the walking collision.
     constexpr double A=14.,B=33.,In=-31.49,Out=-27.4;
@@ -125,6 +146,9 @@ inline void UpperLanding(Mesh& M){
     Rail({32.89,-27.53,Top},{32.89,-31.43,Top},2);
     Rail({14.,-30.44,Top},{14.,-31.43,Top},1);
     Rail({14.,-31.43,Top},{16.,-31.43,Top},1);
+    // Prevent a third-person boom from crossing the scale beam or the
+    // shutters when looking out across the lake. Behind the fixed rail.
+    Solid({29.75,-32.23,Top+2.14},{4.57,1.17,4.28});
     // Two full-depth counting rooms behind the first two arches.
     for(int i=0;i<2;++i){
         double C=18.75+5.5*i;

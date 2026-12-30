@@ -31,9 +31,9 @@ int main(){
     for(auto batch:{&site.Faces,&site.RetiredCamera})
         for(auto& f:*batch)if(CameraFace(f))guard.push_back(f);
     std::printf("Full Site %zu, PortKit %zu, guard %zu, boxes %zu\n",site.Faces.size(),port.Faces.size(),guard.size(),site.Blocks.size());
-    // Includes the bases of both changed distant mountain skirts.
+    // Includes the new ridge skirt and the upper lip of perimeter slabs.
     // Keep the actual clearance trace below independent of face count.
-    if(guard.size()!=64557 || site.Blocks.size()!=426)return 1;
+    if(guard.size()!=64536 || site.Blocks.size()!=426)return 1;
     for(int yaw=-10;yaw<=10;++yaw){
     const double a=yaw*Pi/180.;
     const V arm{4.*std::cos(a)+.76*std::sin(a),4.*std::sin(a)-.76*std::cos(a),.23};

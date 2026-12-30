@@ -128,13 +128,16 @@ async def check():
         assert abs(f[3])<.2 and abs(f[4])<.2,('camera level',f)
         # Walk under the bell, then reproduce the old through-bell camera pose.
         for target,axis in [(0.,6),(30.,5)]:
-            deadline=time.monotonic()+6
+            deadline=time.monotonic()+8
             while time.monotonic()<deadline:
                 delta=target-f[axis]
-                if abs(delta)<.20:break
+                if abs(delta)<.17:break
                 move((8 if delta>0 else 4) if axis==6 else (1 if delta>0 else 2))
                 f=await read()
-            for _ in range(4):move();f=await read()
+                # Settle small steering corrections before reversing direction.
+                if abs(delta)<.65:
+                    for _ in range(9):move();f=await read()
+            for _ in range(9):move();f=await read()
         assert 29.4<f[5]<30.6 and abs(f[6])<.45,('walk under bell',f)
         for _ in range(6):
             move(y=-180)
@@ -155,7 +158,7 @@ async def check():
                 a=x-f[5];b=y-f[6]
                 if max(abs(a),abs(b))<.83:break
                 key=(1 if a>0 else 2) if abs(a)>abs(b) else (8 if b>0 else 4)
-                move(key+(16 if max(abs(a),abs(b))>1.8 else 0))
+                move(key+(16 if max(abs(a),abs(b))>2.65 else 0))
                 f=await read()
                 if not gauge and '辨认水位标' in cue:
                     move(key,e=1)

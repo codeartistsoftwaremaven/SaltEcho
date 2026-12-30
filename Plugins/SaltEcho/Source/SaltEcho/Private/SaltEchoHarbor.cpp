@@ -68,7 +68,10 @@ void ASaltEchoHarbor::BeginPlay()
                     FParse::Param(FCommandLine::Get(),TEXT("SaltBareFooting")));
 #endif
         Site.BuildHarbor(Ready?&Port:nullptr,Pass==2,GuardFoot);
-        MakeMesh(Site);
+        auto* Footwall=MakeMesh(Site);
+        // The natural shale and the quarry blocks above it share a source
+        // stone. Preserve the separate 8 m salt mesh, mortar and wood maps.
+        if(Ready && Pass!=2)Footwall->SetMaterial(SaltScene::Shale,Ashlar);
         if(Ready){
             auto* Part=MakeMesh(Port);
             // These planks share the same grain, wear and roughness as the

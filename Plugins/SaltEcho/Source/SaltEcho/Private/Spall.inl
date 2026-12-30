@@ -61,6 +61,8 @@ auto Fault=[&](V Center,V Size,int Tone)
         BasePt.Z=Height*.54;
         Span=Span*.81;
         Span.Z=Height*(.35+.29*Draw());
-        Slab(BasePt,Span,Yaw+.064,-.27,.27*(Draw()-.5),I%4?Tone:Granite,.72);
+        // Broad stepped bedding replaces the repeated sawtooth silhouette.
+        Slab(BasePt,Span,Yaw+.064,-.091+.074*std::sin(Offset+Center.Y),
+             .19*(Draw()-.5),I%4?Tone:Granite,.72);
     }
 };

@@ -35,6 +35,15 @@ int main(){
     Check(boards==24,"four repairs need twelve timber boards",{});
     auto boxes=site.Blocks;
     boxes.insert(boxes.end(),port.Blocks.begin(),port.Blocks.end());
+    // Ray from the head to the old camera position when looking out at
+    // yaw 98, pitch -13. The shutter at y=-32.86 must be behind a blocker.
+    bool Screen=false;
+    for(auto b:port.Blocks){
+        const V c=b.Center,h=b.Size*.5;
+        if(std::abs(c.X-31.29)<h.X && std::abs(c.Z-11.83)<h.Z &&
+           c.Y+h.Y>-32.5 && c.Y+h.Y< -31.49)Screen=true;
+    }
+    Check(Screen,"scale house camera guard",{31.29,-33.0064,12.32});
     unsigned samples=0;
     for(double lane:{-.62,0.,.62}){
         V p{-10.,-28.97+lane,0.};

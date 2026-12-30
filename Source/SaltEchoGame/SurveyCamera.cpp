@@ -294,6 +294,18 @@ void ASurveyor::Tick(float DeltaSeconds)
 
 void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
 {
+#if !UE_BUILD_SHIPPING
+    // Orthogonal to player controls. Only for a separately launched, isolated survey.
+    static const bool MapProof=FParse::Param(FCommandLine::Get(),TEXT("SaltAtlas")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("SaltEchoFirstPlay"));
+    if(MapProof){
+        OutResult.Location=FVector(-7400.,8600.,12700.);
+        OutResult.Rotation=(FVector(2400.,0.,740.)-OutResult.Location).Rotation();
+        OutResult.FOV=65.f;
+        return;
+    }
+#endif
+
     const FRotator Flat(0,Yaw,0);
     if(FParse::Param(FCommandLine::Get(),TEXT("SaltLookbook"))){
         const FRotator Orbit(0,Yaw+GetActorRotation().Yaw,0);

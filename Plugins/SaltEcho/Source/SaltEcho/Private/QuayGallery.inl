@@ -142,7 +142,7 @@ inline void PortTown(Mesh& M)
     for(double X:{21.5,49.}){
         const V Post{X,-31.71,9.82};
         if(X<30.)CargoTackle(M,Post);
-        const double Bed=X<30.?9.22:9.52;
+        const double Bed=X<30.?9.18:9.48;
         Stone(M,{X,-32.78,Bed},{4.08,5.27,.66},.87);
         M.Rod(Post,Post+V{0,0,4.91},.247,.162,Timber,9);
         M.Rod(Post+V{0,-.58,4.27},Post+V{0,4.29,4.22},.152,.121,Timber,8);

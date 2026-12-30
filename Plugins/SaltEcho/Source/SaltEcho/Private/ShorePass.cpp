@@ -3,7 +3,7 @@
 #include "LostBasin.h"
 #include "Materials/MaterialInterface.h"
 
-void ASaltEchoHarbor::DressShore(bool Footing)
+void ASaltEchoHarbor::DressShore(bool Footing,bool Rebuilt)
 {
     using namespace SaltShore;
     using FGroup=UInstancedStaticMeshComponent;
@@ -62,6 +62,19 @@ void ASaltEchoHarbor::DressShore(bool Footing)
         Place(Toe,{82.1,21.97,.78},{7.65,5.64,5.9},117,8);
         Place(Toe,{79.6,21.4,.35},{4.23,4.56,3.72},-52,-9);
     }
+    if(Rebuilt){
+        // Keep scans substantially embedded. Between the quarries, never
+        // screen the dock cut, the survey target, or the twin account rooms.
+        for(int32 J=0;J<6;++J){
+            double Y=-39.+J*4.4;
+            Place(Scarp,{69.,Y,21.+3.*FMath::Cos(2.*J)},{8.2,7.8,29.+3.*J},74.+12.*J,-7.);
+        }
+        for(int32 J=0;J<7;++J){
+            double X=-42.1+18.1*J;
+            Place(Ridge,{X,-51.2,25.+1.1*J},{15.,11.,17.5+J},67.+9.*J,8.);
+        }
+        Place(Scarp,{58.7,26.2,10.2},{5.2,10.6,20.8},126.,-6.);
+    }
     if(UpperQuay){
         // Bed the exposed stair into the western ledge. Large scan bounds
         // end before the stair and both room entrances, even after yaw.
@@ -75,9 +88,9 @@ void ASaltEchoHarbor::DressShore(bool Footing)
             // from the deck otherwise reveal a hanging strip of geometry.
             double Offset=48.+5.7*Bluff.FRand();
             double Turn=Side*(81.+24.*Bluff.FRand());
-            Place(Scarp,{X,Side*Offset,Top*.44},
+            if(!Rebuilt || Side>0)Place(Scarp,{X,Side*Offset,Top*.44},
                   {18.4,17.7,Top*.89},Turn,-6.);
-            Place(Ridge,{X+.91,Side*(Offset+.54),Top*.37},
+            if(!Rebuilt || Side>0)Place(Ridge,{X+.91,Side*(Offset+.54),Top*.37},
                   {17.8,17.3,Top*.96},Turn+28.,3.);
         }
         for(int J=0;J<9;J++){
@@ -93,8 +106,8 @@ void ASaltEchoHarbor::DressShore(bool Footing)
             {.6,-35.7,9.8,12.6,-10.,-3.},{4.9,-36.3,7.8,18.,8.,12.},
             {8.4,-36.1,6.9,16.,-8.,-13.},{13.1,-36.,8.,22.4,5.,4.}};
         for(auto L:Strata){
-            Place(Scarp,{L.X,L.Y,.458*L.Height},{L.Width,7.2,L.Height},L.Yaw,L.Pitch);
-            Place(Toe,{L.X-.6,-33.85,.23*L.Height},{L.Width*.84,4.16,.68*L.Height},L.Yaw-13.,L.Pitch*.5);
+            if(!Rebuilt)Place(Scarp,{L.X,L.Y,.458*L.Height},{L.Width,7.2,L.Height},L.Yaw,L.Pitch);
+            if(!Rebuilt)Place(Toe,{L.X-.6,-33.85,.23*L.Height},{L.Width*.84,4.16,.68*L.Height},L.Yaw-13.,L.Pitch*.5);
         }
         // Spill from the shattered low marker at the far edge of the channel.
         Place(Toe,{10.86,-8.34,.71},{2.31,2.64,1.82},38.,11.);

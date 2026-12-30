@@ -13,14 +13,15 @@ inline void WornBlock(Mesh& M,V O,V S,double Value=1.)
         const int K=j/3;
         const double X=K==0 || K==3?-1.:1.,Y=K<2?-1.:1.;
         const double L=std::min(4.*Lip,.58*std::min(A,B))*(.42+.53*M.Random());
-        const double Rim=std::min(.43*std::min(A,B),L*.42);
-        const int Side=(1+j%3+K%2)%2;
-        const double DX=j%3==1?Rim:(Side==0?L:0.);
-        const double DY=j%3==1?Rim:(Side==0?0.:L);
+        const double Rim=std::min(.43*std::min(A,B),L*.38);
+        // Sweep each corner monotonically. Random cap inset used to invert thin fans.
+        const int Step=K%2?2-j%3:j%3;
+        const double DX=Step==0?0.:(Step==1?Rim:L);
+        const double DY=Step==2?0.:(Step==1?Rim:L);
         const double Nick=j==Break?Scar:.27*M.Random();
         for(int k=0;k<4;k++){
             const bool Cap=k==0 || k==3;
-            const double Bevel=Cap?Lip*(.45+.3*M.Random()+(k==3?Nick*.66:0.)):0.;
+            const double Bevel=Cap?Lip*.66:0.;
             const double Z=Cap?C:C-Lip*(.64+.21*M.Random()+(k==2?Nick:0.));
             P[k][j]=O+V{X*(A-DX-Bevel),Y*(B-DY-Bevel),(k<2?-1.:1.)*Z};
         }

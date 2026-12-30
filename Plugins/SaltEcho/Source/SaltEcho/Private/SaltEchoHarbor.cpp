@@ -1,5 +1,9 @@
 #include "SaltEchoHarbor.h"
 #include "HarborScene.h"
+#include "HarborRegions.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Components/AudioComponent.h"
@@ -35,12 +39,26 @@ void ASaltEchoHarbor::BeginPlay()
     auto* Copper=Pass?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/PortKit/M_Copper.M_Copper"),nullptr,LOAD_NoWarn):nullptr;
     const bool Ready=Ashlar && Infill;
     UpperQuay=Ready && Pass==1;
-    if(ShorePass>0) DressShore(Ready && Pass==1);
+    SaltScene::Mesh Bank,Arcade,Range,Brine;
+    auto Region=[](const TCHAR* Key,SaltScene::Mesh& Dest){
+        TArray<uint8> Bytes;
+        const FString Filename=FPaths::ProjectDir()/TEXT("Harbor017")/(FString(Key)+TEXT(".sem"));
+        return FFileHelper::LoadFileToArray(Bytes,*Filename)
+            && SaltScene::ReadRegion(Bytes.GetData(),Bytes.Num(),Dest);
+    };
+    const bool Rebuilt=UpperQuay && !FParse::Param(FCommandLine::Get(),TEXT("SaltLegacy"))
+        && Region(TEXT("Strand"),Bank) && Region(TEXT("Landing"),Arcade)
+        && Region(TEXT("Lock"),Arcade) && Region(TEXT("Berths"),Arcade)
+        && Region(TEXT("Coast"),Bank) && Region(TEXT("Kunlun"),Range)
+        && Region(TEXT("Brine"),Brine);
+    UE_LOG(LogTemp,Display,TEXT("SALT_017 loaded=%d bank=%d port=%d peaks=%d pools=%d"),
+           int(Rebuilt),int(Bank.Faces.size()),int(Arcade.Faces.size()),int(Range.Faces.size()),int(Brine.Faces.size()));
+    if(ShorePass>0) DressShore(Ready && Pass==1,Rebuilt);
     MakePalette();
     if(UpperQuay){
         // The tower and the court share the FBX datum. Walkable treads
         // and blocking gate leaves are retained in the original terrain.
-        if(auto* Lock=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Harbor/Ancient/SM_SaltCity.SM_SaltCity"),nullptr,LOAD_NoWarn)){
+        if(!Rebuilt)if(auto* Lock=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Harbor/Ancient/SM_SaltCity.SM_SaltCity"),nullptr,LOAD_NoWarn)){
             TideLock=NewObject<UStaticMeshComponent>(this);
             TideLock->SetupAttachment(GetRootComponent());
             TideLock->SetStaticMesh(Lock);
@@ -68,6 +86,31 @@ void ASaltEchoHarbor::BeginPlay()
                     FParse::Param(FCommandLine::Get(),TEXT("SaltBareFooting")));
 #endif
         Site.BuildHarbor(Ready?&Port:nullptr,Pass==2,GuardFoot);
+        if(Rebuilt){
+            Site.Faces.swap(Bank.Faces);
+            Port.Faces.swap(Arcade.Faces);
+            Site.Blocks.push_back({{-4.,-34.6,7.},{6.,6.6,14.}});
+            // A skylit fissure. The light stays above the route marker.
+            for(int32 I=0;I<3;++I){
+                auto* Cut=NewObject<UPointLightComponent>(this);
+                Cut->SetupAttachment(RootComponent);
+                Cut->SetRelativeLocation(FVector(5400.+I*58.,3190.,905.+I*777.));
+                Cut->SetMobility(EComponentMobility::Movable);
+                Cut->SetLightColor(FLinearColor(.184f,.72f,1.f));
+                Cut->SetIntensity(16400.f);
+                Cut->SetAttenuationRadius(872.f);
+                Cut->SetCastShadows(false);
+                Cut->RegisterComponent();
+            }
+            MakeMesh(Range);
+            auto* Pans=MakeMesh(Brine);
+            auto* Film=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/M_Site.M_Site"),nullptr,LOAD_NoWarn);
+            if(auto* Glaze=Pans->CreateDynamicMaterialInstance(SaltScene::Ink,Film)){
+                Glaze->SetScalarParameterValue(TEXT("Metal"),.15f);
+                Glaze->SetScalarParameterValue(TEXT("Rough"),.125f);
+                Glaze->SetVectorParameterValue(TEXT("Color"),FLinearColor(.131,.164,.177,1));
+            }
+        }
         auto* Footwall=MakeMesh(Site);
         // The natural shale and the quarry blocks above it share a source
         // stone. Preserve the separate 8 m salt mesh, mortar and wood maps.

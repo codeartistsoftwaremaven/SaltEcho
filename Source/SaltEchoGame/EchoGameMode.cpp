@@ -47,16 +47,16 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     UE_LOG(LogTemp,Display,TEXT("SALT_CITY light=%s"),Amber?TEXT("amber"):TEXT("alpine"));
     auto* Sun=NewObject<UDirectionalLightComponent>(Harbor);
     Sun->SetMobility(EComponentMobility::Movable);
-    Sun->SetWorldRotation(Amber?FRotator(-15.,26.,0.):FRotator(-24.,-28.,0.));
-    Sun->SetIntensity(Amber?9.4f:7.29f);
-    Sun->SetLightColor(Amber?FLinearColor(1.f,.647f,.392f):FLinearColor(1.f,.8f,.632f));
+    Sun->SetWorldRotation(Amber?FRotator(-15.,26.,0.):FRotator(-20.,-24.,0.));
+    Sun->SetIntensity(Amber?9.4f:7.86f);
+    Sun->SetLightColor(Amber?FLinearColor(1.f,.647f,.392f):FLinearColor(1.f,.785f,.598f));
     Sun->SetAtmosphereSunLight(true);
     Sun->RegisterComponent();
     // A cool bounce from the salt flat keeps the pack readable in deep shade.
     auto* Bounce=NewObject<UDirectionalLightComponent>(Harbor);
     Bounce->SetMobility(EComponentMobility::Movable);
     Bounce->SetWorldRotation(FRotator(-46.,17.,0.));
-    Bounce->SetIntensity(Amber?2.74f:2.44f);
+    Bounce->SetIntensity(Amber?2.74f:1.95f);
     Bounce->SetLightColor(FLinearColor(.57f,.74f,1.f));
     Bounce->SetCastShadows(false);
     Bounce->RegisterComponent();

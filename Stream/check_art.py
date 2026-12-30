@@ -46,6 +46,59 @@ async def sample():
     try:
         await reset()
         await step(still='arrival')
+        if os.getenv('LIN_ATLAS'):
+            await hold(n=42)
+            await step(still='atlas')
+            return
+        if os.getenv('LIN_HARBOR'):
+            record=os.getenv('LIN_FILM')=='1'
+            async def turn(yaw,pitch,n=20):
+                a=round(((yaw-f[3]+180)%360-180)/.155)
+                b=round((pitch-f[4])/.145)
+                for i in range(n):
+                    await step(x=round((i+1)*a/n)-round(i*a/n),y=round((i+1)*b/n)-round(i*b/n))
+                await hold(n=8)
+                await aim(yaw,pitch)
+            async def leg(axis,goal,yaw,pitch=3):
+                await turn(yaw,pitch)
+                sign=1 if goal>f[axis] else -1
+                gap=lambda:(goal-f[axis])*sign
+                if gap()>9:await walk(17,lambda:gap()<3.2,35)
+                if gap()>.46:await walk(1,lambda:gap()<.46,24)
+                await hold(n=10)
+            await hold(n=16)
+            await leg(5,-12.68,0,6)
+            await leg(6,15.97,90,-4)
+            await turn(3,5)
+            await step(still='cleat')
+            await step(e=1)
+            await walk(0,lambda:f[20]==2,8)
+            await turn(-18,6,28)
+            await step(still='bow')
+            await hold(n=42)
+            await turn(6,7,34)
+            await step(still='starboard')
+            await turn(-17,5,26)
+            await step(e=1)
+            await walk(0,lambda:f[20]==0,8)
+            await leg(5,24.69,-22,4)
+            await turn(0,10)
+            await step(still='forecourt')
+            assert math.hypot(f[5]-27,f[6])<3.7,f[:9]
+            await step(e=1)
+            until=time.monotonic()+9.3
+            while time.monotonic()<until:await step(k=32)
+            assert f[11]>5.,f[:14]
+            await step(still='turn')
+            await leg(6,4.35,90)
+            await leg(5,47,0)
+            await turn(38,12)
+            await step(still='cleft')
+            await turn(-155,8,52)
+            await step(still='coast')
+            if record:(film/'timing.json').write_text(json.dumps(times))
+            print('PASS bow and echo',len(times))
+            return
         if os.getenv('LIN_WALK'):
             # One continuous play, default third-person FOV, no reset, jump
             # or camera override. Each frame is timed on websocket receipt.
@@ -150,6 +203,9 @@ async def sample():
                         await step(1)
                     await hold(n=11)
                 assert abs(f[axis]-goal)<.44,(goal,f[:9])
+            await go(6,-23.8,True)
+            await go(5,-12.7,True)
+            await aim(-35,15);await step(still='ring')
             await go(6,-28.97,True)
             await go(5,-11.,True)
             await aim(0,12);await step(still='foot')

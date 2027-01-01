@@ -1,5 +1,5 @@
 // Export only the playable substrate. Everything above the cut is authored in Blender.
-#include "HarborScene.h"
+#include "HarborRegions.h"
 #include <cstdio>
 #include <cstdlib>
 using namespace SaltScene;
@@ -8,7 +8,7 @@ int main(){
     s.BuildHarbor(&p,false,true);
     FILE* ref=fopen("Reference.seed","w");
     if(!ref)return 1;
-    s.Blocks.push_back({{-4.,-34.6,7.},{6.,6.6,14.}});
+    SaltScene::AddMooring017(s);
     for(auto b:s.Blocks)
         fprintf(ref,"solid %.8f %.8f %.8f %.8f %.8f %.8f\n",b.Center.X,b.Center.Y,b.Center.Z,b.Size.X,b.Size.Y,b.Size.Z);
     for(auto v:SaltHarbor::Route)

@@ -25,7 +25,7 @@ int main(int argc,char** argv){
     assert(caps==2880);
     Mesh site,port,ship,actual;
     site.BuildHarbor(&port,false,true);
-    site.Blocks.push_back({{-4.,-34.6,7.},{6.,6.6,14.}});
+    SaltScene::AddMooring017(site);
     ship.BuildFerry();
     double radius=0,gap=99,surface=99;
     for(auto f:ship.Faces)for(auto p:{f.A,f.B,f.C})radius=std::max(radius,std::hypot(p.X,p.Y));
@@ -45,6 +45,35 @@ int main(int argc,char** argv){
         assert(raw.size()>45);
         assert(!ReadRegion(raw.data(),raw.size()-1,actual));
         assert(ReadRegion(raw.data(),raw.size(),actual));
+    }
+    // Approach the actual front face at torso height. A 38 cm capsule
+    // must meet the stone at the surface, without a new invisible barrier.
+    auto blocked=[&](double x,double y){
+        for(auto layer:{&site,&port})for(auto b:layer->Blocks){
+            const V h=b.Size*.5,c=b.Center;
+            if(c.Z+h.Z<=.32 || c.Z-h.Z>=1.84)continue;
+            const double dx=std::max(0.,std::abs(x-c.X)-h.X);
+            const double dy=std::max(0.,std::abs(y-c.Y)-h.Y);
+            const double dz=std::max({0.,.38-c.Z-h.Z,c.Z-h.Z-1.46});
+            if(dx*dx+dy*dy+dz*dz<.38*.38)return true;
+        }
+        return false;
+    };
+    for(double y:{-36.,-34.6,-33.}){
+        double reach=6.;
+        const Proof::Ray ray({-13.,y,1.12},{1.,0.,0.});
+        for(const auto& f:actual.Faces){
+            if(f.A.X>0. || f.A.Y> -28.)continue;
+            const V u=f.B-f.A,v=f.C-f.A,t=ray.A-f.A;
+            const V p=Cross(ray.D,v),q=Cross(t,u);
+            const double det=Dot(u,p);
+            if(std::abs(det)<1.e-12)continue;
+            const double a=Dot(t,p)/det,b=Dot(ray.D,q)/det,d=Dot(v,q)/det;
+            if(a>=0 && b>=0 && a+b<=1 && d>0 && d<reach)reach=d;
+        }
+        assert(std::abs(reach-4.52)<.015);
+        const double contact=ray.A.X+reach-.38;
+        assert(!blocked(contact-.02,y) && blocked(contact+.02,y));
     }
     V worst{};
     for(const auto& f:actual.Faces){

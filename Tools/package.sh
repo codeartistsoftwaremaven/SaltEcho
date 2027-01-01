@@ -10,11 +10,13 @@ bash "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -installed \
   -archivedirectory="${SALT_ECHO_ARCHIVE:-$PWD/Saved/Archive}" -AdditionalCookerOptions="-NoSendAnalytics -NoCrashDialog -ini:EditorSettings:[/Script/UnrealEd.CrashReportsPrivacySettings]:bSendUnattendedBugReports=False -ini:EditorSettings:[/Script/UnrealEd.AnalyticsPrivacySettings]:bSendUsageData=False -nullrhi -nosound"
 
 # Non-UFS, versioned Blender region files, adjacent to Content in a Linux build.
-if [[ -d "$PWD/Harbor017" ]];then
+harbor=Harbor017
+if [[ -d "$PWD/Harbor018" ]]; then harbor=Harbor018; fi
+if [[ -d "$PWD/$harbor" ]];then
     for dir in "${SALT_ECHO_STAGE:-$PWD/Saved/StagedBuilds}" "${SALT_ECHO_ARCHIVE:-$PWD/Saved/Archive}";do
-        dest="$dir/Linux/SaltEchoGame/Harbor017"
+        dest="$dir/Linux/SaltEchoGame/$harbor"
         mkdir -p "$dest"
-        cp "$PWD/Harbor017/"{Strand,Landing,Lock,Berths,Coast,Kunlun,Brine}.sem \
-            "$PWD/Harbor017/manifest.json" "$dest/"
+        cp "$PWD/$harbor/"{Strand,Landing,Lock,Berths,Coast,Kunlun,Brine}.sem \
+            "$PWD/$harbor/manifest.json" "$dest/"
     done
 fi

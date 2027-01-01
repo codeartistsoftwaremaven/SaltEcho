@@ -47,7 +47,7 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     UE_LOG(LogTemp,Display,TEXT("SALT_CITY light=%s"),Amber?TEXT("amber"):TEXT("alpine"));
     auto* Sun=NewObject<UDirectionalLightComponent>(Harbor);
     Sun->SetMobility(EComponentMobility::Movable);
-    Sun->SetWorldRotation(Amber?FRotator(-15.,26.,0.):FRotator(-20.,-24.,0.));
+    Sun->SetWorldRotation(Amber?FRotator(-15.,26.,0.):FRotator(-19.,-22.,0.));
     Sun->SetIntensity(Amber?9.4f:7.86f);
     Sun->SetLightColor(Amber?FLinearColor(1.f,.647f,.392f):FLinearColor(1.f,.785f,.598f));
     Sun->SetAtmosphereSunLight(true);
@@ -100,14 +100,14 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     auto* Sky=NewObject<USkyAtmosphereComponent>(Harbor);
     Sky->RegisterComponent();
     auto* Dust=NewObject<UExponentialHeightFogComponent>(Harbor);
-    Dust->SetFogDensity(.069f);
+    Dust->SetFogDensity(.022f);
     Dust->SetVolumetricFog(true);
     Dust->SetVolumetricFogDistance(14500.f);
-    Dust->SetVolumetricFogScatteringDistribution(.52f);
-    Dust->SetVolumetricFogExtinctionScale(Amber?1.75f:1.46f);
+    Dust->SetVolumetricFogScatteringDistribution(.41f);
+    Dust->SetVolumetricFogExtinctionScale(Amber?1.61f:1.08f);
     Dust->SetVolumetricFogAlbedo(FColor(226,217,203));
-    Dust->SetFogHeightFalloff(.235f);
-    Dust->SetFogInscatteringColor(FLinearColor(.657f,.583f,.526f));
+    Dust->SetFogHeightFalloff(.33f);
+    Dust->SetFogInscatteringColor(FLinearColor(.573f,.612f,.686f));
     Dust->SetStartDistance(730.f);
     Dust->RegisterComponent();
     auto* Fill=NewObject<USkyLightComponent>(Harbor);

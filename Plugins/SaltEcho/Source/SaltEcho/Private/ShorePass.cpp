@@ -3,7 +3,7 @@
 #include "LostBasin.h"
 #include "Materials/MaterialInterface.h"
 
-void ASaltEchoHarbor::DressShore(bool Footing,bool Rebuilt)
+void ASaltEchoHarbor::DressShore(bool Footing,bool Rebuilt,bool Sea)
 {
     using namespace SaltShore;
     using FGroup=UInstancedStaticMeshComponent;
@@ -62,12 +62,21 @@ void ASaltEchoHarbor::DressShore(bool Footing,bool Rebuilt)
         Place(Toe,{82.1,21.97,.78},{7.65,5.64,5.9},117,8);
         Place(Toe,{79.6,21.4,.35},{4.23,4.56,3.72},-52,-9);
     }
+    if(Sea){
+        // Key the scan into the blind backs of the basalt ribs. Leave the ledge and Q sightline clear.
+        for(int32 I=0;I<5;I++){
+            Place(Ridge,{74.1,-44.+I*3.2,16.+I*2.7},{9.5,10.,22.+I*1.48},27.+I*21.,-6.);
+            Place(Scarp,{73.3,18.5+I*1.41,21.7+I*.73},{10.4,7.6,26.+I*1.6},58.+I*14.,7.);
+        }
+        Place(Toe,{-47.1,-24.1,1.1},{6.8,6.6,5.4},-11.,-9.);
+        Place(Toe,{-48.3,19.6,.43},{6.,5.6,3.2},24.,1.);
+    }
     if(Rebuilt){
         // Keep scans substantially embedded. Between the quarries, never
         // screen the dock cut, the survey target, or the twin account rooms.
         for(int32 J=0;J<6;++J){
             double Y=-39.+J*4.4;
-            Place(Scarp,{69.,Y,21.+3.*FMath::Cos(2.*J)},{8.2,7.8,29.+3.*J},74.+12.*J,-7.);
+            Place(Scarp,{Sea?73.8:69.,Y,21.+3.*FMath::Cos(2.*J)},{8.2,7.8,29.+3.*J},74.+12.*J,-7.);
         }
         for(int32 J=0;J<7;++J){
             double X=-42.1+18.1*J;

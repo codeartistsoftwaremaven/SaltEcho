@@ -4,8 +4,8 @@ from pathlib import Path
 from math import radians,cos,sin
 from mathutils import Vector
 
-def register_guides(scene):
-    group=bpy.data.collections.new('C | Survey • movement envelopes   [toggle]')
+def register_guides(scene,prefix='C'):
+    group=bpy.data.collections.new(prefix+' | Survey • movement envelopes   [toggle]')
     group.hide_render=True
     group.hide_viewport=True
     scene.collection.children.link(group)
@@ -24,7 +24,7 @@ def register_guides(scene):
         obj.location=(x,-y,z)
         group.objects.link(obj)
         n+=1
-    assert n==427 and len(route)==17
+    assert n==428 and len(route)==17
     curve=bpy.data.curves.new('Old water • 8 m',type='CURVE')
     curve.dimensions='3D'
     curve.bevel_depth=.078
@@ -40,7 +40,7 @@ def register_guides(scene):
         group.objects.link(obj)
         recovered=(obj.location.x,-obj.location.y,obj.location.z)
         assert max(abs(v-w) for v,w in zip(recovered,(x,y,z)))<1.e-4
-    cameras=bpy.data.collections.new('C | UE • replay cameras')
+    cameras=bpy.data.collections.new(prefix+' | UE • replay cameras')
     scene.collection.children.link(cameras)
     for name,x,y,z,heading,tilt,hfov in [
             ('start',-28.6962,14.7075,1.8715,-14.036,5,86),
@@ -54,7 +54,7 @@ def register_guides(scene):
         lens.sensor_fit='HORIZONTAL'
         lens.angle=radians(hfov)
         lens.clip_end=1400
-        eye=bpy.data.objects.new('UE • '+name,lens)
+        eye=bpy.data.objects.new(('' if prefix=='C' else prefix+' ')+'UE • '+name,lens)
         eye.location=(x,-y,z)
         h,t=radians(-heading),radians(tilt)
         eye.rotation_euler=Vector((cos(t)*cos(h),cos(t)*sin(h),sin(t))).to_track_quat('-Z','Y').to_euler()

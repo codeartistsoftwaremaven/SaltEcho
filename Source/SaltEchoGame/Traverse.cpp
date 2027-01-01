@@ -204,8 +204,9 @@ FString ASurveyor::FieldCaption() const
     if(Bow.InMotion()) return TEXT("");
     if(Bow.Glass) return Bow.Logged?TEXT("船徽已记录　·　菱形记号在帆的右侧"):
         TEXT("将十字线对准船徽中心，保持片刻");
-    if(Bow.Perched()) return Bow.Logged?TEXT("E　下船　·　去听铜钟，留意渡船经过的水位标"):
-        TEXT("按住 Q　架起测绘镜　　 E　沿断板下船");
+    if(Bow.Perched() && ViewingGate)return TEXT("松开 F　返回自由视角");
+    if(Bow.Perched()) return Bow.Logged?TEXT("按住 F　望向巨门　　E　下船去听铜钟"):
+        TEXT("按住 F　望向巨门　　Q　测绘镜　　E　下船");
     if(CanResume() && SaltHarbor::Distance({Here.X,Here.Y},SaltHarbor::Start)<3.)
         return TEXT("L　继续山腹考察　　 V　独立预览　　 W　从盐滩出发");
     if(CanClimb({Here.X,Here.Y,Here.Z})) return Bow.Logged?

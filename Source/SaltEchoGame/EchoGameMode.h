@@ -39,6 +39,8 @@ private:
     TWeakObjectPtr<ASaltEchoHarbor> Site;
     float PreviousGait=0, Stride=0, Pitch=5, Yaw=float(SaltHarbor::StartYaw);
     SaltSurvey::Station Bow;
+    float HarborFocus=0.f, LookBearing=-18.96f, LookElevation=6.7f;
+    bool ViewingGate=false;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> OpaqueKit;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Veils;
     void SetNearVisibility(float Amount);

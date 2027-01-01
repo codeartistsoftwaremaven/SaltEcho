@@ -57,12 +57,20 @@ async def inspect():
             await step()
             if f[20]==1 and .35<f[24]<.52 and not frozen:
                 snap('mantle')
-                await step(active=0)
+                # Input is asynchronous: a pair of pictures can already be on
+                # the socket, with another readback on the GPU. Drain first.
+                pause_start=time.monotonic()
+                began=f[24]
+                for _ in range(8):await step(active=0)
+                assert f[20]==1 and began<=f[24]<=began+.12,(began,f)
+                pos=f[5:8]+[f[24]]
                 await gen.sleep(.43)
-                await step(active=0)
-                pos=f[5:8]
-                await step(active=0)
-                assert f[5:8]==pos,(f,pos)
+                for _ in range(6):
+                    await step(active=0)
+                    assert f[5:8]+[f[24]]==pos,(f,pos)
+                print('Frozen for 430ms plus six frames at',pos,'request at',began)
+                # Identical paused pictures are throttled to one per second.
+                deadline+=time.monotonic()-pause_start
                 frozen=True
             if f[20]==1 and f[24]>.76 and not hauled:
                 snap('over');hauled=True

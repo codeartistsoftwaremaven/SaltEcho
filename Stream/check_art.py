@@ -50,7 +50,7 @@ async def sample():
             await hold(n=42)
             await step(still='atlas')
             return
-        if os.getenv('LIN_HARBOR'):
+        if os.getenv('LIN_HARBOR') or os.getenv('LIN_MOOR'):
             record=os.getenv('LIN_FILM')=='1'
             async def turn(yaw,pitch,n=20):
                 a=round(((yaw-f[3]+180)%360-180)/.155)
@@ -66,7 +66,21 @@ async def sample():
                 if gap()>9:await walk(17,lambda:gap()<3.2,35)
                 if gap()>.46:await walk(1,lambda:gap()<.46,24)
                 await hold(n=10)
+            if os.getenv('LIN_MOOR'):
+                for i,y in enumerate([-36.,-34.6,-33.]):
+                    await reset()
+                    await leg(6,y,-90)
+                    await leg(5,-9.3,0)
+                    await hold(k=1,n=34)
+                    await hold(n=10)
+                    await turn(180,0)
+                    await step(still='plinth%d'%i)
+                    assert -9.01<f[5]<-8.79 and abs(f[6]-y)<.66 and f[0]<-8.45,f
+                return
             await hold(n=16)
+            await turn(170,3,50)
+            await step(still='west')
+            await turn(-14,5,56)
             await leg(5,-12.68,0,6)
             await leg(6,15.97,90,-4)
             await turn(3,5)
@@ -75,7 +89,25 @@ async def sample():
             await walk(0,lambda:f[20]==2,8)
             await turn(-18,6,28)
             await step(still='bow')
-            await hold(n=42)
+            before=f[3:5]
+            await hold(n=10)
+            await hold(k=32,n=28)
+            await step(k=32,still='focus')
+            assert abs(f[19]-62)<.1,f
+            if not record:
+                home=f[3:5]
+                await step(k=32,x=26,y=-15)
+                await hold(k=32,n=10)
+                assert abs(f[3]-home[0])>1 and abs(f[4]-home[1])>.6,f
+            await hold(n=16)
+            assert abs(f[19]-78)<.1 and max(abs(u-v) for u,v in zip(f[3:5],before))<.2,f
+            if not record:
+                await step(still='free')
+                await hold(k=64,n=18)
+                await step(k=64,still='scope')
+                assert abs(f[19]-12)<.1,f
+                await hold(n=17)
+                assert abs(f[19]-78)<.1,f
             await turn(6,7,34)
             await step(still='starboard')
             await turn(-17,5,26)
@@ -96,6 +128,9 @@ async def sample():
             await step(still='cleft')
             await turn(-155,8,52)
             await step(still='coast')
+            await turn(-176,2,20)
+            await step(still='return')
+            await hold(n=18)
             if record:(film/'timing.json').write_text(json.dumps(times))
             print('PASS bow and echo',len(times))
             return
@@ -137,6 +172,8 @@ async def sample():
             await pan(39,8,2.8)
             await hold(n=12)
             await pan(86,-12)
+            await pan(153,-3,1.3)
+            await hold(n=23)
             await leg(5,-24.9,180,-12)
             assert f[7]<1.2
             await leg(6,12.8,90,2)
@@ -263,6 +300,10 @@ async def sample():
             await aim(98,-13);await step(still='lake')
             assert f[1]>-31.65 and abs(f[1]-f[6])>1.6,('lake camera',f[:9])
             await aim(41,-7);await step(still='overlook')
+            await aim(146,-4);await hold(n=12)
+            await step(still='pan')
+            await aim(160,0);await hold(n=12)
+            await step(still='sea')
             await aim(-148,16);await hold(n=9)
             await step(still='colonnade')
             await go(5,15.6)

@@ -114,7 +114,20 @@ void ASurveyor::Tick(float DeltaSeconds)
     // the current world-space view, even while the ferry is moving.
     if(!Deep && Site.IsValid() && !ChartView.AcceptLook(Site->State().Answer,Dt,DX,DY))
         DX=DY=0;
-    const bool Tracking=!Deep && Guide.Track(T,Dt,DX,DY,Forward!=0 || Right!=0,Held);
+    // F at the rail borrows a second set of bearings. Never write the free look axes.
+    const bool CanFrame=!Deep && Bow.Perched() && !Scope && T<0.;
+    if(Dt>0.f){
+        if(!CanFrame)HarborFocus=0.f;
+        if(CanFrame && Held){
+            if(!ViewingGate){LookBearing=-18.96f;LookElevation=6.7f;}
+            LookBearing=FRotator::NormalizeAxis(LookBearing+DX*.108f);
+            LookElevation=FMath::Clamp(LookElevation+DY*.102f,-18.f,66.f);
+            DX=DY=0;
+        }
+        ViewingGate=CanFrame && Held;
+        HarborFocus=FMath::Clamp(HarborFocus+Dt*(ViewingGate?2.4f:-5.f),0.f,1.f);
+    }
+    const bool Tracking=!Deep && Guide.Track(T,Dt,DX,DY,Forward!=0 || Right!=0,Held && !ViewingGate);
     if (Tracking)
     {
         const FVector At=GetActorLocation();
@@ -373,7 +386,10 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
         return;
     }
     const FVector Pivot=GetActorLocation()+FVector(0,0,70);
-    const float Down=FMath::Max(-Pitch,0.f);
+    const float FocusAlpha=Bow.Perched()?float(SaltHarbor::Ease(HarborFocus)):0.f;
+    const float ViewYaw=Yaw+FRotator::NormalizeAxis(LookBearing-Yaw)*FocusAlpha;
+    const float ViewPitch=FMath::Lerp(Pitch,LookElevation,FocusAlpha);
+    const float Down=FMath::Max(-ViewPitch,0.f);
     // No location-driven zoom or shoulder shift while crossing the flats.
     const bool Deep=Site.IsValid() && Site->Basin.Inside;
     if(QuayLens && !Deep){
@@ -395,7 +411,7 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     const double Over=Deep?SaltHarbor::Ease((GetActorLocation().X-9150.)/130.)*
         SaltHarbor::Ease((Flat.Vector().Y-.35)/.54)*SaltHarbor::Ease((Down-3.)/14.):0.;
     const float Height=23+Boom*FMath::Sin(FMath::DegreesToRadians(Down))+float(128.*Over);
-    const FVector Target=Pivot+Flat.RotateVector(FVector(-Reach,Across,Height+16.f*Braced+Reveal*168.f));
+    const FVector Target=Pivot+FRotator(0,ViewYaw,0).RotateVector(FVector(-Reach,Across,Height+16.f*Braced+Reveal*168.f));
     FHitResult Hit;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(SaltCamera),false,this);
     const bool Blocked=GetWorld()->SweepSingleByChannel(Hit,Pivot,Target,FQuat::Identity,
@@ -408,8 +424,18 @@ void ASurveyor::CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult)
     if(FirstPlay && FParse::Param(FCommandLine::Get(),TEXT("SaltWallTest")))
         UE_LOG(LogTemp,Display,TEXT("SALT_CLEARANCE %.4f %.4f %.4f"),Yaw,Pivot.X,OutResult.Location.X);
 #endif
-    OutResult.Rotation=FRotator(Pitch,Yaw,0);
-    OutResult.FOV=86.f-8.f*Braced+5.f*Reveal;
+    OutResult.Rotation=FRotator(ViewPitch,ViewYaw,0);
+    OutResult.FOV=86.f-8.f*Braced-16.f*FocusAlpha+5.f*Reveal;
+    // UE 5.4 defaults to MaintainYFOV with a 4:3 reference gate. Match
+    // the actual gate during inspection only, blending out on release.
+    if(FocusAlpha>0.f){
+        if(auto* Player=Cast<APlayerController>(GetController())){
+            int32 Width=0, HeightPx=0;
+            Player->GetViewportSize(Width,HeightPx);
+            if(Width>0 && HeightPx>0)
+                OutResult.AspectRatio=FMath::Lerp(4.f/3.f,float(Width)/HeightPx,FocusAlpha);
+        }
+    }
 #if !UE_BUILD_SHIPPING
     // Explicit QA lens inside the canal parapet. Never follow the player's
     // lateral input in ordinary play or change the input/control rotation.

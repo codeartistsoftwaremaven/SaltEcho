@@ -29,4 +29,5 @@ Art/AncientHarbor/*.jpg
 
 # Blender 017 non-UFS game data, local build only
 /Harbor017/
+/Harbor018/
 *.seed

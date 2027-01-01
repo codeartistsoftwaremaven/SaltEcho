@@ -3,6 +3,13 @@
 #include <cstring>
 
 namespace SaltScene {
+// Rebuilt shore only. Stone017.dress adds four courses below the ring
+// in front of the original six-metre core. Keep both faces walk-solid.
+inline void AddMooring017(Mesh& Site) {
+    Site.Blocks.push_back({{-4.,-34.6,7.},{6.,6.6,14.}});
+    Site.Blocks.push_back({{-7.62,-34.6,2.765},{1.72,5.28,5.54}});
+}
+
 // LE XYZ metres. Blender winding and Y are reversed exactly once in Export017.
 struct HarborRecord { float P[9]; int32_t Material; float Value; };
 static_assert(sizeof(HarborRecord)==44,"Region ABI");

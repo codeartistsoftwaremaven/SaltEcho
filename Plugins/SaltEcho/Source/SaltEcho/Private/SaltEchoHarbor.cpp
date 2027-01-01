@@ -40,9 +40,12 @@ void ASaltEchoHarbor::BeginPlay()
     const bool Ready=Ashlar && Infill;
     UpperQuay=Ready && Pass==1;
     SaltScene::Mesh Bank,Arcade,Range,Brine;
-    auto Region=[](const TCHAR* Key,SaltScene::Mesh& Dest){
+    const FString SeaPath=FPaths::ProjectDir()/TEXT("Harbor018");
+    const bool Sea=FPaths::FileExists(SeaPath/TEXT("Strand.sem"));
+    const FString ScenePath=Sea?SeaPath:FPaths::ProjectDir()/TEXT("Harbor017");
+    auto Region=[&ScenePath](const TCHAR* Key,SaltScene::Mesh& Dest){
         TArray<uint8> Bytes;
-        const FString Filename=FPaths::ProjectDir()/TEXT("Harbor017")/(FString(Key)+TEXT(".sem"));
+        const FString Filename=ScenePath/(FString(Key)+TEXT(".sem"));
         return FFileHelper::LoadFileToArray(Bytes,*Filename)
             && SaltScene::ReadRegion(Bytes.GetData(),Bytes.Num(),Dest);
     };
@@ -53,7 +56,8 @@ void ASaltEchoHarbor::BeginPlay()
         && Region(TEXT("Brine"),Brine);
     UE_LOG(LogTemp,Display,TEXT("SALT_017 loaded=%d bank=%d port=%d peaks=%d pools=%d"),
            int(Rebuilt),int(Bank.Faces.size()),int(Arcade.Faces.size()),int(Range.Faces.size()),int(Brine.Faces.size()));
-    if(ShorePass>0) DressShore(Ready && Pass==1,Rebuilt);
+    UE_LOG(LogTemp,Display,TEXT("SALT_018 sea=%d"),int(Sea && Rebuilt));
+    if(ShorePass>0) DressShore(Ready && Pass==1,Rebuilt,Sea && Rebuilt);
     MakePalette();
     if(UpperQuay){
         // The tower and the court share the FBX datum. Walkable treads
@@ -89,7 +93,7 @@ void ASaltEchoHarbor::BeginPlay()
         if(Rebuilt){
             Site.Faces.swap(Bank.Faces);
             Port.Faces.swap(Arcade.Faces);
-            Site.Blocks.push_back({{-4.,-34.6,7.},{6.,6.6,14.}});
+            SaltScene::AddMooring017(Site);
             // A skylit fissure. The light stays above the route marker.
             for(int32 I=0;I<3;++I){
                 auto* Cut=NewObject<UPointLightComponent>(this);

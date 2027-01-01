@@ -100,14 +100,14 @@ void AEchoGameMode::InitGame(const FString& MapName,const FString& Options,FStri
     auto* Sky=NewObject<USkyAtmosphereComponent>(Harbor);
     Sky->RegisterComponent();
     auto* Dust=NewObject<UExponentialHeightFogComponent>(Harbor);
-    Dust->SetFogDensity(.022f);
+    Dust->SetFogDensity(.042f);
     Dust->SetVolumetricFog(true);
     Dust->SetVolumetricFogDistance(14500.f);
     Dust->SetVolumetricFogScatteringDistribution(.41f);
     Dust->SetVolumetricFogExtinctionScale(Amber?1.61f:1.08f);
     Dust->SetVolumetricFogAlbedo(FColor(226,217,203));
-    Dust->SetFogHeightFalloff(.33f);
-    Dust->SetFogInscatteringColor(FLinearColor(.573f,.612f,.686f));
+    Dust->SetFogHeightFalloff(.315f);
+    Dust->SetFogInscatteringColor(FLinearColor(.632f,.610f,.598f));
     Dust->SetStartDistance(730.f);
     Dust->RegisterComponent();
     auto* Fill=NewObject<USkyLightComponent>(Harbor);

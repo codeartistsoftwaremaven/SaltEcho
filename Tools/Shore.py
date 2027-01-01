@@ -136,4 +136,5 @@ for label in models+['rough_linen','hessian_230']:
 import runpy
 factory=runpy.run_path(os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()),'Tools','Materials.py'))
 factory['make']('Shore/M_Evaporite','strata',True)
+factory['make']('Shore/M_Film019','brine')
 u.log('SALT_SHORE_READY')

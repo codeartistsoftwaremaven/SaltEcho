@@ -1,0 +1,14 @@
+{
+  "mountainside": {
+    "source": "https://polyhaven.com/a/mountainside",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/mountainside/mountainside_1k.fbx",
+    "sha256": "b835b672512cca61ca8e032f97c48977d40736ecd407e3f742b06c833a9fc9e1"
+  },
+  "rock_face_01": {
+    "source": "https://polyhaven.com/a/rock_face_01",
+    "license": "CC0-1.0",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/fbx/1k/rock_face_01/rock_face_01_1k.fbx",
+    "sha256": "00a9aab19a5adcabf1257906b5da6ccaf7cc7bbc1ec4619ee3e83e653b49d4a0"
+  }
+}

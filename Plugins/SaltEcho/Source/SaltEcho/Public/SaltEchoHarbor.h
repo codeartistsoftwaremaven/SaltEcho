@@ -103,7 +103,7 @@ private:
     UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> CellarGroups;
     UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> MillStones;
     bool BasketReady=false;
-    void DressShore(bool Footing,bool Rebuilt,bool Sea);
+    void DressShore(bool Footing,bool Rebuilt,bool Sea,bool Patina);
     void MakePalette();
     UProceduralMeshComponent* MakeMesh(const SaltScene::Mesh& Data);
     void LoadBells();

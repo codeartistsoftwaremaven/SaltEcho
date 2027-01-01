@@ -114,7 +114,7 @@ def build(name,layer,scale,stone=False):
             connect(visible,masked,'A')
             if not edit.connect_material_expressions(tex,'A',masked,'B'):raise RuntimeError('Card opacity')
             visible=masked
-            mat.set_editor_property('opacity_mask_clip_value',.35 if name=='M_Hair' else .23)
+            mat.set_editor_property('opacity_mask_clip_value',.284 if name=='M_Hair' else .23)
         out(visible,prop.MP_OPACITY_MASK)
     args=[('Ink',base)]
     metal=name in ('M_Metal','M_Copper')
@@ -123,7 +123,7 @@ def build(name,layer,scale,stone=False):
         normal=tap('nor_dx',u.MaterialSamplerType.SAMPLERTYPE_NORMAL,530)
         mask=tap('rough',u.MaterialSamplerType.SAMPLERTYPE_MASKS,190)
         args.append(('Grain',mask))
-        out(calc('normalize(float3(Fiber.xy*'+('1.15' if stone and layer!='copper' else '.42' if stone else '.31')+',1.))',[('Fiber',normal)],520),prop.MP_NORMAL)
+        out(calc('normalize(float3(Fiber.xy*'+('1.15' if stone and layer!='copper' else '.42' if stone else '.48')+',1.))',[('Fiber',normal)],520),prop.MP_NORMAL)
         r=calc('saturate('+str(rough)+'+.43*(Grain.r-.64))',[('Grain',mask)],230,u.CustomMaterialOutputType.CMOT_FLOAT1)
     elif name=='M_Skin':
         args.append(('U',uv))
@@ -144,7 +144,7 @@ def build(name,layer,scale,stone=False):
         args.extend([('Sand',tap('diff',u.MaterialSamplerType.SAMPLERTYPE_COLOR,-130)),('P',node(u.MaterialExpressionWorldPosition,-935,-510))])
         expr="""lerp(float3(.308,.112,.061)*(.50+1.85*dot(Sand.rgb,float3(.45,.4,.15)))*Ink.r*
            lerp(float3(.57,.71,.83),float3(1.06,.965,.92),smoothstep(7.5,8.5,P.z*.01)),
-           float3(.79,.755,.659)*(.38+Grain.r*.55),1.-smoothstep(.107,.28,abs(P.z*.01-8.+.3*(Grain.r-.5)+.062*sin(.085*P.x+.11*P.y))))"""
+           float3(.79,.755,.659)*(.38+Grain.r*.55),1.-smoothstep(.109,.435,abs(P.z*.01-8.+.47*(Grain.r-.5)+.093*sin(.085*P.x+.11*P.y))))"""
         # Let the brine wick upward through the pores and darken the wet foot of the pier.
         expr='('+expr+')*(.41+.59*smoothstep(.0,2.65,P.z*.01+Grain.r*.86))*(.87+.13*smoothstep(.0,.57,Sand.r+Grain.r*.42))'
         if layer!='copper':
@@ -152,6 +152,11 @@ def build(name,layer,scale,stone=False):
             expr='('+expr+''')*(.66+.53*Grit.r)*(.80+.26*smoothstep(.1,.7,Grain.r))
                 +float3(.225,.199,.162)*smoothstep(.64,.85,Grit.r*.48+Grain.r*.28+Sand.r*.50)
                 *(.35+.65*exp(-.0028*abs(P.z-800.)))'''
+            # Leaching follows gravity. Use a second, stretched pass so
+            # runoff crosses mortar and does not repeat per building.
+            expr='('+expr+''')*(1.-.32*pow(saturate(.47+.26*sin(dot(P.xy,float2(.041,.049))+.72*Sand.r)
+              +.19*sin(dot(P.xy,float2(.172,.158))+.32*Grain.r)+.24*Grit.r),3.)
+              *(.33+.67*exp(-.002*abs(P.z-750.))))'''
             if layer=='sandstone_blocks_04':
                 height=tap('disp',u.MaterialSamplerType.SAMPLERTYPE_MASKS,950)
                 args.append(('Relief',height))
@@ -162,11 +167,11 @@ def build(name,layer,scale,stone=False):
     else:expr='Ink.rgb'+('*(.86+Grain.r*.23)' if layer else '')
     if name in cards:
         args.append(('Strand',tex))
-        expr='float3(.012,.007,.005)+Strand.rgb*float3(.28,.23,.19)' if name=='M_Hair' else 'Ink*.57+Strand.rgb*.24'
+        expr='float3(.008,.005,.004)+Strand.rgb*float3(.21,.166,.14)' if name=='M_Hair' else 'Ink*.57+Strand.rgb*.24'
     if name=='M_Skin':
         expr='Ink.rgb*float3(1.05,.94,.91)*(.99+.011*sin(346.*U.y)*sin(279.*U.x+sin(85.*U.y)))'
     if name=='M_Canvas' or name=='M_Shell':
-        expr='Ink.rgb*(.53+.54*Grain.r)'
+        expr='Ink.rgb*(.42+.62*Grain.r)'
     rgb=calc(expr,args,-100)
     out(rgb,prop.MP_BASE_COLOR)
     out(calc('Dye*'+('.061' if stone else '.115'),[('Dye',rgb)],55),prop.MP_EMISSIVE_COLOR)

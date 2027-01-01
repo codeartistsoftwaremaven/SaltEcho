@@ -29,7 +29,7 @@ def get(spec):
 if __name__=='__main__':
     if '--ready' in sys.argv:
         content=root.parents[1]/'Content'/'Harbor'/'Shore'
-        expected=['M_Evaporite']
+        expected=['M_Evaporite','M_Film019']
         for key,entry in manifest.items():
             if key!='dry_ground_01':
                 expected.append('M_'+key)

@@ -94,6 +94,7 @@ async def sample():
             await hold(k=32,n=28)
             await step(k=32,still='focus')
             assert abs(f[19]-62)<.1,f
+            assert abs(f[4]-3.3)<.12 and abs(f[3]+18.96)<.12,f
             if not record:
                 home=f[3:5]
                 await step(k=32,x=26,y=-15)

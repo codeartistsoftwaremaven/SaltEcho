@@ -35,7 +35,7 @@ objs=fbx['Objects'][0][1]
 mesh=objs['Geometry'][0][1]
 def value(node,k):return node[k][0][0][0]
 points=value(mesh,'Vertices')
-assert len(points)==3*61203
+assert len(points)==3*63981
 uv=[list(zip(*[iter(value(n,'UV'))]*2)) for fields,n in mesh['LayerElementUV']]
 assert len(uv)==3
 assert len(set(uv[1]))>25 and len(set(uv[2]))>12

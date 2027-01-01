@@ -40,7 +40,9 @@ void ASaltEchoHarbor::BeginPlay()
     const bool Ready=Ashlar && Infill;
     UpperQuay=Ready && Pass==1;
     SaltScene::Mesh Bank,Arcade,Range,Brine;
-    const FString SeaPath=FPaths::ProjectDir()/TEXT("Harbor018");
+    const FString PatinaPath=FPaths::ProjectDir()/TEXT("Harbor019");
+    const bool Patina=FPaths::FileExists(PatinaPath/TEXT("Strand.sem"));
+    const FString SeaPath=Patina?PatinaPath:FPaths::ProjectDir()/TEXT("Harbor018");
     const bool Sea=FPaths::FileExists(SeaPath/TEXT("Strand.sem"));
     const FString ScenePath=Sea?SeaPath:FPaths::ProjectDir()/TEXT("Harbor017");
     auto Region=[&ScenePath](const TCHAR* Key,SaltScene::Mesh& Dest){
@@ -57,7 +59,8 @@ void ASaltEchoHarbor::BeginPlay()
     UE_LOG(LogTemp,Display,TEXT("SALT_017 loaded=%d bank=%d port=%d peaks=%d pools=%d"),
            int(Rebuilt),int(Bank.Faces.size()),int(Arcade.Faces.size()),int(Range.Faces.size()),int(Brine.Faces.size()));
     UE_LOG(LogTemp,Display,TEXT("SALT_018 sea=%d"),int(Sea && Rebuilt));
-    if(ShorePass>0) DressShore(Ready && Pass==1,Rebuilt,Sea && Rebuilt);
+    UE_LOG(LogTemp,Display,TEXT("SALT_019 patina=%d"),int(Patina && Rebuilt));
+    if(ShorePass>0) DressShore(Ready && Pass==1,Rebuilt,Sea && Rebuilt,Patina && Rebuilt);
     MakePalette();
     if(UpperQuay){
         // The tower and the court share the FBX datum. Walkable treads
@@ -108,11 +111,12 @@ void ASaltEchoHarbor::BeginPlay()
             }
             MakeMesh(Range);
             auto* Pans=MakeMesh(Brine);
-            auto* Film=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/M_Site.M_Site"),nullptr,LOAD_NoWarn);
+            auto* Film=Patina?LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/Shore/M_Film019.M_Film019"),nullptr,LOAD_NoWarn):nullptr;
+            if(!Film) Film=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Harbor/M_Site.M_Site"),nullptr,LOAD_NoWarn);
             if(auto* Glaze=Pans->CreateDynamicMaterialInstance(SaltScene::Ink,Film)){
-                Glaze->SetScalarParameterValue(TEXT("Metal"),.15f);
-                Glaze->SetScalarParameterValue(TEXT("Rough"),.125f);
-                Glaze->SetVectorParameterValue(TEXT("Color"),FLinearColor(.131,.164,.177,1));
+                Glaze->SetScalarParameterValue(TEXT("Metal"),Patina?.24f:.15f);
+                Glaze->SetScalarParameterValue(TEXT("Rough"),Patina?.089f:.125f);
+                Glaze->SetVectorParameterValue(TEXT("Color"),Patina?FLinearColor(.087,.114,.136,1):FLinearColor(.131,.164,.177,1));
             }
         }
         auto* Footwall=MakeMesh(Site);

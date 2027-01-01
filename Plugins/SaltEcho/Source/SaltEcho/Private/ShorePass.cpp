@@ -3,7 +3,7 @@
 #include "LostBasin.h"
 #include "Materials/MaterialInterface.h"
 
-void ASaltEchoHarbor::DressShore(bool Footing,bool Rebuilt,bool Sea)
+void ASaltEchoHarbor::DressShore(bool Footing,bool Rebuilt,bool Sea,bool Patina)
 {
     using namespace SaltShore;
     using FGroup=UInstancedStaticMeshComponent;
@@ -74,7 +74,9 @@ void ASaltEchoHarbor::DressShore(bool Footing,bool Rebuilt,bool Sea)
     if(Rebuilt){
         // Keep scans substantially embedded. Between the quarries, never
         // screen the dock cut, the survey target, or the twin account rooms.
-        for(int32 J=0;J<6;++J){
+        // E's measured crest occupies the last four stations. Do not
+        // duplicate their truncated apex above the west shoulder.
+        for(int32 J=0;J<(Patina?2:6);++J){
             double Y=-39.+J*4.4;
             Place(Scarp,{Sea?73.8:69.,Y,21.+3.*FMath::Cos(2.*J)},{8.2,7.8,29.+3.*J},74.+12.*J,-7.);
         }

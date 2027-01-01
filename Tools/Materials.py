@@ -18,7 +18,7 @@ def make(name, style, crust=False):
     if not mat:
         raise RuntimeError("Could not create " + path)
     mat.set_editor_property("two_sided", True)
-    if style not in ("site", "strata"):
+    if style not in ("site", "strata", "brine"):
         mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
         mat.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
 
@@ -50,7 +50,26 @@ def make(name, style, crust=False):
                parameter_name="Color", default_value=u.LinearColor(1, 1, 1, 1))
     vc = node(u.MaterialExpressionVertexColor, -1250, -120)
     color = multiply(dye, vc, -950, -280)
-    if style == "strata":
+    if style == "brine":
+        # Broken ripples on opaque reflective water skins. Keep SSR and sky
+        # capture independent of the emissive, animated 8 m ferry plane.
+        uv=node(u.MaterialExpressionTextureCoordinate,-1000,200)
+        pin=u.CustomInput()
+        pin.set_editor_property("input_name","P")
+        wave=node(u.MaterialExpressionCustom,-570,170,inputs=[pin],
+                  output_type=u.CustomMaterialOutputType.CMOT_FLOAT3,code="""
+float2 q=P+float2(.08*sin(4.*P.y),.05*sin(3.3*P.x));
+float wind=.45+.42*sin(1.2*q.x+q.y+.42*cos(4.*q.y));
+float mask=wind*saturate(1.-length(fwidth(P))*5.);
+return normalize(float3(mask*float2(.009*sin(27.*q.x+7.*q.y),
+      .018*sin(36.*q.y+3.*q.x)+.012*sin(15.*q.y-4.*q.x)),1.));
+""")
+        link(uv,wave,"P")
+        output(wave,prop.MP_NORMAL)
+        output(color,prop.MP_BASE_COLOR)
+        output(scalar("Metal",.22,400),prop.MP_METALLIC)
+        output(scalar("Rough",.094,550),prop.MP_ROUGHNESS)
+    elif style == "strata":
         # RGBA = local colour multiplier and perceptual roughness.
         uv = node(u.MaterialExpressionTextureCoordinate, -1500, 200)
         layer = node(u.MaterialExpressionScalarParameter, -1500, 420,
@@ -85,7 +104,29 @@ float3 tint=float3(1,1,1);
 float rough=.83;
 if(Kind<.5) {
     float tide=S.sampleAt(p*float2(.098,.223))+.13*b+.09*a;
-    float pond=smoothstep(.706,.779,tide);
+    float pond=smoothstep(.714,.814,tide);
+    float damp=smoothstep(.506,.735,tide+.04*(b-.5));
+    // Paired cell distances approximate salt pressure ridges. Warp in
+    // metres, then filter the two flanks separately at grazing angles.
+    float2 q=p*float2(.99,1.13)+.048*b+.014*grit;
+    float2 cell=floor(q), local=frac(q);
+    float2 near2=float2(9.,9.);
+    [unroll] for(int iy=-1;iy<=1;iy++){
+        [unroll] for(int ix=-1;ix<=1;ix++){
+            float2 off=float2(ix,iy);
+            float3 v=frac((cell+off).xyx*float3(.1031,.1030,.0973));
+            v+=dot(v,v.yzx+33.33);
+            float2 sp=frac((v.xx+v.yz)*v.zy);
+            float2 delta=off+.14+.72*sp-local;
+            float d=dot(delta,delta);
+            near2=float2(min(near2.x,d),min(max(near2.x,d),near2.y));
+        }
+    }
+    float edge=sqrt(near2.y)-sqrt(near2.x);
+    float footprint=length(fwidth(q));
+    float dryEdge=(1.-pond)*(1.-smoothstep(.031,.158,footprint));
+    float splitSalt=(1.-smoothstep(.004,.018+footprint,edge))*dryEdge;
+    float raised=(1.-smoothstep(.009,.062+footprint,abs(edge-.035-.016*g)))*dryEdge;
     float ripple=S.sampleAt(p*float2(1.31,11.4)+a*3.);
     float mineral=1.-smoothstep(.003,.027,abs(tide-.65));
     float rift=1.-smoothstep(.004,.058+length(fwidth(p)),abs(b-.43));
@@ -99,7 +140,11 @@ if(Kind<.5) {
     tint*=lerp(float3(.61,.51,.43),float3(1.,1.02,1.05),smoothstep(.12,.69,macro+.19*ripple));
     tint+=.23*mineral+.09*ripple;
     tint*=1.-.39*rift*(1.-pond)*saturate(1.-length(fwidth(p))*9.);
-    rough=lerp(.94-.13*grit-.17*ice*facet,.16+.15*ripple,pond);
+    tint*=lerp(float3(1.,.977,.96),float3(.41,.445,.49),damp);
+    tint*=1.-.61*splitSalt;
+    tint+=float3(.39,.43,.48)*raised*(.35+.93*grit);
+    rough=lerp(lerp(.91-.13*grit-.17*ice*facet,.395+.096*grit,damp),.138+.121*ripple,pond);
+    rough=clamp(rough+.17*raised-.104*splitSalt,.09,.98);
 } else if(Kind<1.5) {
     float seam=S.sampleAt(float2(p.x*.32, p.y*8.+.62*a));
     float runoff=S.sampleAt(p*float2(4.8,.17)+.23*b);
@@ -162,8 +207,7 @@ return normalize(float3(-clamp(slope,-.48,.48)*saturate(LayerData.a*1.6-.33),1.)
         link(custom, relief, "LayerData")
         link(uv, relief, "UV")
         if crust:
-            # M_Weathered encodes pools in its roughness channel. The lowest
-            # dry salt roughness is .64, the highest pool value is .31.
+            # Attenuate dried-clay normals through the damp intertidal zone.
             detail_uv = node(u.MaterialExpressionTextureCoordinate,-1150,900,u_tiling=.39,v_tiling=.39)
             def detail(suffix,mode,y):
                 tex=asset_lib.load_asset(folder+'/Shore/T_dry_ground_01_'+suffix)

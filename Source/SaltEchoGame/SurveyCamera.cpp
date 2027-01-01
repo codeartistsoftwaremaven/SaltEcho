@@ -119,7 +119,7 @@ void ASurveyor::Tick(float DeltaSeconds)
     if(Dt>0.f){
         if(!CanFrame)HarborFocus=0.f;
         if(CanFrame && Held){
-            if(!ViewingGate){LookBearing=-18.96f;LookElevation=6.7f;}
+            if(!ViewingGate){LookBearing=-18.96f;LookElevation=3.3f;}
             LookBearing=FRotator::NormalizeAxis(LookBearing+DX*.108f);
             LookElevation=FMath::Clamp(LookElevation+DY*.102f,-18.f,66.f);
             DX=DY=0;

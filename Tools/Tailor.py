@@ -39,8 +39,8 @@ for side,s in [('L',-1),('R',1)]:
     for k in range(5):
         bone('Tip%d'%k+side,'Digits'+side if k else 'Palm'+side,
              ((k-2.5)*.018 if k else .042,s*.222,.734 if k else .795))
-palette={'storm':'CA5827','rust':'85321A','hem':'DE7834','dark':'292625','thread':'C1A471',
-         'duck':'88765B','strap':'494434','olive':'66634C','panel':'484836','suede':'513E31',
+palette={'storm':'BB5225','rust':'85321A','hem':'DE7834','dark':'292625','thread':'C1A471',
+         'duck':'6D624D','strap':'363328','olive':'66634C','panel':'484836','suede':'513E31',
          'boot':'302C28','rubber':'1D2020','brass':'BD874D','alloy':'77756B','lens':'2C5C64',
          'salt':'B7AB8E','hair':'241B19','shine':'382820','skin':'B77B60','lip':'874937','eye':'241914','glint':'F8EEDE','iris':'60402A','ivory':'CAB59E','cheek':'AD6551','umber':'30211B'}
 slots=['Shell','Canvas','Hide','Metal','Skin','Hair','Brow','Lash','Eye']
@@ -452,7 +452,7 @@ def field_shell():
         inside=.13+.87*max(0.,cos(a-.23*sign))**2
         underarm=exp(-((z-1.303)/.048)**2)*max(0.,-sign*sin(a))
         sleeve=.0057*inside*pleat(z-1.115-.017*sin(a+sign),.009)
-        sleeve+=.0039*inside*pleat(z-1.085+.016*sin(a),.008)
+        sleeve+=.0044*inside*pleat(z-1.085+.016*sin(a),.008)
         sleeve+=.0037*pleat(z-.901+.013*cos(2*a+sign),.009)
         sleeve+=.0029*underarm*sin(59*z+2*a)
         strap=exp(-((abs(y)-.114)/.034)**2)*smooth((z-1.22)/.11)
@@ -568,6 +568,32 @@ for z,x in [(1.071,-.233),(1.286,-.214),(1.402,-.202)]:
 tube(pack,'alloy',[(-.202,-.178,1.39),(-.202,-.178,1.45)],.016)
 shape(pack,'dark',(-.202,-.178,1.46),(.075,.064,.032))
 tube(pack,'brass',[(-.221,-.178,1.477),(-.182,-.178,1.477)],.008)
+# Field chart roll. The cloth wraps the tube, its open selvage curls
+# around the two ends. Webbing returns to the lower frame behind the bag.
+tube(pack,'salt',[(-.319,y,1.047+.16*y*y) for y in (-.168,-.159,-.114,-.087,0,.083,.112,.158,.166)],
+     [.048,.053,.054,.048,.057,.048,.054,.053,.05],24)
+for s in (-1,1):
+    def wrap(a,d,y):
+        return (-.319-d*cos(a),s*y,1.05+d*sin(a))
+    tube(pack,'strap',[wrap(j*pi/16,.051,.09) for j in range(33)],.0085)
+    tube(pack,'suede',[wrap(j*.27,.046-.00087*j,.167) for j in range(47)],.0037,6)
+    tube(pack,'duck',[wrap(j*pi/16,.052,.151) for j in range(33)],.0025,6)
+    tube(pack,'strap',[(-.32,.09*s,1.15),(-.351,.09*s,1.096),(-.374,.09*s,1.063),
+                       (-.367,.09*s,1.013),(-.316,.09*s,.992),(-.22,.09*s,1.011)],.009)
+    shape(pack,'brass',(-.377,.09*s,1.053),(.007,.03,.02))
+    shape(pack,'strap',(-.382,.09*s,1.053),(.005,.017,.009))
+    # Adjustable taped cuffs with contrasting pull loops, articulated with the forearm.
+    armkey='Forearm'+('L' if s<0 else 'R')
+    shape(armkey,'dark',(-.038,.25*s,.855),(.032,.024,.025))
+    tube(armkey,'hem',[(-.045,.25*s,.86),(-.057,.266*s,.851),(-.045,.25*s,.846)],.003,6)
+    tube(pack,'suede',[(-.284,.091*s,1.312),(-.3,.062*s,1.276),(-.317,.089*s,1.234)],.007)
+    tube(pack,'thread',[(-.321,.096*s,1.227),(-.325,.06*s,1.231),(-.323,0,1.226)],.0013)
+# Overlapping contour seams and a keeper for a worn copper belay clip.
+for k in range(3):
+    tube(pack,'strap',[(-.317,.092*j/6,1.119+.021*k-.007*cos(j*.28)) for j in range(-6,7)],.004,6)
+tube(pack,'brass',[(-.306,.13+.019*cos(t*.24),1.235+.039*sin(t*.24)) for t in range(25)],.004)
+tube(pack,'alloy',[(-.306,.149,1.218),(-.306,.149,1.249)],.005)
+tube(pack,'strap',[(-.264,.123,1.295),(-.307,.13,1.276),(-.28,.135,1.251)],.007)
 # Pivoted brass optical instrument. Its origin follows belt or palm.
 for a,b,r,dye in [(-.066,.049,.037,'dark'),(-.064,-.042,.041,'brass'),(.025,.053,.047,'brass'),(.053,.057,.038,'lens')]:
     tube(optic,dye,[(.031+a,.174,.932),(.031+b,.174,.932)],r,24)
@@ -581,7 +607,7 @@ for i,(x,y,z) in enumerate(points):
     if pack not in weights[i]:continue
     depth=max(0.,min(1.,(-x-13.)/18.))
     t=(z-115.)/25.
-    x+=.87*t+.31*sin(.91*z+.14*y)*depth+.6*sin(.33*y-.3*z)
+    x+=.87*t+.24*sin(.91*z+.14*y)*depth+.6*sin(.33*y-.3*z)
     y+=.72*sin(.12*z)+.56*t
     z-=1.65*depth+.064*y+1.09*math.exp(-(y/7)**2)*depth
     points[i]=(x,y,z)

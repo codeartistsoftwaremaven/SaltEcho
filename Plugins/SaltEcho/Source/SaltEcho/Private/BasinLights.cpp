@@ -226,9 +226,9 @@ void ASaltEchoHarbor::Lighting(const FVector& Eye,const FRotator& Direction,floa
         // underground would put the entire lower chamber inside dense fog.
         if(auto* Fog=FindComponentByClass<UExponentialHeightFogComponent>()){
             Fog->SetVolumetricFog(!On);
-            Fog->SetFogHeightFalloff(On?.065f:.235f);
-            Fog->SetFogDensity(On?.021f:.069f);
-            Fog->SetFogInscatteringColor(On?FLinearColor(.018f,.077f,.112f):FLinearColor(.657f,.583f,.526f));
+            Fog->SetFogHeightFalloff(On?.065f:.315f);
+            Fog->SetFogDensity(On?.021f:.042f);
+            Fog->SetFogInscatteringColor(On?FLinearColor(.018f,.077f,.112f):FLinearColor(.632f,.610f,.598f));
             Fog->SetStartDistance(On?1320.f:730.f);
         }
         for(auto& Part:DepthParts) Part->SetVisibility(On);
